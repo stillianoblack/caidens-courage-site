@@ -1,4 +1,5 @@
 const { validateClientRuntime } = require('./supabaseRuntime');
+const { isIndependentFamily } = require('./academyMembership');
 
 function safeText(value, max = 160) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -15,11 +16,10 @@ async function authorizeFamilyCompatibilitySession(event, supabase) {
     .select('id, program_code, program_name, program_type, family_access_code, admin_email, admin_first_name, group_name')
     .eq('program_code', programCode)
     .eq('family_access_code', accessCode)
-    .eq('program_type', 'independent_family')
     .neq('pilot_status', 'archived')
     .maybeSingle();
   if (error) return { status: 503, code: 'session_lookup_failed' };
-  if (!data) return { status: 403, code: 'invalid_session' };
+  if (!data || !isIndependentFamily(data.program_type)) return { status: 403, code: 'invalid_session' };
   return { program: data };
 }
 

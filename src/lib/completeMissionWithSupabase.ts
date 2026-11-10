@@ -13,6 +13,7 @@ import {
   ensureStudentParticipantForSave,
   isValidSupabaseParticipantId,
 } from './pilotTrackingService';
+import { readPlayerRecords, savePlayerProgress } from './playerRecordApi';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import {
   countCompletedWeekMissions,
@@ -22,14 +23,10 @@ import {
 } from './weekBadgeProgression';
 
 async function readWeekMissionIds(participantId: string, weekId: string): Promise<string[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase
-    .from('player_progress')
-    .select('mission_id')
-    .eq('participant_id', participantId)
-    .eq('week_id', weekId);
-  if (error) throw error;
-  return (data ?? [])
+  const records = await readPlayerRecords(participantId);
+  if (!records) throw new Error('player_record_unavailable');
+  return records.progress
+    .filter((row) => row.week_id === weekId)
     .map((row) => row.mission_id)
     .filter((missionId): missionId is string => typeof missionId === 'string' && missionId.trim().length > 0);
 }
@@ -192,23 +189,15 @@ export async function completeMissionWithSupabase(
   };
 
   try {
-    const { data: existing, error: existingError } = await supabase
-      .from('player_progress')
-      .select('id')
-      .eq('participant_id', ensuredParticipantId)
-      .eq('mission_id', savePayload.mission_id)
-      .maybeSingle();
+    const existingRecords = await readPlayerRecords(ensuredParticipantId);
+    if (!existingRecords) throw new Error('player_record_unavailable');
+    const existing = existingRecords.progress.find((row) => row.mission_id === savePayload.mission_id);
 
     console.info('[MISSION_COMPLETE] existing progress lookup', {
       participant_id: ensuredParticipantId,
       mission_id: savePayload.mission_id,
       existing,
-      error: existingError ? formatSupabaseError(existingError) : null,
     });
-
-    if (existingError) {
-      throw existingError;
-    }
 
     const weekNumber = parseWeekNumberFromPayload(savePayload.week_id, savePayload.week_number);
     const rewardClaimed = await isMissionRewardClaimed(ensuredParticipantId, savePayload.mission_id);
@@ -256,6 +245,18 @@ export async function completeMissionWithSupabase(
       savePayload.mission_id,
     ]);
 
+    if (
+      !savePayload.character_id?.trim()
+      || !savePayload.mission_title?.trim()
+      || !savePayload.character_name?.trim()
+    ) {
+      return {
+        ok: false,
+        error: 'save_failed',
+        message: 'Mission progress could not be saved because its mission identity is incomplete.',
+      };
+    }
+
     const progressRow = {
       participant_id: ensuredParticipantId,
       week_id: savePayload.week_id,
@@ -269,20 +270,18 @@ export async function completeMissionWithSupabase(
       completed_at: new Date().toISOString(),
     };
 
-    const { data: progressData, error: progressError } = await supabase
-      .from('player_progress')
-      .insert(progressRow)
-      .select('id')
-      .maybeSingle();
+    const saved = await savePlayerProgress(ensuredParticipantId, progressRow);
 
     console.info('[MISSION_COMPLETE] player_progress insert', {
       row: progressRow,
-      data: progressData,
-      error: progressError ? formatSupabaseError(progressError) : null,
+      saved,
     });
 
-    if (progressError) {
-      if (progressError.code === '23505') {
+    if (!saved) {
+      const duplicate = (await readPlayerRecords(ensuredParticipantId))?.progress.some(
+        (row) => row.mission_id === savePayload.mission_id,
+      );
+      if (duplicate) {
         const claimed = await isMissionRewardClaimed(ensuredParticipantId, savePayload.mission_id);
         const { completedMissionIds: _omit, ...weekProgress } = await resolveWeekProgressSnapshot(
           ensuredParticipantId,
@@ -299,7 +298,7 @@ export async function completeMissionWithSupabase(
           rewardClaimed: claimed,
         });
       }
-      throw progressError;
+      throw new Error('player_progress_write_failed');
     }
 
     const completedMissionIds = Array.from(

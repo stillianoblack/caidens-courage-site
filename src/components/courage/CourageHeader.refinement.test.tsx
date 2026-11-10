@@ -11,8 +11,8 @@ describe('shared Courage navigation refinement', () => {
   it('uses semantic, mutually exclusive dropdown buttons and preserves the portal destination', () => {
     renderHeader();
     const story = screen.getByRole('button', { name: 'The Story' });
-    const kids = screen.getByRole('button', { name: 'Kids' });
-    const forMenu = screen.getByRole('button', { name: 'For' });
+    const kids = screen.getByRole('button', { name: 'Focus Flame Academy' });
+    const forMenu = screen.getByRole('button', { name: 'Who We Serve' });
 
     [story, kids, forMenu].forEach((trigger) => {
       expect(trigger).toHaveAttribute('aria-haspopup', 'menu');
@@ -33,6 +33,8 @@ describe('shared Courage navigation refinement', () => {
 
     expect(screen.getByRole('link', { name: /Enter the World/ })).toHaveAttribute('href', '/portal');
     expect(screen.getByRole('link', { name: /Enter the World/ })).toHaveClass('min-h-[50px]');
+    expect(screen.getByRole('link', { name: 'Shop' })).toHaveAttribute('href', 'https://caidenvale.com/story/books');
+    fireEvent.click(kids);
     expect(screen.getByRole('link', { name: 'Games' })).toHaveAttribute('href', '/games');
   });
 

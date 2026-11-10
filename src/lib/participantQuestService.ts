@@ -1,3 +1,4 @@
+import { readPlayerRecords, savePlayerBadge, savePlayerProgress, savePlayerWallet } from './playerRecordApi';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import type { WeeklyQuestRewardConfig } from './adventureWeekAssets';
 import { claimParticipantReward } from './rewardClaimService';
@@ -287,38 +288,36 @@ async function grantQuestInventoryReward(
   weekId: string,
   questKey: string,
   def: QuestDefinition,
-): Promise<void> {
-  if (!supabase) return;
+): Promise<boolean> {
+  if (!supabase) return false;
   const now = new Date().toISOString();
   const missionId = QUEST_REWARD_MISSION_IDS[questKey] ?? `quest-${questKey}`;
+  const questTitle = def.title.trim();
+  const rewardLabel = def.rewardLabel.trim();
+  if (!questKey.trim() || !questTitle || !rewardLabel) return false;
 
   if (questKey === 'complete_week_missions') {
-    await supabase.from('player_progress').upsert(
-      {
-        participant_id: participantId,
-        week_id: weekId,
-        mission_id: missionId,
-        reward_item: 'Explorer Chest',
-        coins_earned: 0,
-        completed_at: now,
-      },
-      { onConflict: 'participant_id,mission_id' },
-    );
-    return;
+    return savePlayerProgress(participantId, {
+      week_id: weekId,
+      mission_id: missionId,
+      character_id: questKey,
+      mission_title: questTitle,
+      character_name: rewardLabel,
+      reward_item: rewardLabel,
+      coins_earned: 0,
+      completed_at: now,
+    });
   }
 
   if (questKey === 'earn_monthly_coins') {
-    await supabase.from('player_badges').upsert(
-      {
-        participant_id: participantId,
-        week_id: weekId,
-        mission_id: missionId,
-        badge_name: 'Focus Flame Badge',
-        earned_at: now,
-      },
-      { onConflict: 'participant_id,badge_name' },
-    );
+    return savePlayerBadge(participantId, {
+      week_id: weekId,
+      mission_id: missionId,
+      badge_name: rewardLabel,
+      earned_at: now,
+    });
   }
+  return false;
 }
 
 const QUEST_REWARD_MISSION_IDS: Record<string, string> = {
@@ -487,6 +486,9 @@ export async function claimParticipantQuest(
       rewardKind: cmsKind,
       badgeName: cmsKind === 'badge' ? weeklyQuestReward.rewardName : undefined,
       itemName: cmsKind === 'item' ? weeklyQuestReward.rewardName : undefined,
+      characterId: def.key,
+      characterName: def.title,
+      missionTitle: weeklyQuestReward.rewardName,
       coinsAwarded: weeklyQuestReward.coinsAwarded,
       weekId,
       imageSrc: rewardImage,
@@ -512,25 +514,14 @@ export async function claimParticipantQuest(
   }
 
   if (rewardKind !== 'coins') {
-    await grantQuestInventoryReward(participantId, weekId, questKey, def);
+    const granted = await grantQuestInventoryReward(participantId, weekId, questKey, def);
+    if (!granted) return { ok: false };
   }
 
   if (def.rewardCoins > 0) {
-    const { data: wallet } = await supabase
-      .from('player_wallets')
-      .select('total_coins')
-      .eq('participant_id', participantId)
-      .maybeSingle();
-
-    const nextTotal = (wallet?.total_coins ?? 0) + def.rewardCoins;
-    await supabase.from('player_wallets').upsert(
-      {
-        participant_id: participantId,
-        total_coins: nextTotal,
-        updated_at: now,
-      },
-      { onConflict: 'participant_id' },
-    );
+    const records = await readPlayerRecords(participantId);
+    const nextTotal = (records?.wallet?.total_coins ?? 0) + def.rewardCoins;
+    await savePlayerWallet(participantId, nextTotal);
     return {
       ok: true,
       coinsAwarded: def.rewardCoins,

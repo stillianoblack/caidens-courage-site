@@ -1,6 +1,7 @@
 import { totalCourageMissionsForWeek } from '../data/courageMissionRewards';
 import type { CourageInTheDarkProgressSnapshot } from '../types/courageMissionProgress';
 import { resolvePlayerParticipantId } from './resolvePlayerParticipantId';
+import { readPlayerRecords } from './playerRecordApi';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import {
   isWeekBadgeEarnedFromState,
@@ -83,31 +84,17 @@ export async function getCourageInTheDarkProgress(
       };
     }
 
-    const [progressResult, walletResult, weeklyBadgeState, b4CheckInComplete] = await Promise.all([
-      supabase
-        .from('player_progress')
-        .select('mission_id')
-        .eq('participant_id', participantId)
-        .eq('week_id', weekId),
-      supabase
-        .from('player_wallets')
-        .select('total_coins')
-        .eq('participant_id', participantId)
-        .maybeSingle(),
+    const [records, weeklyBadgeState, b4CheckInComplete] = await Promise.all([
+      readPlayerRecords(participantId),
       loadWeeklyBadgeEarnedState(participantId),
       weekNumber === 1
         ? checkBaselineCompletion(resolveTrackingProgramCode() ?? undefined, participantId)
         : Promise.resolve(false),
     ]);
+    if (!records) throw new Error('player_record_unavailable');
 
-    if (progressResult.error) {
-      throw progressResult.error;
-    }
-    if (walletResult.error) {
-      throw walletResult.error;
-    }
-
-    let completedMissionIds = (progressResult.data ?? [])
+    let completedMissionIds = records.progress
+      .filter((row) => row.week_id === weekId)
       .map((row) => row.mission_id)
       .filter((missionId): missionId is string => typeof missionId === 'string');
     completedMissionIds = mergeB4CheckInCompletion(
@@ -118,17 +105,7 @@ export async function getCourageInTheDarkProgress(
 
     const unlockedBadges: string[] = [];
     if (isWeekBadgeEarnedFromState(weeklyBadgeState, weekNumber)) {
-      const { data: badgeRows, error: badgesError } = await supabase
-        .from('player_badges')
-        .select('badge_name')
-        .eq('participant_id', participantId)
-        .eq('week_id', weekId);
-
-      if (badgesError) {
-        throw badgesError;
-      }
-
-      for (const row of badgeRows ?? []) {
+      for (const row of records.badges.filter((badge) => badge.week_id === weekId)) {
         const badgeName = (row as { badge_name?: string | null }).badge_name;
         if (typeof badgeName === 'string' && badgeName.trim()) {
           unlockedBadges.push(badgeName.trim());
@@ -144,7 +121,7 @@ export async function getCourageInTheDarkProgress(
       completedMissionIds,
       completedCount: completedMissionIds.length,
       totalMissions,
-      totalCoins: walletResult.data?.total_coins ?? 0,
+      totalCoins: records.wallet?.total_coins ?? 0,
       unlockedBadges,
     };
   } catch (err) {

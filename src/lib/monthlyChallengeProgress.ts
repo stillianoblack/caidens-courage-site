@@ -4,6 +4,8 @@ import type { WeekProgressOptions } from './weekBadgeProgression';
 import { resolveFullyCompletedWeekNumbers } from './adventureWeekCompletion';
 import { fetchCompletedMissionIdsByWeek } from './adventureWeekProgress';
 import { isWeekFullyComplete } from './weekBadgeProgression';
+import { readPlayerRecords, savePlayerWallet } from './playerRecordApi';
+import { listRewardClaims, writeRewardClaim } from './rewardClaimApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { trackKitMonth1GraduateForStudent } from './kitIntegration';
 
@@ -156,21 +158,12 @@ export function resolveCertificateImageUrl(
 }
 
 async function fetchMonthClaimKeys(participantId: string): Promise<Set<string>> {
-  if (!isSupabaseConfigured() || !supabase) return new Set();
-
   try {
-    const { data, error } = await supabase
-      .from('player_reward_claims')
-      .select('reward_key')
-      .eq('participant_id', participantId)
-      .like('reward_key', `${MONTH_CHALLENGE_REWARD_KEY_PREFIX}%`);
-
-    if (error) throw error;
-
+    const rows = await listRewardClaims(participantId);
     return new Set(
-      (data ?? [])
-        .map((row) => (row as { reward_key?: string | null }).reward_key?.trim() ?? '')
-        .filter(Boolean),
+      rows
+        .map((row) => row.reward_key.trim())
+        .filter((key) => key.startsWith(MONTH_CHALLENGE_REWARD_KEY_PREFIX)),
     );
   } catch {
     return new Set();
@@ -264,18 +257,8 @@ export async function syncMonthlyChallengeRewards(
   }
 
   for (const claim of claimsToWrite) {
-    const { error } = await supabase.from('player_reward_claims').upsert(
-      {
-        participant_id: participantId,
-        reward_key: claim.reward_key,
-        reward_name: claim.reward_name,
-        claimed_at: new Date().toISOString(),
-      },
-      { onConflict: 'participant_id,reward_key', ignoreDuplicates: true },
-    );
-    if (error && error.code !== '23505') {
-      console.warn('[MONTHLY_CHALLENGE] Failed to write claim', error);
-    }
+    const saved = await writeRewardClaim(participantId, claim.reward_key, claim.reward_name);
+    if (!saved) console.warn('[MONTHLY_CHALLENGE] Failed to write claim');
   }
 
   if (certificateNewlyEarned) {
@@ -291,29 +274,10 @@ export async function syncMonthlyChallengeRewards(
   if (progress.monthChallengeCompleted && config.bonusCoins > 0) {
     const bonusKey = `${MONTH_CHALLENGE_REWARD_KEY_PREFIX}${config.monthNumber}:bonus-coins`;
     if (!claimKeys.has(bonusKey)) {
-      const { data: wallet } = await supabase
-        .from('player_wallets')
-        .select('total_coins')
-        .eq('participant_id', participantId)
-        .maybeSingle();
-      const current = wallet?.total_coins ?? 0;
-      await supabase.from('player_wallets').upsert(
-        {
-          participant_id: participantId,
-          total_coins: current + config.bonusCoins,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: 'participant_id' },
-      );
-      await supabase.from('player_reward_claims').upsert(
-        {
-          participant_id: participantId,
-          reward_key: bonusKey,
-          reward_name: `${config.bonusCoins} Focus Coins`,
-          claimed_at: new Date().toISOString(),
-        },
-        { onConflict: 'participant_id,reward_key', ignoreDuplicates: true },
-      );
+      const records = await readPlayerRecords(participantId);
+      const current = records?.wallet?.total_coins ?? 0;
+      await savePlayerWallet(participantId, current + config.bonusCoins);
+      await writeRewardClaim(participantId, bonusKey, `${config.bonusCoins} Focus Coins`);
     }
   }
 

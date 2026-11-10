@@ -1,3 +1,5 @@
+import { readPlayerRecords, savePlayerBadge, savePlayerProgress, savePlayerWallet } from './playerRecordApi';
+import { listRewardClaims, writeRewardClaim } from './rewardClaimApi';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
 export type RewardClaimKind = 'coins' | 'chest' | 'badge' | 'item';
@@ -12,6 +14,9 @@ export type RewardClaimInput = {
   itemName?: string;
   weekId?: string;
   imageSrc?: string | null;
+  characterId?: string;
+  characterName?: string;
+  missionTitle?: string;
 };
 
 export type RewardClaimResult = {
@@ -25,28 +30,13 @@ export type RewardClaimResult = {
   message?: string;
 };
 
-const REWARD_CLAIMS_TABLE = 'player_reward_claims';
-
 async function readWalletTotal(participantId: string): Promise<number> {
-  if (!supabase) return 0;
-  const { data } = await supabase
-    .from('player_wallets')
-    .select('total_coins')
-    .eq('participant_id', participantId)
-    .maybeSingle();
-  return data?.total_coins ?? 0;
+  const records = await readPlayerRecords(participantId);
+  return records?.wallet?.total_coins ?? 0;
 }
 
 async function writeWalletTotal(participantId: string, total: number): Promise<number> {
-  if (!supabase) return total;
-  await supabase.from('player_wallets').upsert(
-    {
-      participant_id: participantId,
-      total_coins: total,
-      updated_at: new Date().toISOString(),
-    },
-    { onConflict: 'participant_id' },
-  );
+  await savePlayerWallet(participantId, total);
   return total;
 }
 
@@ -58,28 +48,17 @@ export async function hasExistingRewardClaim(
 }
 
 async function hasExistingClaim(participantId: string, rewardKey: string): Promise<boolean> {
-  if (!supabase) return false;
-
   try {
-    const { data } = await supabase
-      .from(REWARD_CLAIMS_TABLE)
-      .select('id')
-      .eq('participant_id', participantId)
-      .eq('reward_key', rewardKey)
-      .maybeSingle();
-    if (data?.id) return true;
+    const claims = await listRewardClaims(participantId);
+    if (claims.some((claim) => claim.reward_key === rewardKey)) return true;
   } catch {
     /* table may not exist yet — fall through to badge lookup */
   }
+  if (!supabase) return false;
 
   if (rewardKey.startsWith('b4-check-in')) {
-    const { data } = await supabase
-      .from('player_badges')
-      .select('id')
-      .eq('participant_id', participantId)
-      .eq('badge_name', 'B-4 Check-In Reward')
-      .maybeSingle();
-    return Boolean(data?.id);
+    const records = await readPlayerRecords(participantId);
+    return Boolean(records?.badges.some((badge) => badge.badge_name === 'B-4 Check-In Reward'));
   }
 
   return false;
@@ -94,17 +73,8 @@ export async function recordRewardClaim(
 }
 
 async function recordClaim(participantId: string, rewardKey: string, rewardName: string): Promise<void> {
-  if (!supabase) return;
   try {
-    await supabase.from(REWARD_CLAIMS_TABLE).upsert(
-      {
-        participant_id: participantId,
-        reward_key: rewardKey,
-        reward_name: rewardName,
-        claimed_at: new Date().toISOString(),
-      },
-      { onConflict: 'participant_id,reward_key' },
-    );
+    await writeRewardClaim(participantId, rewardKey, rewardName);
   } catch {
     /* optional table */
   }
@@ -133,30 +103,38 @@ export async function claimParticipantReward(input: RewardClaimInput): Promise<R
   const weekId = input.weekId?.trim() || 'week-1';
 
   if (input.rewardKind === 'badge' || input.badgeName) {
-    await supabase.from('player_badges').upsert(
-      {
-        participant_id: participantId,
-        week_id: weekId,
-        mission_id: rewardKey,
-        badge_name: input.badgeName ?? input.rewardName,
-        earned_at: now,
-      },
-      { onConflict: 'participant_id,badge_name' },
-    );
+    const saved = await savePlayerBadge(participantId, {
+      week_id: weekId,
+      mission_id: rewardKey,
+      badge_name: input.badgeName ?? input.rewardName,
+      earned_at: now,
+    });
+    if (!saved) return { ok: false, message: 'This reward could not be saved.' };
   }
 
   if (input.rewardKind === 'chest' || input.rewardKind === 'item' || input.itemName) {
-    await supabase.from('player_progress').upsert(
-      {
-        participant_id: participantId,
-        week_id: weekId,
-        mission_id: rewardKey,
-        reward_item: input.itemName ?? input.rewardName,
-        coins_earned: input.coinsAwarded ?? 0,
-        completed_at: now,
-      },
-      { onConflict: 'participant_id,mission_id' },
-    );
+    const characterId = input.characterId?.trim() || '';
+    const missionTitle = input.missionTitle?.trim() || '';
+    const characterName = input.characterName?.trim() || '';
+    if (!characterId || !missionTitle || !characterName) {
+      return {
+        ok: false,
+        message: 'This reward could not be saved because its mission identity is incomplete.',
+      };
+    }
+    const saved = await savePlayerProgress(participantId, {
+      week_id: weekId,
+      mission_id: rewardKey,
+      character_id: characterId,
+      mission_title: missionTitle,
+      character_name: characterName,
+      reward_item: input.itemName ?? input.rewardName,
+      coins_earned: input.coinsAwarded ?? 0,
+      completed_at: now,
+    });
+    if (!saved) {
+      return { ok: false, message: 'This reward could not be saved.' };
+    }
   }
 
   let newCoinTotal: number | undefined;

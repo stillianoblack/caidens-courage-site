@@ -1,4 +1,5 @@
 const { correlationId, getServerSupabase, json } = require('./_lib/crmAuth');
+const { authorizeStudentPlay, enforcePremiumAccess } = require('./_lib/academyAccess');
 const {
   authorizeFamilyCompatibilitySession,
   participantBelongsToFamily,
@@ -402,12 +403,134 @@ async function launchCampSession(supabase, program, participantId, input, id) {
   };
 }
 
-exports.handler = async (event) => {
+async function sessionForStudent(supabase, sessionId, student) {
+  const { data, error } = await supabase
+    .from('kid_play_sessions')
+    .select('*')
+    .eq('id', sessionId)
+    .eq('organization_id', student.program.id)
+    .eq('participant_id', student.participant.id)
+    .eq('session_source', 'future_child_pin')
+    .maybeSingle();
+  if (error) return { status: 503, code: 'session_lookup_failed' };
+  if (!data || data.child_id !== student.participant.id) return { status: 403, code: 'session_access_denied' };
+  return { session: data };
+}
+
+async function handleStudentOwnedSession(event, supabase, body, id, now = new Date()) {
+  const student = await authorizeStudentPlay(event, supabase, process.env, now);
+  if (!student.program || !student.participant) {
+    return json(student.status || 401, { success: false, code: 'academy_access_required', progressRetained: true }, id);
+  }
+  const params = new URLSearchParams(event.rawQuery || '');
+  const sessionId = safeText(params.get('sessionId'), 80);
+  if (!UUID.test(sessionId)) return json(400, { success: false, code: 'validation_error' }, id);
+  const lookup = await sessionForStudent(supabase, sessionId, student);
+  if (!lookup.session) {
+    return json(lookup.status || 403, {
+      success: false,
+      code: lookup.code || 'session_access_denied',
+      progressRetained: true,
+    }, id);
+  }
+  if (event.httpMethod === 'GET') {
+    return json(200, { success: true, session: publicSession(lookup.session, student.participant) }, id);
+  }
+  if (body?.action === 'grade' || body?.action === 'baseline') {
+    return json(403, { success: false, code: 'session_access_denied', progressRetained: true }, id);
+  }
+  const action = body?.action === 'end' ? 'end' : 'activity';
+  const timestamp = new Date().toISOString();
+  const patch = { last_activity_at: timestamp, updated_at: timestamp };
+  if (body?.resumePayload && typeof body.resumePayload === 'object' && !Array.isArray(body.resumePayload)) {
+    patch.resume_payload = {
+      ...sanitizeResumePayload(body.resumePayload),
+      participant_display_name: safeText(
+        student.participant.nickname || student.participant.first_name,
+        80,
+      ) || 'Player',
+      participant_first_name: safeText(student.participant.first_name, 80) || 'Player',
+    };
+  }
+  if (action === 'end') {
+    patch.status = 'ended';
+    patch.ended_at = timestamp;
+    patch.ended_reason = ALLOWED_END_REASONS.has(body?.reason) ? body.reason : 'user_exit';
+  }
+  const { data, error } = await supabase
+    .from('kid_play_sessions')
+    .update(patch)
+    .eq('id', sessionId)
+    .eq('participant_id', student.participant.id)
+    .eq('status', 'active')
+    .select('*')
+    .maybeSingle();
+  if (error) return json(503, { success: false, code: 'session_update_failed', progressRetained: true }, id);
+  if (!data) return json(409, { success: false, code: 'session_not_active', progressRetained: true }, id);
+  return json(200, { success: true, session: publicSession(data, student.participant) }, id);
+}
+
+async function launchStudentSession(supabase, program, participant) {
+  const participantId = participant.id;
+  const timestamp = new Date().toISOString();
+  const activeResult = await supabase
+    .from('kid_play_sessions')
+    .select('*')
+    .eq('participant_id', participantId)
+    .eq('session_source', 'future_child_pin')
+    .eq('status', 'active');
+  if (activeResult.error) return { status: 503, code: 'session_lookup_failed' };
+  const reusable = (activeResult.data || [])[0] || null;
+  const displayName = safeText(participant.nickname || participant.first_name, 80) || 'Player';
+  const sessionIdentity = {
+    participant_display_name: displayName,
+    participant_first_name: safeText(participant.first_name, 80) || displayName,
+    ...(participant.grade_level ? { participant_grade_level: participant.grade_level } : {}),
+  };
+  if (reusable) {
+    const { data, error } = await supabase
+      .from('kid_play_sessions')
+      .update({
+        last_activity_at: timestamp,
+        updated_at: timestamp,
+        organization_id: program.id,
+        resume_payload: { ...sanitizeResumePayload(reusable.resume_payload), ...sessionIdentity },
+      })
+      .eq('id', reusable.id)
+      .eq('status', 'active')
+      .select('*')
+      .maybeSingle();
+    if (error || !data) return { status: 503, code: 'session_resume_failed' };
+    return { session: data, participant, reused: true };
+  }
+  const { data, error } = await supabase
+    .from('kid_play_sessions')
+    .insert({
+      child_id: participantId,
+      participant_id: participantId,
+      organization_id: program.id,
+      launched_by_user_id: null,
+      session_source: 'future_child_pin',
+      device_mode: 'child_owned_device',
+      status: 'active',
+      started_at: timestamp,
+      last_activity_at: timestamp,
+      resume_payload: sessionIdentity,
+      updated_at: timestamp,
+    })
+    .select('*')
+    .single();
+  if (error || !data) return { status: 503, code: 'session_create_failed' };
+  return { session: data, participant, reused: false };
+}
+
+exports.handler = async (event, _context, deps = {}) => {
   const id = correlationId(event);
   if (!['GET', 'POST', 'PATCH'].includes(event.httpMethod)) {
     return json(405, { success: false, code: 'method_not_allowed' }, id);
   }
-  const supabase = getServerSupabase();
+  const supabase = deps.client || getServerSupabase();
+  const now = deps.now || new Date();
   if (!supabase) return json(503, { success: false, code: 'configuration_error' }, id);
 
   let body = null;
@@ -419,6 +542,37 @@ exports.handler = async (event) => {
 
   const params = new URLSearchParams(event.rawQuery || '');
   const sessionId = safeText(params.get('sessionId'), 80);
+  const requestHeaders = Object.fromEntries(
+    Object.entries(event.headers || {}).map(([key, value]) => [String(key).toLowerCase(), value]),
+  );
+  const studentCookie = String(requestHeaders.cookie || '').includes('cc_student_play=');
+  const studentLaunch = event.httpMethod === 'POST' && body?.action === 'student_launch';
+  if (studentCookie || studentLaunch) {
+    if (studentLaunch) {
+      const student = await authorizeStudentPlay(event, supabase, process.env, now);
+      if (!student.program || !student.participant) {
+        return json(student.status || 401, { success: false, code: 'academy_access_required', progressRetained: true }, id);
+      }
+      const requestedId = safeText(body.participantId, 80);
+      if (!UUID.test(requestedId) || requestedId !== student.participant.id) {
+        return json(403, { success: false, code: 'academy_access_required', progressRetained: true }, id);
+      }
+      const studentPremium = await enforcePremiumAccess(supabase, student.program, process.env, now);
+      if (studentPremium) {
+        return json(studentPremium.status, { success: false, code: studentPremium.code, progressRetained: true }, id);
+      }
+      const launched = await launchStudentSession(supabase, student.program, student.participant);
+      if (!launched.session) return json(launched.status, { success: false, code: launched.code }, id);
+      return json(200, {
+        success: true,
+        sessionType: 'student_pin',
+        ownershipMode: 'student_play_cookie',
+        reused: launched.reused,
+        session: publicSession(launched.session, launched.participant),
+      }, id);
+    }
+    return handleStudentOwnedSession(event, supabase, body, id, now);
+  }
   const familyAuth = await authorizeFamilyCompatibilitySession(event, supabase);
   const campRequested = Boolean(event.headers?.['x-camp-program-id']);
   const campAuth = familyAuth.program

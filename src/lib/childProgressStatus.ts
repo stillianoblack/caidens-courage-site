@@ -12,6 +12,7 @@ import {
 import type { AdventureTrailWeekView } from '../types/adventureTrail';
 import { isCheckInMissionId } from './cmsBadgeArtwork';
 import type { WeeklyBadgeEarnedState } from './weeklyBadgeUnlock';
+import { readPlayerRecords } from './playerRecordApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { isWeekFullyComplete } from './weekBadgeProgression';
 
@@ -92,17 +93,13 @@ export async function fetchClaimedWeeklyWeeksFromBadges(participantId: string): 
   const earned = new Set<number>();
   if (!isSupabaseConfigured() || !supabase) return earned;
 
-  const { data, error } = await supabase
-    .from('player_badges')
-    .select('week_id')
-    .eq('participant_id', participantId);
-
-  if (error) {
-    console.warn('[INVENTORY_BADGE_DEBUG] badge fetch failed', error);
+  const records = await readPlayerRecords(participantId);
+  if (!records) {
+    console.warn('[INVENTORY_BADGE_DEBUG] badge fetch failed');
     return earned;
   }
 
-  for (const row of data ?? []) {
+  for (const row of records.badges) {
     const week = weekNumberFromWeekId(String(row.week_id ?? ''));
     if (week) earned.add(week);
   }

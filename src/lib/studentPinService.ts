@@ -568,6 +568,7 @@ export async function verifyStudentPinLogin(input: {
   try {
     const response = await fetch('/.netlify/functions/verify-student-pin', {
       method: 'POST',
+      credentials: 'include',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         programCode: input.programCode.trim(),

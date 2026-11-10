@@ -1,9 +1,9 @@
 import { DEFAULT_ADVENTURE_MONTH_SEEDS } from '../data/adventureMonthSeeds';
 import type { AdventureMonthInput, AdventureMonthRecord, CertificateAssetType } from '../types/adventureMonth';
 import { normalizeReleaseMode } from './weekAvailability';
-import { ADVENTURE_ASSETS_BUCKET } from './adventureModuleService';
+import { uploadAuthorizedAdventureAsset } from './adventureModuleService';
+import { academyActorHeaders } from './academyActorHeaders';
 import { isBlobPreviewUrl } from './adventureImageUpload';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 const WEEKS_PER_MONTH_DEFAULT = 4;
 
@@ -120,37 +120,53 @@ function buildMonthPayload(input: Partial<AdventureMonthInput>): Record<string, 
   return payload;
 }
 
+async function requestAdventureMonths(scope: 'all' | 'family'): Promise<{
+  months: AdventureMonthRecord[];
+  error?: string;
+  fromFallback?: boolean;
+}> {
+  try {
+    const response = await fetch(`/.netlify/functions/academy-adventure-months?scope=${scope}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: academyActorHeaders(),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.success || !Array.isArray(body.months)) {
+      return { months: fallbackMonthsFromSeeds(), fromFallback: true };
+    }
+    if (!body.months.length) return { months: fallbackMonthsFromSeeds(), fromFallback: true };
+    return { months: body.months.map((row: Record<string, unknown>) => normalizeMonthRow(row)) };
+  } catch {
+    return { months: fallbackMonthsFromSeeds(), fromFallback: true };
+  }
+}
+
+async function adminMonthRequest(payload: Record<string, unknown>): Promise<{
+  month?: AdventureMonthRecord;
+  error?: string;
+}> {
+  try {
+    const response = await fetch('/.netlify/functions/academy-adventure-months', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.success) return { error: body?.code || 'Month access is unavailable.' };
+    return { month: body.month ? normalizeMonthRow(body.month as Record<string, unknown>) : undefined };
+  } catch {
+    return { error: 'Month access is unavailable.' };
+  }
+}
+
 export async function fetchAdventureMonths(): Promise<{
   months: AdventureMonthRecord[];
   error?: string;
   fromFallback?: boolean;
 }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { months: fallbackMonthsFromSeeds(), fromFallback: true };
-  }
-
-  const { data, error } = await supabase
-    .from('adventure_months')
-    .select('*')
-    .order('sort_order', { ascending: true })
-    .order('month_number', { ascending: true });
-
-  if (error) {
-    const missingTable =
-      error.message.includes('adventure_months') ||
-      error.message.includes('schema cache') ||
-      error.code === '42P01';
-    if (missingTable) {
-      return { months: fallbackMonthsFromSeeds(), fromFallback: true };
-    }
-    return { months: fallbackMonthsFromSeeds(), error: error.message, fromFallback: true };
-  }
-
-  if (!data?.length) {
-    return { months: fallbackMonthsFromSeeds(), fromFallback: true };
-  }
-
-  return { months: data.map((row) => normalizeMonthRow(row as Record<string, unknown>)) };
+  return requestAdventureMonths('all');
 }
 
 export async function fetchFamilyAdventureMonths(): Promise<{
@@ -158,7 +174,7 @@ export async function fetchFamilyAdventureMonths(): Promise<{
   error?: string;
   fromFallback?: boolean;
 }> {
-  const result = await fetchAdventureMonths();
+  const result = await requestAdventureMonths('family');
   return {
     ...result,
     months: result.months.filter((month) => month.is_published || month.id.startsWith('fallback-')),
@@ -179,62 +195,23 @@ export async function updateAdventureMonth(
     return { error: 'Run supabase/adventure_months_migration.sql to enable month editing.' };
   }
 
-  if (!isSupabaseConfigured() || !supabase) {
-    return { error: 'Supabase is not configured.' };
-  }
-
-  const payload = {
-    ...buildMonthPayload(input),
-    updated_at: new Date().toISOString(),
-  };
-
-  const { data, error } = await supabase
-    .from('adventure_months')
-    .update(payload)
-    .eq('id', id)
-    .select('*')
-    .maybeSingle();
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  return { month: data ? normalizeMonthRow(data as Record<string, unknown>) : undefined };
+  const result = await adminMonthRequest({ action: 'update', id, month: buildMonthPayload(input) });
+  return { month: result.month, error: result.error };
 }
 
 export async function seedDefaultAdventureMonths(): Promise<{ count: number; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { count: 0, error: 'Supabase is not configured.' };
-  }
-
+  const existing = await fetchAdventureMonths();
+  if (existing.error) return { count: 0, error: existing.error };
   let count = 0;
   for (const seed of DEFAULT_ADVENTURE_MONTH_SEEDS) {
-    const { data: existing } = await supabase
-      .from('adventure_months')
-      .select('id')
-      .eq('month_number', seed.month_number)
-      .maybeSingle();
-
-    const payload = {
-      ...buildMonthPayload(seed),
-      updated_at: new Date().toISOString(),
-    };
-
-    if (existing?.id) {
-      const { error } = await supabase.from('adventure_months').update(payload).eq('id', existing.id);
-      if (error) return { count, error: error.message };
-      count += 1;
-      continue;
-    }
-
-    const { error } = await supabase.from('adventure_months').insert({
-      ...payload,
-      created_at: new Date().toISOString(),
-    });
-    if (error) return { count, error: error.message };
+    const match = existing.months.find((month) => month.month_number === seed.month_number && !month.id.startsWith('fallback-'));
+    const payload = buildMonthPayload(seed);
+    const result = match
+      ? await adminMonthRequest({ action: 'update', id: match.id, month: payload })
+      : await adminMonthRequest({ action: 'create', month: payload });
+    if (result.error) return { count, error: result.error };
     count += 1;
   }
-
   return { count };
 }
 
@@ -245,24 +222,8 @@ export async function uploadAdventureMonthAsset(
   monthId: string,
   kind: AdventureMonthAssetKind = 'month_hero',
 ): Promise<{ url?: string; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { error: 'Supabase is not configured.' };
-  }
-
   const ext = file.name.split('.').pop() || 'png';
-  const path = `months/${monthId}/${kind}-${Date.now()}.${ext}`;
-
-  const { error } = await supabase.storage.from(ADVENTURE_ASSETS_BUCKET).upload(path, file, {
-    upsert: true,
-    cacheControl: '3600',
-  });
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  const { data } = supabase.storage.from(ADVENTURE_ASSETS_BUCKET).getPublicUrl(path);
-  return { url: `${data.publicUrl}?t=${Date.now()}` };
+  return uploadAuthorizedAdventureAsset(file, `months/${monthId}/${kind}-${Date.now()}.${ext}`);
 }
 
 export function resolveMonthForWeek(

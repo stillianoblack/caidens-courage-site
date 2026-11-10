@@ -1,3 +1,4 @@
+import { readPlayerRecords } from './playerRecordApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { hasFamilyCompatibilitySession } from './familyPortalChildrenApi';
 import { fetchFamilyCompatibilityChildProgress } from './familyChildProgressApi';
@@ -20,16 +21,12 @@ export async function fetchCompletedMissionIdsByWeek(
   if (hasFamilyCompatibilitySession()) {
     data = await fetchFamilyCompatibilityChildProgress(participantId.trim());
   } else {
-    const result = await supabase
-      .from('player_progress')
-      .select('week_id, mission_id')
-      .eq('participant_id', participantId.trim());
-
-    if (result.error) {
-      console.error('[ADVENTURE_WEEK_PROGRESS] fetch failed:', result.error.message);
-      throw new Error(result.error.message);
+    const records = await readPlayerRecords(participantId.trim());
+    if (!records) {
+      console.error('[ADVENTURE_WEEK_PROGRESS] fetch failed: player_record_unavailable');
+      throw new Error('player_record_unavailable');
     }
-    data = result.data;
+    data = records.progress;
   }
 
   const grouped: Record<number, string[]> = {};

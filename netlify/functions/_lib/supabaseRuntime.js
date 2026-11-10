@@ -88,6 +88,7 @@ function getContextSupabase() {
 
 function validateClientRuntime(event, env = process.env) {
   const server = resolveExpectedProjectRef(env);
+  if (!server.context && env.NODE_ENV === 'test') return true;
   const clientContext = normalizeContext(event?.headers?.['x-cc-deploy-context']);
   const clientProjectRef = String(event?.headers?.['x-cc-supabase-project'] || '').trim();
   return Boolean(

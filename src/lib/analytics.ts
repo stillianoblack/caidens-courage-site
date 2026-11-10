@@ -340,6 +340,35 @@ function markSessionPortalEvent(eventName: string): void {
   }
 }
 
+function stripSensitiveQuery(search: string): string {
+  if (!search || !search.includes('=')) return search;
+  const params = new URLSearchParams(search.replace(/^\?/, ''));
+  params.delete('token');
+  params.delete('session_id');
+  const next = params.toString();
+  return next ? `?${next}` : '';
+}
+
+function stripSensitiveHash(hash: string): string {
+  if (!hash || !hash.includes('=')) return hash;
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  params.delete('token');
+  const next = params.toString();
+  return next ? `#${next}` : '';
+}
+
+function stripInvitationPath(pathname: string): string {
+  const prefix = '/story/books/claim/';
+  if (!pathname.startsWith(prefix)) return pathname;
+  return '/story/books/claim';
+}
+
+export function sanitizeAnalyticsPagePath(value: string): string {
+  const match = String(value || '').match(/^([^?#]*)(\?[^#]*)?(#.*)?$/);
+  const pathname = stripInvitationPath(match?.[1] || '');
+  return `${pathname}${stripSensitiveQuery(match?.[2] || '')}${stripSensitiveHash(match?.[3] || '')}`;
+}
+
 /** Fire a page_view on route change. Deduplicates identical consecutive views. */
 export function trackPageView(overrides: Partial<PageViewParams> = {}): void {
   if (!isBrowser) return;
@@ -347,7 +376,7 @@ export function trackPageView(overrides: Partial<PageViewParams> = {}): void {
   const pathname = window.location.pathname;
   const search = window.location.search;
   const hash = window.location.hash;
-  const page_path = overrides.page_path ?? `${pathname}${search}${hash}`;
+  const page_path = sanitizeAnalyticsPagePath(overrides.page_path ?? `${pathname}${search}${hash}`);
   const portal_type = overrides.portal_type ?? resolvePortalType(pathname);
   const page_title =
     overrides.page_title ?? resolveAnalyticsPageTitle(pathname, hash);

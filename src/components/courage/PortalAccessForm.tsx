@@ -14,6 +14,7 @@ import { switchRememberedProgram } from '../../lib/rememberedProgramAccess';
 import type { RememberedDeviceSession } from '../../lib/rememberedDeviceSession';
 import PortalWelcomeBackCard from './PortalWelcomeBackCard';
 import RememberedDeviceResumeCard from './RememberedDeviceResumeCard';
+import FamilyAccessRecovery from './FamilyAccessRecovery';
 import PortalCodeRecovery from './PortalCodeRecovery';
 import B4AnimatedHead, { type B4ColorVariant } from '../b4/B4AnimatedHead';
 
@@ -459,7 +460,13 @@ export default function PortalAccessForm({
         </div>
       ) : null}
 
-      {isHero && showRecovery ? <PortalCodeRecovery onClose={() => setShowRecovery(false)} /> : null}
+      {isHero && showRecovery ? (
+        selectedIntent === 'parent' ? (
+          <FamilyAccessRecovery onClose={() => setShowRecovery(false)} />
+        ) : (
+          <PortalCodeRecovery onClose={() => setShowRecovery(false)} />
+        )
+      ) : null}
 
       {isHero && showManualEntry && selectedIntent ? (
         <p className="mt-4 text-xs leading-relaxed text-navy-500/80">

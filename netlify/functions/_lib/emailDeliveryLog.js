@@ -94,6 +94,25 @@ async function createDeliveryAttempt(supabase, payload) {
   return { logged: true, id: result.data?.id || null, metadataStored: true };
 }
 
+async function claimFailedDelivery(supabase, logId) {
+  if (!supabase || !logId) return { claimed: false };
+  const { data, error } = await supabase
+    .from('email_delivery_logs')
+    .update({
+      status: 'queued',
+      error_message: null,
+      retry_eligible: false,
+      sent_at: null,
+      delivered_at: null,
+    })
+    .eq('id', logId)
+    .eq('status', 'failed')
+    .select('id')
+    .maybeSingle();
+  if (error || !data?.id) return { claimed: false };
+  return { claimed: true, id: data.id };
+}
+
 async function updateDeliveryAttempt(supabase, logId, status, detail = {}) {
   if (!supabase || !logId) {
     return { logged: false, reason: supabase ? 'missing_log_id' : 'supabase_env_missing' };
@@ -124,6 +143,7 @@ async function updateDeliveryAttempt(supabase, logId, status, detail = {}) {
 }
 
 module.exports = {
+  claimFailedDelivery,
   createDeliveryAttempt,
   findDeliveryByEventKey,
   normalizeEmail,

@@ -1,5 +1,6 @@
 import { listTrackedStudentModules } from '../data/moduleTrackingRegistry';
 import type { LocalModuleResultRecord } from './pilotTrackingLocalStorage';
+import { readPlayerRecords } from './playerRecordApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 export type PlayerProgressDisplayRow = {
@@ -100,17 +101,14 @@ export async function fetchPlayerProgressDisplayModuleResults(input: {
   if (!isSupabaseConfigured() || !supabase) return { results: [], error: 'missing_env' };
 
   try {
-    const { data, error } = await supabase
-      .from('player_progress')
-      .select('id, participant_id, week_id, mission_id, character_id, mission_title, completed_at')
-      .in('participant_id', participantIds)
-      .order('completed_at', { ascending: false });
-
-    if (error) return { results: [], error: error.message };
+    const groups = await Promise.all(participantIds.map((participantId) => readPlayerRecords(participantId)));
+    if (groups.some((records) => records == null)) return { results: [], error: 'player_record_denied' };
+    const rows = groups.flatMap((records) => records?.progress ?? []);
+    rows.sort((left, right) => String(right.completed_at || '').localeCompare(String(left.completed_at || '')));
 
     return {
       results: playerProgressRowsToDisplayModuleResults({
-        rows: (data ?? []) as PlayerProgressDisplayRow[],
+        rows: rows as PlayerProgressDisplayRow[],
         programCode: input.programCode,
         existingModuleResults: input.existingModuleResults,
       }),

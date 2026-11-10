@@ -1,7 +1,6 @@
 import { readActivePilotProgram } from '../config/activePilotProgram';
-import { readParentClaimContext } from '../config/parentClaimContext';
 import { readActivePortalRole, type PortalRole } from '../config/portalContext';
-import { resolveFamilyPortalIdentityCode } from './portalGamePaths';
+import { resolveFamilyAccountLabel } from './familyAccountLabel';
 
 export type MobilePortalLogoKey = 'favcon_C' | 'Facilitator_logo';
 
@@ -24,12 +23,7 @@ const MOBILE_PORTAL_LOGO_SRC: Record<MobilePortalLogoKey, string> = {
 };
 
 function resolveFamilyMobileDropdownLabel(): string {
-  const program = readActivePilotProgram();
-  const identityCode =
-    resolveFamilyPortalIdentityCode(program) ||
-    readParentClaimContext()?.lastName?.trim() ||
-    'Family';
-  return identityCode.toUpperCase();
+  return resolveFamilyAccountLabel(readActivePilotProgram());
 }
 
 function resolveFacilitatorMobileDropdownLabel(): string {

@@ -16,6 +16,7 @@ import {
   hasFacilitatorPortalSession,
   hasFamilyPortalSession,
 } from '../lib/portalSessionGuard';
+import { academyClaimReturnFromSearch } from '../lib/academySignupReturn';
 import { replaceWithPortalRoute } from '../lib/portalHardNavigation';
 
 /**
@@ -83,10 +84,13 @@ const Portal: React.FC = () => {
 
   useEffect(() => {
     if (hasFamilyPortalSession()) {
-      const resumePath =
-        readActivePortalRole() === 'family'
+      const claimReturn = readActivePortalRole() === 'family'
+        ? academyClaimReturnFromSearch(window.location.search)
+        : null;
+      const resumePath = claimReturn
+        || (readActivePortalRole() === 'family'
           ? resolveFamilyPortalOverviewPath()
-          : resolveFamilyKidDefaultLandingPath();
+          : resolveFamilyKidDefaultLandingPath());
       logPortalRedirect(PORTAL_PATH, resumePath, 'resume-family-session');
       replaceWithPortalRoute(resumePath);
       return;

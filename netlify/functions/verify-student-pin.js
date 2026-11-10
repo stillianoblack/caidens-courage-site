@@ -1,14 +1,17 @@
 const { getServiceSupabase } = require('./_lib/pushSender');
 const { buildPinFingerprint, verifyStudentPinHash } = require('./_lib/studentPinCrypto');
+const { signStudentPlay, studentPlayCookie } = require('./_lib/academyAccess');
 
 const LOCKOUT_ATTEMPTS = 8;
 const LOCKOUT_MS = 15 * 60 * 1000;
 const attemptStore = new Map();
 
-function jsonResponse(body, status = 200) {
+function jsonResponse(body, status = 200, cookie = null) {
+  const headers = { 'Content-Type': 'application/json' };
+  if (cookie) headers['Set-Cookie'] = cookie;
   return {
     statusCode: status,
-    headers: { 'Content-Type': 'application/json' },
+    headers,
     body: JSON.stringify(body),
   };
 }
@@ -231,10 +234,12 @@ exports.handler = async (event) => {
   const displayName =
     String(match.nickname || '').trim() || String(match.first_name || '').trim() || 'Student';
 
+  const token = signStudentPlay(match.id);
+  const secure = String(event.headers?.['x-forwarded-proto'] || 'https') !== 'http';
   return jsonResponse({
     success: true,
     participantId: match.id,
     displayName,
     programCode: match.program_code,
-  });
+  }, 200, studentPlayCookie(token, secure));
 };

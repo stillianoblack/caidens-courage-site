@@ -25,12 +25,11 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(header).toContain('courage-mobile-nav');
   });
 
-  it('keeps the approved story-first homepage and lower video section', () => {
-    expect(home).toContain('The story where focus becomes a superpower.');
-    expect(home).toContain('/images/backgrounds/caidenvale_book_hero.webp');
+  it('keeps the Season of Courage hero and the existing lower homepage', () => {
+    const hero = read('src/components/courage/CourageHeroCarousel.tsx');
+    expect(home).toContain('<CourageHeroCarousel />');
+    expect(hero).toContain('Order the Book');
     expect(styles).toContain('backgroundFocusFlame.webp');
-    expect(home).toContain('Order the Book');
-    expect(home).toContain('Explore Kids Activities');
     expect(home).toContain("See Caiden&apos;s Courage in Action");
     expect(home.indexOf('<ThreeWaysSection />')).toBeLessThan(home.indexOf('cc-home-video-section'));
     expect(home).not.toContain('cc-hero-video-preview');

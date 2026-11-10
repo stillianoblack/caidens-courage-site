@@ -68,6 +68,10 @@ import {
   PreviewPage,
   PrivacyPolicyPage,
   ProductPage,
+  BookstoreDownloadPage,
+  BookstoreBundleClaimPage,
+  MyBooksPage,
+  HolidayPage,
   ResourcesPage,
   SchoolsPage,
   StoryHubPage,
@@ -132,6 +136,10 @@ import {
   STUDENT_PIN_LOGIN_PATH,
   ARCADE_PREVIEW_PATH,
   GAMES_PATH,
+  HOLIDAY_PATH,
+  STORY_BOOKS_DOWNLOAD_PATH,
+  STORY_BOOKS_LIBRARY_PATH,
+  STORY_BOOKS_CLAIM_PATH,
 } from './config/courageRoutes';
 import { kidPlayShellChildRoutes } from './routes/kidPlayShellChildRoutes';
 import { ENABLE_DEVELOPMENT_PREVIEWS } from './config/developmentPreview';
@@ -254,6 +262,10 @@ const appRouteChildren = (
       <Route path={STORY_PATH} element={<StoryHubPage />} />
       <Route path={THE_STORY_PATH} element={<TheStoryPage />} />
       <Route path={STORY_BOOKS_PATH} element={<ProductPage />} />
+      <Route path={STORY_BOOKS_DOWNLOAD_PATH} element={<BookstoreDownloadPage />} />
+      <Route path={STORY_BOOKS_LIBRARY_PATH} element={<MyBooksPage />} />
+      <Route path={STORY_BOOKS_CLAIM_PATH} element={<BookstoreBundleClaimPage />} />
+      <Route path={HOLIDAY_PATH} element={<HolidayPage />} />
       <Route path={STORY_CHARACTERS_PATH} element={<CharactersPage />} />
       <Route path={STORY_MODE_PATH} element={<StoryQuestIntroPage />} />
       <Route path={`${STORY_MODE_PATH}/:chapterId`} element={<StoryModePage />} />

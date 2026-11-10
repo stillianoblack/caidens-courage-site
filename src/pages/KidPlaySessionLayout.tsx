@@ -23,6 +23,9 @@ import {
 } from '../lib/kidPlaySessionResume';
 import { kidPlayShellNavigate } from '../lib/kidShellNav';
 import { clearPageTransitionOverlay } from '../lib/pageTransition';
+import { readActivePilotProgram } from '../config/activePilotProgram';
+import { isProtectedAcademyPath } from '../lib/academyAccessPaths';
+import AcademyMembershipGate from '../components/family-portal/AcademyMembershipGate';
 import { primeB4Preference } from '../lib/b4VariantService';
 import { normalizeB4Variant } from '../data/b4/variantManifest';
 import {
@@ -353,7 +356,13 @@ function KidPlaySessionLayoutContent() {
                 onExitClick={() => setExitOpen(true)}
               />
               <Suspense fallback={null}>
-                <Outlet key={location.pathname} />
+                {isProtectedAcademyPath(location.pathname) ? (
+                  <AcademyMembershipGate programCode={readActivePilotProgram()?.programCode || ''}>
+                    <Outlet key={location.pathname} />
+                  </AcademyMembershipGate>
+                ) : (
+                  <Outlet key={location.pathname} />
+                )}
               </Suspense>
               <KidPlayShellExitModal
                 open={exitOpen}

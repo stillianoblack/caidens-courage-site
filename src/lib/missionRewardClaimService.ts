@@ -8,6 +8,7 @@ import {
   isWeekFullyComplete,
   parseWeekNumberFromPayload,
 } from './weekBadgeProgression';
+import { readPlayerRecords, savePlayerBadge, savePlayerWallet } from './playerRecordApi';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { markInventoryHasNewRewards } from './inventoryNotificationService';
 import { notifyFocusCoinWalletUpdated } from '../hooks/useFocusCoinWallet';
@@ -33,47 +34,26 @@ export type MissionRewardClaimResult = {
 };
 
 async function readWalletTotal(participantId: string): Promise<number> {
-  if (!supabase) return 0;
-  const { data, error } = await supabase
-    .from('player_wallets')
-    .select('total_coins')
-    .eq('participant_id', participantId)
-    .maybeSingle();
-  if (error) throw error;
-  return data?.total_coins ?? 0;
+  const records = await readPlayerRecords(participantId);
+  if (!records) throw new Error('player_record_unavailable');
+  return records.wallet?.total_coins ?? 0;
 }
 
 async function writeWalletTotal(participantId: string, totalCoins: number): Promise<void> {
-  if (!supabase) return;
-  const payload = {
-    participant_id: participantId,
-    total_coins: totalCoins,
-    updated_at: new Date().toISOString(),
-  };
-  const { data: existing, error: readError } = await supabase
-    .from('player_wallets')
-    .select('participant_id')
-    .eq('participant_id', participantId)
-    .maybeSingle();
-  if (readError) throw readError;
-  if (existing) {
-    const { error } = await supabase.from('player_wallets').update(payload).eq('participant_id', participantId);
-    if (error) throw error;
-    return;
-  }
-  const { error } = await supabase.from('player_wallets').insert(payload);
-  if (error) throw error;
+  const saved = await savePlayerWallet(participantId, totalCoins);
+  if (!saved) throw new Error('wallet_write_failed');
+}
+
+async function readOwnedRecords(participantId: string) {
+  const records = await readPlayerRecords(participantId);
+  if (!records) throw new Error('player_record_unavailable');
+  return records;
 }
 
 async function readWeekMissionIds(participantId: string, weekId: string): Promise<string[]> {
-  if (!supabase) return [];
-  const { data, error } = await supabase
-    .from('player_progress')
-    .select('mission_id')
-    .eq('participant_id', participantId)
-    .eq('week_id', weekId);
-  if (error) throw error;
-  return (data ?? [])
+  const records = await readOwnedRecords(participantId);
+  return records.progress
+    .filter((row) => row.week_id === weekId)
     .map((row) => row.mission_id)
     .filter((missionId): missionId is string => typeof missionId === 'string' && missionId.trim().length > 0);
 }
@@ -83,16 +63,11 @@ async function readWeekBadgeUnlocked(
   weekId: string,
   badgeName: string,
 ): Promise<boolean> {
-  if (!supabase || !badgeName.trim()) return false;
-  const { data, error } = await supabase
-    .from('player_badges')
-    .select('id')
-    .eq('participant_id', participantId)
-    .eq('week_id', weekId)
-    .eq('badge_name', badgeName.trim())
-    .maybeSingle();
-  if (error) throw error;
-  return Boolean(data?.id);
+  if (!badgeName.trim()) return false;
+  const records = await readOwnedRecords(participantId);
+  return records.badges.some(
+    (badge) => badge.week_id === weekId && badge.badge_name === badgeName.trim(),
+  );
 }
 
 async function awardWeekBadgeIfComplete(input: {
@@ -102,7 +77,7 @@ async function awardWeekBadgeIfComplete(input: {
   badgeName: string;
   completedMissionIds: string[];
 }): Promise<boolean> {
-  if (!supabase || !input.badgeName.trim()) return false;
+  if (!input.badgeName.trim()) return false;
   if (!isWeekFullyComplete(input.weekNumber, input.completedMissionIds)) return false;
 
   const alreadyUnlocked = await readWeekBadgeUnlocked(
@@ -118,10 +93,8 @@ async function awardWeekBadgeIfComplete(input: {
     mission_id: `weekly-badge-${input.weekId}`,
     badge_name: input.badgeName.trim(),
   };
-  const { error: badgeError } = await supabase.from('player_badges').insert(badgeRow);
-  if (badgeError && badgeError.code !== '23505') {
-    throw badgeError;
-  }
+  const saved = await savePlayerBadge(input.participantId, badgeRow);
+  if (!saved) throw new Error('badge_write_failed');
   return true;
 }
 
@@ -176,17 +149,12 @@ export async function claimMissionReward(
     return { ok: true, alreadyClaimed: true, coinsAwarded: 0 };
   }
 
-  const { data: progressRow, error: progressError } = await supabase
-    .from('player_progress')
-    .select('id')
-    .eq('participant_id', participantId)
-    .eq('mission_id', missionId)
-    .maybeSingle();
-
-  if (progressError) {
+  const progressRecords = await readPlayerRecords(participantId);
+  if (!progressRecords) {
     return { ok: false, message: 'Could not verify mission completion.' };
   }
-  if (!progressRow?.id) {
+  const progressRow = progressRecords.progress.find((row) => row.mission_id === missionId);
+  if (!progressRow) {
     return { ok: false, message: 'Complete the mission before claiming rewards.' };
   }
 
@@ -306,18 +274,16 @@ export async function countMissionsCompletedToday(participantId: string): Promis
   const todayStart = new Date();
   todayStart.setHours(0, 0, 0, 0);
 
-  const { data, error } = await supabase
-    .from('player_progress')
-    .select('id')
-    .eq('participant_id', participantId.trim())
-    .gte('completed_at', todayStart.toISOString());
-
-  if (error) {
+  const records = await readPlayerRecords(participantId.trim());
+  if (!records) {
     if (process.env.NODE_ENV === 'development') {
-      console.warn('[QUEST_PROGRESS_WRITE] daily count failed', error);
+      console.warn('[QUEST_PROGRESS_WRITE] daily count failed');
     }
     return 0;
   }
+  const data = records.progress.filter(
+    (row) => row.completed_at && row.completed_at >= todayStart.toISOString(),
+  );
 
   return data?.length ?? 0;
 }

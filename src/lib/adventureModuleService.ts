@@ -9,6 +9,7 @@ import type { AdventureVisibilityContext } from './adventureVisibility';
 import { getFeaturedAdventure } from './getFeaturedAdventure';
 import { isBlobPreviewUrl } from './adventureImageUpload';
 import { resolveDefaultMonthNumber } from './adventureMonthService';
+import { academyActorHeaders } from './academyActorHeaders';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 export const ADVENTURE_ASSETS_BUCKET = 'adventure-assets';
@@ -194,25 +195,87 @@ function normalizeRow(row: Record<string, unknown>): AdventureModuleRecord {
   };
 }
 
+function academyReadHeaders(): Record<string, string> {
+  return academyActorHeaders();
+}
+
+export async function uploadAuthorizedAdventureAsset(
+  file: File,
+  objectPath: string,
+): Promise<{ url?: string; error?: string }> {
+  if (!isSupabaseConfigured() || !supabase) {
+    return { error: 'Supabase is not configured.' };
+  }
+  try {
+    const response = await fetch('/.netlify/functions/academy-adventure-asset', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: objectPath, contentType: file.type || 'application/octet-stream' }),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.token || !body?.path) {
+      return { error: body?.code || 'Adventure upload is unavailable.' };
+    }
+    const uploaded = await supabase.storage
+      .from(ADVENTURE_ASSETS_BUCKET)
+      .uploadToSignedUrl(body.path, body.token, file, { upsert: true });
+    if (uploaded.error) return { error: uploaded.error.message };
+    const { data } = supabase.storage.from(ADVENTURE_ASSETS_BUCKET).getPublicUrl(body.path);
+    return { url: `${data.publicUrl}?t=${Date.now()}` };
+  } catch {
+    return { error: 'Adventure upload is unavailable.' };
+  }
+}
+
+async function fetchAcademyAdventures(scope: 'all' | 'family'): Promise<{
+  modules: AdventureModuleRecord[];
+  error?: string;
+}> {
+  try {
+    const response = await fetch(`/.netlify/functions/academy-adventures?scope=${scope}`, {
+      method: 'GET',
+      credentials: 'include',
+      headers: academyReadHeaders(),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.success || !Array.isArray(body.modules)) {
+      return { modules: [], error: 'Adventure access is unavailable.' };
+    }
+    return {
+      modules: body.modules.map((row: Record<string, unknown>) => normalizeRow(row)),
+    };
+  } catch {
+    return { modules: [], error: 'Adventure access is unavailable.' };
+  }
+}
+
+async function adminAdventureRequest(payload: Record<string, unknown>): Promise<{
+  module?: AdventureModuleRecord;
+  error?: string;
+}> {
+  try {
+    const response = await fetch('/.netlify/functions/academy-adventures', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const body = await response.json().catch(() => null);
+    if (!response.ok || !body?.success) {
+      return { error: body?.code || 'Adventure access is unavailable.' };
+    }
+    return { module: body.module ? normalizeRow(body.module as Record<string, unknown>) : undefined };
+  } catch {
+    return { error: 'Adventure access is unavailable.' };
+  }
+}
+
 export async function fetchAdventureModules(): Promise<{
   modules: AdventureModuleRecord[];
   error?: string;
 }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { modules: [], error: 'Supabase is not configured.' };
-  }
-
-  const { data, error } = await supabase
-    .from('adventures')
-    .select('*')
-    .order('sort_order', { ascending: true })
-    .order('week_number', { ascending: true });
-
-  if (error) {
-    return { modules: [], error: error.message };
-  }
-
-  return { modules: (data ?? []).map((row) => normalizeRow(row as Record<string, unknown>)) };
+  return fetchAcademyAdventures('all');
 }
 
 /** Family portal — active and scheduled adventures only. */
@@ -220,22 +283,7 @@ export async function fetchFamilyAdventureModules(): Promise<{
   modules: AdventureModuleRecord[];
   error?: string;
 }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { modules: [], error: 'Supabase is not configured.' };
-  }
-
-  const { data, error } = await supabase
-    .from('adventures')
-    .select('*')
-    .in('status', ['active', 'scheduled'])
-    .order('sort_order', { ascending: true })
-    .order('week_number', { ascending: true });
-
-  if (error) {
-    return { modules: [], error: error.message };
-  }
-
-  return { modules: (data ?? []).map((row) => normalizeRow(row as Record<string, unknown>)) };
+  return fetchAcademyAdventures('family');
 }
 
 /** Fetch family adventures and resolve the featured hero row for the current visibility context. */
@@ -252,59 +300,26 @@ export async function fetchFeaturedAdventure(
 export async function createAdventureModule(
   input: AdventureModuleInput,
 ): Promise<{ module?: AdventureModuleRecord; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { error: 'Supabase is not configured.' };
-  }
-
-  const now = new Date().toISOString();
   const payload = {
     ...buildAdventurePayload(input),
     month_number: input.month_number ?? resolveDefaultMonthNumber(input.week_number),
-    updated_at: now,
   };
-
-  const { data, error } = await supabase.from('adventures').insert(payload).select('*').maybeSingle();
-
-  if (error) {
-    const message = error.message.includes('hotspots')
-      ? `${error.message} — run supabase/adventures_cms_full_migration.sql in Supabase.`
-      : error.message;
-    console.error('[adventures] create failed:', message);
-    return { error: message };
-  }
-
-  return { module: data ? normalizeRow(data as Record<string, unknown>) : undefined };
+  const result = await adminAdventureRequest({ action: 'create', module: payload });
+  if (result.error) console.error('[adventures] create failed:', result.error);
+  return result;
 }
 
 export async function updateAdventureModule(
   id: string,
   input: Partial<AdventureModuleInput>,
 ): Promise<{ module?: AdventureModuleRecord; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { error: 'Supabase is not configured.' };
-  }
-
-  const payload: Record<string, unknown> = {
-    ...buildAdventurePayload(input),
-    updated_at: new Date().toISOString(),
-  };
-
-  const { data, error } = await supabase
-    .from('adventures')
-    .update(payload)
-    .eq('id', id)
-    .select('*')
-    .maybeSingle();
-
-  if (error) {
-    const message = error.message.includes('hotspots')
-      ? `${error.message} — run supabase/adventures_cms_full_migration.sql in Supabase.`
-      : error.message;
-    console.error('[adventures] update failed:', message);
-    return { error: message };
-  }
-
-  return { module: data ? normalizeRow(data as Record<string, unknown>) : undefined };
+  const result = await adminAdventureRequest({
+    action: 'update',
+    id,
+    module: buildAdventurePayload(input),
+  });
+  if (result.error) console.error('[adventures] update failed:', result.error);
+  return result;
 }
 
 export async function archiveAdventureModule(id: string): Promise<{ error?: string }> {
@@ -342,20 +357,8 @@ export async function setActiveAdventureModule(id: string): Promise<{ error?: st
 
 /** Set one adventure as the featured hero/header week; clears featured on all others. */
 export async function setFeaturedAdventureModule(id: string): Promise<{ error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { error: 'Supabase is not configured.' };
-  }
-
-  const now = new Date().toISOString();
-  const { error: clearError } = await supabase
-    .from('adventures')
-    .update({ is_featured: false, updated_at: now })
-    .eq('is_featured', true);
-
-  if (clearError) {
-    return { error: clearError.message };
-  }
-
+  const cleared = await adminAdventureRequest({ action: 'clearFeatured' });
+  if (cleared.error) return { error: cleared.error };
   const result = await updateAdventureModule(id, { is_featured: true });
   return { error: result.error };
 }
@@ -363,17 +366,9 @@ export async function setFeaturedAdventureModule(id: string): Promise<{ error?: 
 export async function fetchAdventureModuleById(
   id: string,
 ): Promise<{ module?: AdventureModuleRecord; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { error: 'Supabase is not configured.' };
-  }
-
-  const { data, error } = await supabase.from('adventures').select('*').eq('id', id.trim()).maybeSingle();
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  return { module: data ? normalizeRow(data as Record<string, unknown>) : undefined };
+  const result = await fetchAdventureModules();
+  if (result.error) return { error: result.error };
+  return { module: result.modules.find((module) => module.id === id.trim()) };
 }
 
 export type AdventureAssetUploadKind =
@@ -401,44 +396,21 @@ export async function uploadAdventureAsset(
   }
 
   const ext = file.name.split('.').pop() || 'png';
-  const path = `${adventureId}/${kind}-${Date.now()}.${ext}`;
-
-  const { error } = await supabase.storage.from(ADVENTURE_ASSETS_BUCKET).upload(path, file, {
-    upsert: true,
-    cacheControl: '3600',
-  });
-
-  if (error) {
-    return { error: error.message };
-  }
-
-  const { data } = supabase.storage.from(ADVENTURE_ASSETS_BUCKET).getPublicUrl(path);
-  return { url: `${data.publicUrl}?t=${Date.now()}` };
+  return uploadAuthorizedAdventureAsset(file, `${adventureId}/${kind}-${Date.now()}.${ext}`);
 }
 
 export async function seedDefaultAdventureModules(): Promise<{ count: number; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { count: 0, error: 'Supabase is not configured.' };
-  }
+  const existing = await fetchAdventureModules();
+  if (existing.error) return { count: 0, error: existing.error };
 
   const seeds = buildDefaultAdventureModuleSeeds();
   let count = 0;
 
   for (const seed of seeds) {
-    const { data: existing } = await supabase
-      .from('adventures')
-      .select('id')
-      .eq('week_number', seed.week_number)
-      .maybeSingle();
-
-    if (existing?.id) {
-      const result = await updateAdventureModule(existing.id, seed);
-      if (result.error) return { count, error: result.error };
-      count += 1;
-      continue;
-    }
-
-    const result = await createAdventureModule(seed);
+    const match = existing.modules.find((module) => module.week_number === seed.week_number);
+    const result = match
+      ? await updateAdventureModule(match.id, seed)
+      : await createAdventureModule(seed);
     if (result.error) return { count, error: result.error };
     count += 1;
   }

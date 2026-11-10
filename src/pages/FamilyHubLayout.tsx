@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import FamilyDashboardSidebar from '../components/family-portal/FamilyDashboardSidebar';
+import FamilyUpgradeRailCard from '../components/family-portal/FamilyUpgradeRailCard';
 import FamilyDashboardTopBar from '../components/family-portal/FamilyDashboardTopBar';
 import FamilyMobileBottomNav from '../components/family-portal/FamilyMobileBottomNav';
 import { AppShell } from '../components/portal-design-system';
@@ -43,6 +44,8 @@ import ActiveParticipantPickerGate from '../components/family-portal/ActiveParti
 import KidPlayFamilySoftLockGate from '../components/kid-play-shell/KidPlayFamilySoftLockGate';
 import { isKidPlayFamilySoftLocked } from '../lib/kidPlayFamilySoftLock';
 import FamilyParentOnboardingGate from '../components/family-portal/FamilyParentOnboardingGate';
+import { isProtectedAcademyPath } from '../lib/academyAccessPaths';
+import AcademyMembershipGate from '../components/family-portal/AcademyMembershipGate';
 import { resolvePwaStandaloneLaunchPath } from '../lib/pwaStandaloneLaunch';
 import '../components/family-portal/parent-first-login-wizard.css';
 import FamilyShareInviteDrawer from '../components/family-portal/FamilyShareInviteDrawer';
@@ -164,11 +167,19 @@ function FamilyHubLayoutContent() {
     return null;
   }
 
+  const gatedOutlet = isProtectedAcademyPath(location.pathname) ? (
+    <AcademyMembershipGate programCode={programCode}>
+      <Outlet />
+    </AcademyMembershipGate>
+  ) : (
+    <Outlet />
+  );
+
   if (isPlayPauseRoute) {
     return (
       <ActiveParticipantProvider programCode={programCode}>
         <Suspense fallback={<PortalRouteLoader message="Loading your adventure..." fullScreen />}>
-          <Outlet />
+          {gatedOutlet}
         </Suspense>
       </ActiveParticipantProvider>
     );
@@ -218,8 +229,13 @@ function FamilyHubLayoutContent() {
           footer={<footer className="family-miniFooter">© 2026 Caiden&apos;s Courage™ Family Portal</footer>}
         >
           <FamilyPortalDevDiagnosticBanner />
+          {isMobileNav && !isMobileGameRoute ? (
+            <div className="family-mobileMembership">
+              <FamilyUpgradeRailCard />
+            </div>
+          ) : null}
           <Suspense fallback={<PortalRouteLoader message="Loading Family Portal..." fullScreen />}>
-            <Outlet />
+            {gatedOutlet}
           </Suspense>
         </AppShell>
       </div>

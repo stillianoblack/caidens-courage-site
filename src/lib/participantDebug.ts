@@ -7,6 +7,7 @@ import { getB4CheckInStatus } from './b4CheckInStatus';
 import { resolveTrackingProgramCode } from './activeProgramContext';
 import { readParticipantGradeSettingsAsync } from './mirandaGradeBandResolver';
 import { hasCanonicalGradeLevel } from './participantGradeDisplay';
+import { readPlayerRecords } from './playerRecordApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import type { ActiveParticipantState } from '../types/activeParticipant';
 
@@ -50,13 +51,9 @@ export async function buildParticipantDebugSnapshot(
 
     if (participantId) {
       try {
-        const { data: wallet } = await supabase
-          .from('player_wallets')
-          .select('participant_id, total_coins')
-          .eq('participant_id', participantId)
-          .maybeSingle();
-        walletParticipantId = wallet?.participant_id ?? null;
-        walletTotalCoins = wallet?.total_coins ?? null;
+        const records = await readPlayerRecords(participantId);
+        walletParticipantId = records?.wallet ? participantId : null;
+        walletTotalCoins = records?.wallet?.total_coins ?? null;
       } catch {
         /* ignore */
       }

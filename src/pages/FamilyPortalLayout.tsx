@@ -1,6 +1,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import { Outlet, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import FamilyDashboardSidebar from '../components/family-portal/FamilyDashboardSidebar';
+import FamilyUpgradeRailCard from '../components/family-portal/FamilyUpgradeRailCard';
 import FamilyDashboardTopBar from '../components/family-portal/FamilyDashboardTopBar';
 import FamilyMobileBottomNav from '../components/family-portal/FamilyMobileBottomNav';
 import { AppShell } from '../components/portal-design-system';
@@ -40,6 +41,8 @@ import ActiveParticipantPickerGate from '../components/family-portal/ActiveParti
 import KidPlayFamilySoftLockGate from '../components/kid-play-shell/KidPlayFamilySoftLockGate';
 import { isKidPlayFamilySoftLocked } from '../lib/kidPlayFamilySoftLock';
 import { resolvePwaStandaloneLaunchPath } from '../lib/pwaStandaloneLaunch';
+import { isProtectedAcademyPath } from '../lib/academyAccessPaths';
+import AcademyMembershipGate from '../components/family-portal/AcademyMembershipGate';
 import FamilyShareInviteDrawer from '../components/family-portal/FamilyShareInviteDrawer';
 
 export default function FamilyPortalLayout() {
@@ -135,11 +138,19 @@ export default function FamilyPortalLayout() {
     return null;
   }
 
+  const gatedOutlet = isProtectedAcademyPath(location.pathname) ? (
+    <AcademyMembershipGate programCode={programCode}>
+      <Outlet />
+    </AcademyMembershipGate>
+  ) : (
+    <Outlet />
+  );
+
   if (isPlayPauseRoute) {
     return (
       <ActiveParticipantProvider programCode={programCode}>
         <Suspense fallback={<PortalRouteLoader message="Loading your adventure..." fullScreen />}>
-          <Outlet />
+          {gatedOutlet}
         </Suspense>
       </ActiveParticipantProvider>
     );
@@ -183,8 +194,13 @@ export default function FamilyPortalLayout() {
           }
         >
           <FamilyPortalDevDiagnosticBanner />
+          {isMobileNav && !isMobileGameRoute ? (
+            <div className="family-mobileMembership">
+              <FamilyUpgradeRailCard />
+            </div>
+          ) : null}
           <Suspense fallback={<PortalRouteLoader message="Loading Family Portal..." fullScreen />}>
-            <Outlet />
+            {gatedOutlet}
           </Suspense>
         </AppShell>
       </div>

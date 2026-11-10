@@ -1,6 +1,6 @@
 import { kidPlaySessionStartPath } from '../config/courageRoutes';
 import { setActiveChild } from './activeChildContext';
-import { createKidPlaySession, findActiveKidPlaySessionForChild, readLocalKidPlaySessionId } from './kidPlaySessionService';
+import { writeLocalKidPlaySessionId } from './kidPlaySessionService';
 import type { KidPlaySessionRow } from './kidPlaySessionTypes';
 import { writeStudentPinSession, type StudentPinSession } from './studentPinSession';
 
@@ -33,41 +33,26 @@ export async function launchStudentPinKidPlay(input: {
     firstName: sessionRecord.displayName,
   });
 
-  const existing = await findActiveKidPlaySessionForChild(childId);
-  const localSessionId = readLocalKidPlaySessionId();
-  if (
-    existing &&
-    existing.session_source === 'future_child_pin' &&
-    localSessionId &&
-    existing.id === localSessionId
-  ) {
-    return {
-      kind: 'resume',
-      session: existing,
-      path: kidPlaySessionStartPath(existing.id),
-    };
-  }
-
-  const session = await createKidPlaySession({
-    childId,
-    participantId: childId,
-    organizationId: input.organizationId?.trim() || null,
-    sessionSource: 'future_child_pin',
-    deviceMode: 'child_owned_device',
-  });
-
-  if (!session) {
+  let response: Response;
+  try {
+    response = await fetch('/.netlify/functions/family-child-session', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'student_launch', participantId: childId }),
+    });
+  } catch {
     return { kind: 'error', message: 'Could not start game session. Try again.' };
   }
+  const body = await response.json().catch(() => null);
+  if (!response.ok || !body?.success || !body?.session?.id) {
+    return { kind: 'error', message: 'This activity is not available for this login right now.' };
+  }
 
-  console.info('[STUDENT_PIN_LAUNCH]', {
-    sessionId: session.id,
-    childId: session.child_id,
-    programCode: input.programCode,
-  });
-
+  const session = body.session as KidPlaySessionRow;
+  writeLocalKidPlaySessionId(session.id);
   return {
-    kind: 'session',
+    kind: body.reused ? 'resume' : 'session',
     session,
     path: kidPlaySessionStartPath(session.id),
   };

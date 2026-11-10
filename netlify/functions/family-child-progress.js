@@ -4,6 +4,7 @@ const {
   participantBelongsToFamily,
   safeText,
 } = require('./_lib/familyCompatibilityAuth');
+const { enforcePremiumAccess } = require('./_lib/academyAccess');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -37,6 +38,17 @@ exports.handler = async (event) => {
   if (participantError) return json(503, { success: false, code: 'participant_lookup_failed' }, id);
   if (!participantBelongsToFamily(participant, auth.program.program_code)) {
     return json(403, { success: false, code: 'participant_access_denied' }, id);
+  }
+
+  if (event.httpMethod === 'POST' || view === 'summary') {
+    const premium = await enforcePremiumAccess(supabase, auth.program);
+    if (premium) {
+      return json(premium.status, {
+        success: false,
+        code: premium.code,
+        progressRetained: true,
+      }, id);
+    }
   }
 
   if (event.httpMethod === 'POST') {

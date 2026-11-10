@@ -8,6 +8,7 @@ import {
   type WeekProgressOptions,
 } from './childProgressStatus';
 import { resolveActiveWeekNumbersFromModules } from './weeklyBadgeUnlock';
+import { readPlayerRecords } from './playerRecordApi';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 
 export type ChildWeekMissionProgress = {
@@ -26,13 +27,8 @@ export type ChildRewardCompletionSnapshot = ChildProgressStatus & {
 
 async function readCoinBalance(participantId: string): Promise<number> {
   if (!isSupabaseConfigured() || !supabase) return 0;
-  const { data, error } = await supabase
-    .from('player_wallets')
-    .select('total_coins')
-    .eq('participant_id', participantId)
-    .maybeSingle();
-  if (error) return 0;
-  return data?.total_coins ?? 0;
+  const records = await readPlayerRecords(participantId);
+  return records?.wallet?.total_coins ?? 0;
 }
 
 function buildDiscoveryCountByCharacter(
@@ -146,8 +142,6 @@ export async function auditChildRewardCompletion(
       discoveries: snapshot.earnedDiscoveries.map((row) => row.definition.id),
       discoveryByCharacter: snapshot.discoveryCountByCharacter,
       weekProgress: snapshot.weekProgressByWeek,
-      // Quest progress remains a future server-mediated contract and is not
-      // requested by the simplified Weekly Adventures presentation.
       coinBalance: snapshot.coinBalance,
       completedMissionIds: snapshot.weeklyBadgeState.completedMissionIds,
     });

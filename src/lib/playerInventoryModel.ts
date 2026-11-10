@@ -4,6 +4,8 @@ import { REWARD_SHOP_ITEMS, type RewardShopItem } from '../data/rewardShopItems'
 import type { InventoryShopState } from '../design-system/kids-adventure/InventoryItemCard';
 import { isCheckInBadgeName } from './cmsBadgeArtwork';
 import { resolveEarnedRewardImage } from './inventoryRewardImage';
+import { readPlayerRecords } from './playerRecordApi';
+import { listRewardClaims } from './rewardClaimApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 export type EarnedRewardCategory = 'item' | 'sticker' | 'decoration';
@@ -114,21 +116,13 @@ function toShopItemId(rewardKey: string): string | null {
 }
 
 async function fetchPurchasedShopItemIds(participantId: string): Promise<Set<string>> {
-  if (!isSupabaseConfigured() || !supabase) return new Set();
-
   try {
-    const { data, error } = await supabase
-      .from('player_reward_claims')
-      .select('reward_key')
-      .eq('participant_id', participantId);
-
-    if (error) throw error;
-
+    const data = await listRewardClaims(participantId);
     const purchased = new Set<string>();
     const knownShopIds = new Set(REWARD_SHOP_ITEMS.map((item) => item.id));
 
-    for (const row of data ?? []) {
-      const rewardKey = (row as { reward_key?: string | null }).reward_key?.trim() ?? '';
+    for (const row of data) {
+      const rewardKey = row.reward_key.trim();
       const shopId = toShopItemId(rewardKey);
       if (shopId && knownShopIds.has(shopId)) {
         purchased.add(shopId);
@@ -148,15 +142,11 @@ async function fetchPurchasedShopItemIds(participantId: string): Promise<Set<str
 async function fetchEarnedRewardItemLabels(participantId: string): Promise<string[]> {
   if (!isSupabaseConfigured() || !supabase) return [];
 
-  const { data, error } = await supabase
-    .from('player_progress')
-    .select('reward_item')
-    .eq('participant_id', participantId);
+  const records = await readPlayerRecords(participantId);
+  if (!records) throw new Error('player_record_unavailable');
 
-  if (error) throw error;
-
-  return (data ?? [])
-    .map((row) => (row as { reward_item?: string | null }).reward_item?.trim() ?? '')
+  return records.progress
+    .map((row) => row.reward_item?.trim() ?? '')
     .filter(Boolean);
 }
 

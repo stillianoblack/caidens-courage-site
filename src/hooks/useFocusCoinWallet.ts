@@ -4,6 +4,7 @@ import {
   MODULE_COMPLETE_EVENT,
 } from '../lib/activeChildContext';
 import { readActiveChildParticipantId, CHILD_PROFILE_UPDATED_EVENT } from '../config/activeChildParticipant';
+import { readPlayerRecords } from '../lib/playerRecordApi';
 import { supabase, isSupabaseConfigured } from '../lib/supabaseClient';
 
 export const FOCUS_COIN_WALLET_EVENT = 'cc-focus-coin-wallet-updated';
@@ -30,19 +31,14 @@ export function useFocusCoinWallet(): { totalCoins: number; loading: boolean; re
       return;
     }
 
-    const { data, error } = await supabase
-      .from('player_wallets')
-      .select('total_coins')
-      .eq('participant_id', participantId)
-      .maybeSingle();
-
-    if (error) {
-      console.warn('[FOCUS_COIN_WALLET] Failed to load wallet', error);
+    const records = await readPlayerRecords(participantId);
+    if (!records) {
+      console.warn('[FOCUS_COIN_WALLET] Failed to load wallet');
       setLoading(false);
       return;
     }
 
-    setTotalCoins(data?.total_coins ?? 0);
+    setTotalCoins(records.wallet?.total_coins ?? 0);
     setLoading(false);
   }, []);
 

@@ -6,6 +6,7 @@ import {
   type WeekProgressPaths,
 } from './childProgressStatus';
 import { isWeekFullyComplete } from './weekBadgeProgression';
+import { readPlayerRecords } from './playerRecordApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 import {
   EMPTY_WEEKLY_BADGE_EARNED,
@@ -41,16 +42,10 @@ async function resolveCheckInOwned(
 
   if (!isSupabaseConfigured() || !supabase) return false;
 
-  const { data, error } = await supabase
-    .from('player_badges')
-    .select('badge_name, mission_id')
-    .eq('participant_id', participantId);
+  const records = await readPlayerRecords(participantId);
+  if (!records) throw new Error('player_record_unavailable');
 
-  if (error) {
-    throw error;
-  }
-
-  return (data ?? []).some((row) => {
+  return records.badges.some((row) => {
     const missionId = (row as { mission_id?: string | null }).mission_id;
     const badgeName = (row as { badge_name?: string | null }).badge_name?.trim() ?? '';
     return isCheckInMissionComplete(missionId ?? '') || /check-in|daily check-in|baseline/i.test(badgeName);

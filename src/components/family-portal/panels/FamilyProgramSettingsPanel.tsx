@@ -715,10 +715,7 @@ export default function FamilyProgramSettingsPanel() {
             </dl>
             <div className="family-settingsActions">
               <button type="button" className="family-settingsPrimaryBtn" onClick={() => setPricingOpen(true)}>
-                Upgrade Your Family Plan
-              </button>
-              <button type="button" className="family-settingsGhostBtn" onClick={() => setPricingOpen(true)}>
-                View Plans
+                View membership
               </button>
             </div>
           </SettingsCard>

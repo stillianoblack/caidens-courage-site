@@ -6,6 +6,8 @@ import {
   resolveCharacterDiscoveryForMission,
   type CharacterDiscoveryDefinition,
 } from '../data/characterDiscoveryDefinitions';
+import { readPlayerRecords } from './playerRecordApi';
+import { listRewardClaims, writeRewardClaim } from './rewardClaimApi';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 export type EarnedCharacterDiscovery = {
@@ -23,19 +25,11 @@ export type CharacterDiscoveryCatalogEntry = {
 async function fetchDiscoveryClaimRows(
   participantId: string,
 ): Promise<Array<{ reward_key: string; claimed_at: string | null }>> {
-  if (!isSupabaseConfigured() || !supabase) return [];
-
-  const { data, error } = await supabase
-    .from('player_reward_claims')
-    .select('reward_key, claimed_at')
-    .eq('participant_id', participantId);
-
-  if (error) throw error;
-
-  return (data ?? [])
+  const rows = await listRewardClaims(participantId);
+  return rows
     .map((row) => ({
-      reward_key: (row as { reward_key?: string | null }).reward_key?.trim() ?? '',
-      claimed_at: (row as { claimed_at?: string | null }).claimed_at ?? null,
+      reward_key: row.reward_key.trim(),
+      claimed_at: row.claimed_at,
     }))
     .filter((row) => row.reward_key.startsWith('discovery:'));
 }
@@ -45,17 +39,13 @@ async function fetchDiscoveryProgressRows(
 ): Promise<Array<{ mission_id: string; completed_at: string | null }>> {
   if (!isSupabaseConfigured() || !supabase) return [];
 
-  const { data, error } = await supabase
-    .from('player_progress')
-    .select('mission_id, completed_at')
-    .eq('participant_id', participantId);
+  const records = await readPlayerRecords(participantId);
+  if (!records) throw new Error('player_record_unavailable');
 
-  if (error) throw error;
-
-  return (data ?? [])
+  return records.progress
     .map((row) => ({
-      mission_id: (row as { mission_id?: string | null }).mission_id?.trim() ?? '',
-      completed_at: (row as { completed_at?: string | null }).completed_at ?? null,
+      mission_id: row.mission_id?.trim() ?? '',
+      completed_at: row.completed_at,
     }))
     .filter((row) => row.mission_id);
 }
@@ -137,20 +127,8 @@ export async function awardCharacterDiscovery(
   const discovery = resolveCharacterDiscoveryForMission(missionId);
   if (!discovery || !isSupabaseConfigured() || !supabase) return discovery;
 
-  const rewardKey = discoveryRewardKey(discovery.id);
-  const { error } = await supabase.from('player_reward_claims').upsert(
-    {
-      participant_id: participantId,
-      reward_key: rewardKey,
-      reward_name: discovery.name,
-      claimed_at: new Date().toISOString(),
-    },
-    { onConflict: 'participant_id,reward_key', ignoreDuplicates: true },
-  );
-
-  if (error && error.code !== '23505') {
-    console.warn('[DISCOVERY] Failed to award discovery', error);
-  }
+  const saved = await writeRewardClaim(participantId, discoveryRewardKey(discovery.id), discovery.name);
+  if (!saved) console.warn('[DISCOVERY] Failed to award discovery');
 
   return discovery;
 }

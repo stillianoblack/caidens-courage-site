@@ -1,5 +1,5 @@
 import { readActivePilotProgram } from '../config/activePilotProgram';
-import { readParentClaimContext } from '../config/parentClaimContext';
+import { resolveFamilyAccountLabel } from './familyAccountLabel';
 import { readActivePortalRole } from '../config/portalContext';
 import type { ActivePilotProgram } from '../types/pilotProgram';
 import {
@@ -208,6 +208,7 @@ export type PortalSwitcherLabels = {
 export function resolvePortalSwitcherLabels(input?: {
   familyDisplayName?: string | null;
 }): PortalSwitcherLabels {
+  void input;
   const program = readActivePilotProgram();
   const role = readActivePortalRole();
 
@@ -223,12 +224,8 @@ export function resolvePortalSwitcherLabels(input?: {
   }
 
   if (role === 'family') {
-    const full =
-      resolveFamilyPortalIdentityCode(program) ||
-      readParentClaimContext()?.lastName?.trim() ||
-      input?.familyDisplayName?.trim() ||
-      'Family';
-    return { full, display: full };
+    const full = resolveFamilyAccountLabel(program);
+    return { full, display: truncatePortalSwitcherDisplayLabel(full) };
   }
 
   return { full: 'Portal', display: 'Portal' };
