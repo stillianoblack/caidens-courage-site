@@ -150,6 +150,10 @@ import ProgramDashboardPage from './pages/ProgramDashboardPage';
 // shell eager prevents a second app-level Focus Flame fallback before its
 // coordinated session loader mounts.
 import KidPlaySessionLayout from './pages/KidPlaySessionLayout';
+// Legacy /claim must resolve on the first commit. A lazy <Navigate> updates
+// the address bar and leaves the router on /claim, so the portal never mounts.
+import FamilyClaimByCodePage from './pages/FamilyClaimByCodePage';
+import FamilyClaimRedirect from './pages/FamilyClaimRedirect';
 
 const Portal = React.lazy(() => import('./pages/Portal'));
 const PortalDashboard = React.lazy(() => import('./pages/PortalDashboard'));
@@ -165,9 +169,6 @@ const FamilyPortalLayout = React.lazy(() => import('./pages/FamilyPortalLayout')
 const StudentPinLoginPage = React.lazy(() => import('./pages/StudentPinLoginPage'));
 const PreviewArcadeLayout = React.lazy(() => import('./pages/PreviewArcadeLayout'));
 const B4FlameRunPage = React.lazy(() => import('./games/b4FlameRun/B4FlameRunPage'));
-const FamilyClaimByCodePage = React.lazy(() => import('./pages/FamilyClaimByCodePage'));
-const FamilyClaimRedirect = React.lazy(() => import('./pages/FamilyClaimRedirect'));
-
 const ProgramOverviewTabRoute = React.lazy(() =>
   import('./routes/programDashboardTabRoutes').then((module) => ({
     default: module.ProgramOverviewTabRoute,

@@ -9,6 +9,7 @@ import { installPortalClickDebug } from './lib/portalClickDebug';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { clearInsecureFacilitatorCredentialStorage } from './lib/facilitatorCredentialStorage';
+import { replaceLegacyFamilyClaimPath } from './lib/familyClaimPortalPath';
 
 const SW_RELOAD_FLAG = 'cc-sw-reload-pending';
 const CHUNK_RELOAD_FLAG = 'cc-chunk-reload-pending';
@@ -148,6 +149,7 @@ function installServiceWorkerUpdateReload() {
 }
 
 installChunkLoadRecovery();
+replaceLegacyFamilyClaimPath();
 
 if (process.env.NODE_ENV === 'production') {
   installServiceWorkerUpdateReload();

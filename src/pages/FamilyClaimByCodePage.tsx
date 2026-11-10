@@ -1,12 +1,8 @@
-import { Navigate, useSearchParams } from 'react-router-dom';
-import { PORTAL_PATH } from '../config/courageRoutes';
+import { Navigate, useLocation } from 'react-router-dom';
+import { buildFamilyClaimPortalPath } from '../lib/familyClaimPortalPath';
 
-/** Legacy /claim URLs → portal claim deep link (preserves ?code=). */
+/** Legacy /claim URLs → portal claim deep link. */
 export default function FamilyClaimByCodePage() {
-  const [searchParams] = useSearchParams();
-  const code = searchParams.get('code')?.trim();
-  const next = code
-    ? `${PORTAL_PATH}?code=${encodeURIComponent(code)}&audience=parents&claim=1`
-    : `${PORTAL_PATH}?audience=parents&claim=1`;
-  return <Navigate to={next} replace />;
+  const location = useLocation();
+  return <Navigate to={`${buildFamilyClaimPortalPath(location.search)}${location.hash}`} replace />;
 }
