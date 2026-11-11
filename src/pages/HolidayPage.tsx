@@ -1,9 +1,9 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect } from 'react';
 import CourageFooter from '../components/courage/CourageFooter';
 import CourageHeader from '../components/courage/CourageHeader';
-import { BOOKSTORE_KEYS } from '../config/bookstoreCatalog';
 import { VALE_COMICBOOK_URL } from '../config/valeLinks';
-import { startVerifiedBundleCheckout } from '../lib/bundleCheckout';
+
+const PAPERBACK_BUNDLE_PAYMENT_LINK = 'https://buy.stripe.com/bJeaEWfmDg8wgMT1p63Ru0b';
 
 type HolidayGift = {
   name: string;
@@ -13,8 +13,7 @@ type HolidayGift = {
   details: string[];
   disclosure?: string;
   action?: { label: string; href: string };
-  bundleKey?: string;
-  bundleLabel?: string;
+  unavailableLabel?: string;
 };
 
 const BOOK_HERO = '/images/backgrounds/caidenvale_book_hero.webp';
@@ -52,12 +51,11 @@ const GIFTS: HolidayGift[] = [
     details: [
       '132-page full-color paperback graphic novel',
       'Courage Companion Activity Workbook',
-      '30 days of Focus Flame Academy access, after a parent activates it',
+      '30 days of Focus Flame Academy access',
       'Collectible bookmark and one sticker',
     ],
-    disclosure: 'Shipping is added at checkout.',
-    bundleKey: BOOKSTORE_KEYS.paperbackBundle,
-    bundleLabel: 'Order the Holiday Adventure Bundle',
+    disclosure: 'Shipping is $10 at checkout. Sales tax is calculated from the shipping address. Academy activation instructions come separately; this payment does not start access.',
+    action: { label: 'Order the Holiday Adventure Bundle', href: PAPERBACK_BUNDLE_PAYMENT_LINK },
   },
   {
     name: 'Holiday Signature Bundle',
@@ -70,34 +68,15 @@ const GIFTS: HolidayGift[] = [
       '90 days of Focus Flame Academy access, after a parent activates it',
       'Collectible bookmark and one sticker',
     ],
-    disclosure: 'Shipping is added at checkout.',
-    bundleKey: BOOKSTORE_KEYS.adventureBundle,
-    bundleLabel: 'Order the Holiday Signature Bundle',
+    disclosure: 'This bundle is not open yet.',
+    unavailableLabel: 'Order the Holiday Signature Bundle',
   },
 ];
 
 export default function HolidayPage() {
-  const [pendingKey, setPendingKey] = useState<string | null>(null);
-  const [bundleMessage, setBundleMessage] = useState<string | null>(null);
-  const checkoutInFlight = useRef(false);
-
   useEffect(() => {
     document.title = "The Season of Courage | Caiden's Courage";
   }, []);
-
-  const orderBundle = async (productKey: string) => {
-    if (checkoutInFlight.current) return;
-    checkoutInFlight.current = true;
-    setPendingKey(productKey);
-    setBundleMessage(null);
-    try {
-      const opened = await startVerifiedBundleCheckout(productKey);
-      if (!opened) setBundleMessage('Bundle checkout is not open.');
-    } finally {
-      checkoutInFlight.current = false;
-      setPendingKey(null);
-    }
-  };
 
   return (
     <div className="min-h-screen bg-[#f6f3ee] text-[#16284a]">
@@ -132,7 +111,7 @@ export default function HolidayPage() {
           <div className="max-w-2xl">
             <h2 className="font-display text-3xl font-extrabold">A small collection for a brave gift</h2>
             <p className="mt-3 text-lg leading-relaxed">
-              Choose the book by itself, or look at a bundle with the story and its companion pieces. Paperback and hardcover can be ordered today. Holiday bundles open the same secure checkout, and shipping is added there.
+              Choose the book by itself, or look at a bundle with the story and its companion pieces. The paperback, the hardcover, and the Holiday Adventure Bundle can be ordered today. The Holiday Signature Bundle is not open yet.
             </p>
           </div>
 
@@ -159,14 +138,13 @@ export default function HolidayPage() {
                         {gift.action.label}
                       </a>
                     ) : null}
-                    {gift.bundleKey ? (
+                    {gift.unavailableLabel ? (
                       <button
                         type="button"
                         className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#F2D06B] px-5 text-center text-base font-bold text-[#16284a] disabled:cursor-not-allowed disabled:opacity-60"
-                        disabled={pendingKey !== null}
-                        onClick={() => { void orderBundle(gift.bundleKey || ''); }}
+                        disabled
                       >
-                        {pendingKey === gift.bundleKey ? 'Opening checkout' : gift.bundleLabel}
+                        {gift.unavailableLabel}
                       </button>
                     ) : null}
                   </div>
@@ -174,9 +152,6 @@ export default function HolidayPage() {
               </article>
             ))}
           </div>
-          {bundleMessage ? (
-            <p role="status" className="mt-5 text-sm font-semibold text-[#3d4d6b]">{bundleMessage}</p>
-          ) : null}
 
           <aside className="mt-8 rounded-3xl border border-[#203864]/10 bg-white px-5 py-4 sm:px-6">
             <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#8a6414]">Sold out</p>

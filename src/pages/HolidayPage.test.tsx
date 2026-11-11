@@ -1,8 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { PilotAccessProvider } from '../components/courage/PilotAccessProvider';
-import { BOOKSTORE_KEYS } from '../config/bookstoreCatalog';
 import HolidayPage from './HolidayPage';
+
+const PAPERBACK_BUNDLE_PAYMENT_LINK = 'https://buy.stripe.com/bJeaEWfmDg8wgMT1p63Ru0b';
 
 function renderPage() {
   return render(
@@ -15,24 +16,6 @@ function renderPage() {
 }
 
 describe('Season of Courage landing page', () => {
-  const originalFetch = global.fetch;
-  const location = window.location;
-
-  beforeEach(() => {
-    process.env.REACT_APP_SUPABASE_URL = 'https://gpcsombdaxlvlizoupqw.supabase.co';
-    process.env.REACT_APP_APP_ENVIRONMENT = 'staging';
-    process.env.REACT_APP_SUPABASE_EXPECTED_PROJECT_REF = 'gpcsombdaxlvlizoupqw';
-    delete (window as { location?: Location }).location;
-    window.location = { ...location, assign: jest.fn(), hostname: 'localhost' } as Location;
-  });
-
-  afterEach(() => {
-    global.fetch = originalFetch;
-    window.location = location;
-    delete process.env.REACT_APP_SUPABASE_URL;
-    delete process.env.REACT_APP_APP_ENVIRONMENT;
-    delete process.env.REACT_APP_SUPABASE_EXPECTED_PROJECT_REF;
-  });
 
   it('shows the holiday collection and keeps standalone book orders on their existing links', () => {
     renderPage();
@@ -53,60 +36,33 @@ describe('Season of Courage landing page', () => {
     expect(screen.queryByText(/Where do paperback and hardcover orders go/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Why is bundle checkout closed/)).not.toBeInTheDocument();
     expect(screen.queryByText(/Does this page start Academy access/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/verified checkout|does not start Academy access|\$59\.00/)).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Order the Holiday Adventure Bundle' })).toBeEnabled();
-    expect(screen.getByRole('button', { name: 'Order the Holiday Signature Bundle' })).toBeEnabled();
+    expect(screen.queryByText(/verified checkout|\$59\.00/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Bundle checkout is not open.')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Order the Holiday Adventure Bundle' })).toHaveAttribute('href', PAPERBACK_BUNDLE_PAYMENT_LINK);
+    expect(screen.getByRole('button', { name: 'Order the Holiday Signature Bundle' })).toBeDisabled();
+    expect(screen.getByText('This bundle is not open yet.')).toBeInTheDocument();
+    expect(screen.getByText(/Academy activation instructions come separately/)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Order the hardcover' })).toHaveAttribute('href', 'https://caidenvale.com/story/books');
     expect(screen.getByRole('link', { name: 'Order the paperback' })).toHaveAttribute('href', 'https://caidenvale.com/story/books');
-    expect(screen.queryByRole('link', { name: /bundle/i })).not.toBeInTheDocument();
     expect(screen.queryByText(/4gMaEW3DVcWkdAHebS3Ru07/)).not.toBeInTheDocument();
     expect(screen.queryByText(/fZufZggqHbSg7cjd7O3Ru04/)).not.toBeInTheDocument();
     expect(screen.queryByText(/holiday workbook/i)).not.toBeInTheDocument();
     expect(screen.getAllByText(/Courage Companion Activity Workbook/)).toHaveLength(2);
-    expect(screen.getByText(/30 days of Focus Flame Academy access, after a parent activates it/)).toBeInTheDocument();
+    expect(screen.getByText('30 days of Focus Flame Academy access')).toBeInTheDocument();
     expect(screen.getByText(/90 days of Focus Flame Academy access, after a parent activates it/)).toBeInTheDocument();
     expect(screen.queryByText('$12.99/month')).not.toBeInTheDocument();
     expect(screen.queryByText('$129/year')).not.toBeInTheDocument();
   });
 
-  it('sends each holiday bundle to its existing test checkout and ignores a second click', async () => {
-    let release = () => {};
-    const fetchMock = jest.fn(() => new Promise((resolve) => {
-      release = () => resolve({
-        ok: true,
-        json: async () => ({ url: 'https://checkout.stripe.com/c/pay/cs_test_holidaybundle' }),
-      });
-    }));
+  it('does not send the paperback bundle through academy checkout', () => {
+    const originalFetch = global.fetch;
+    const fetchMock = jest.fn();
     global.fetch = fetchMock as typeof fetch;
     renderPage();
 
-    const adventure = screen.getByRole('button', { name: 'Order the Holiday Adventure Bundle' });
-    const signature = screen.getByRole('button', { name: 'Order the Holiday Signature Bundle' });
-    fireEvent.click(adventure);
-    fireEvent.click(adventure);
-    fireEvent.click(signature);
-
-    await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(1));
-    expect(fetchMock).toHaveBeenCalledWith('/.netlify/functions/academy-bundle-checkout', expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify({ productKey: BOOKSTORE_KEYS.paperbackBundle }),
-    }));
-    release();
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Order the Holiday Adventure Bundle' })).toBeEnabled());
-
-    fetchMock.mockResolvedValueOnce({
-      ok: true,
-      json: async () => ({ url: 'https://checkout.stripe.com/c/pay/cs_live_holidaybundle' }),
-    });
-    fireEvent.click(screen.getByRole('button', { name: 'Order the Holiday Signature Bundle' }));
-    expect(await screen.findByText('Bundle checkout is not open.')).toBeInTheDocument();
-    expect(fetchMock).toHaveBeenLastCalledWith('/.netlify/functions/academy-bundle-checkout', expect.objectContaining({
-      method: 'POST',
-      body: JSON.stringify({ productKey: BOOKSTORE_KEYS.adventureBundle }),
-    }));
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(window.location.assign).toHaveBeenCalledTimes(1);
-    expect(window.location.assign).toHaveBeenCalledWith('https://checkout.stripe.com/c/pay/cs_test_holidaybundle');
-    expect(screen.queryByText('cs_live_holidaybundle')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Order the Holiday Adventure Bundle' })).toHaveAttribute('href', PAPERBACK_BUNDLE_PAYMENT_LINK);
+    expect(screen.getByRole('button', { name: 'Order the Holiday Signature Bundle' })).toBeDisabled();
+    expect(fetchMock).not.toHaveBeenCalled();
+    global.fetch = originalFetch;
   });
 });
