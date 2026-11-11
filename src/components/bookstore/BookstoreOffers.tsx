@@ -9,6 +9,7 @@ import {
   BOOKSTORE_PRODUCTS,
   DIGITAL_SALES_CLOSED_NOTE,
   HARDCOVER_BUNDLE_UPGRADE_NOTE,
+  BUNDLE_ACTIVATION_DISCLOSURE,
   BUNDLE_CLAIM_WINDOW_NOTE,
   FOUNDERS_EDITION_MESSAGE,
 } from '../../config/bookstoreCatalog';
@@ -99,7 +100,6 @@ export default function BookstoreOffers() {
   const [format, setFormat] = useState<BookFormat>('hardcover');
   const [editionKey, setEditionKey] = useState<string>(BOOKSTORE_KEYS.adventureBundle);
   const [digitalMessage, setDigitalMessage] = useState<string | null>(null);
-  const [bundleMessage, setBundleMessage] = useState<string | null>(null);
   const [digitalPending, setDigitalPending] = useState(false);
   const kindleEnvUrl = process.env.REACT_APP_KINDLE_PRODUCT_URL;
   const liveCheckoutOpen = paymentLinkCheckoutAllowed();
@@ -173,30 +173,8 @@ export default function BookstoreOffers() {
     }
   };
 
-  const startBundleCheckout = async (productKey: string) => {
-    setBundleMessage(null);
-    setDigitalPending(true);
-    try {
-      const response = await fetch('/.netlify/functions/academy-bundle-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productKey }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.url || !navigateToVerifiedTestCheckout(payload.url)) {
-        setBundleMessage('Bundle checkout is not open.');
-        return;
-      }
-    } catch {
-      setBundleMessage('Bundle checkout is not open.');
-    } finally {
-      setDigitalPending(false);
-    }
-  };
-
   const startCheckout = (offer: ResolvedBookstoreOffer) => {
     if (offer.checkoutMode === 'digital_session') void startDigitalCheckout();
-    if (offer.checkoutMode === 'bundle_session') void startBundleCheckout(offer.key);
     if (offer.checkoutMode === 'payment_link' && offer.paymentLink) openBookstorePaymentLink(offer.paymentLink);
   };
 
@@ -268,9 +246,7 @@ export default function BookstoreOffers() {
           if (!offer || !card) return null;
           const active = selected?.key === key;
           const featured = key === BOOKSTORE_KEYS.adventureBundle;
-          const cardMessage = offer.key === BOOKSTORE_KEYS.digitalEdition ? digitalMessage : (
-            offer.key === BOOKSTORE_KEYS.paperbackBundle || offer.key === BOOKSTORE_KEYS.adventureBundle ? bundleMessage : null
-          );
+          const cardMessage = offer.key === BOOKSTORE_KEYS.digitalEdition ? digitalMessage : null;
           return (
             <article
               key={key}
@@ -312,6 +288,9 @@ export default function BookstoreOffers() {
                   {offer.formatLabel ? <p className="mt-2 text-sm font-medium text-navy-500">Format: {offer.formatLabel}</p> : null}
                   {card.academy ? (
                     <p className="mt-3 text-sm leading-relaxed text-navy-600">{BUNDLE_CLAIM_WINDOW_NOTE}</p>
+                  ) : null}
+                  {card.academy ? (
+                    <p className="mt-2 text-sm leading-relaxed text-navy-600">{BUNDLE_ACTIVATION_DISCLOSURE}</p>
                   ) : null}
                   {offer.key === BOOKSTORE_KEYS.adventureBundle ? (
                     <p className="mt-2 text-sm font-semibold leading-relaxed text-navy-600">{HARDCOVER_BUNDLE_UPGRADE_NOTE}</p>

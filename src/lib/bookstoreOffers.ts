@@ -4,7 +4,9 @@ import {
   BOOKSTORE_KEYS,
   HISTORICAL_HARDCOVER_PAYMENT_LINK,
   HISTORICAL_HARDCOVER_UNUSED_PAYMENT_LINK,
+  VERIFIED_HARDCOVER_BUNDLE_PAYMENT_LINK,
   VERIFIED_HARDCOVER_PAYMENT_LINK,
+  VERIFIED_PAPERBACK_BUNDLE_PAYMENT_LINK,
   type BookstoreProductDefinition,
 } from '../config/bookstoreCatalog';
 import { productLinks } from '../config/externalLinks';
@@ -102,20 +104,28 @@ function availabilityFor(
   return server?.availability || definition.defaultAvailability;
 }
 
+const APPROVED_PHYSICAL_PRICE_CENTS: Record<string, number> = {
+  [BOOKSTORE_KEYS.paperback]: 3000,
+  [BOOKSTORE_KEYS.hardcover]: 4999,
+  [BOOKSTORE_KEYS.paperbackBundle]: 5999,
+  [BOOKSTORE_KEYS.adventureBundle]: 7599,
+};
+
 function approvedLivePaymentLink(definitionKey: string): string | null {
   if (definitionKey === BOOKSTORE_KEYS.paperback) return productLinks.paperback;
   if (definitionKey === BOOKSTORE_KEYS.hardcover) return VERIFIED_HARDCOVER_PAYMENT_LINK;
+  if (definitionKey === BOOKSTORE_KEYS.paperbackBundle) return VERIFIED_PAPERBACK_BUNDLE_PAYMENT_LINK;
+  if (definitionKey === BOOKSTORE_KEYS.adventureBundle) return VERIFIED_HARDCOVER_BUNDLE_PAYMENT_LINK;
   return null;
 }
 
 function verifiedPhysicalLink(definitionKey: string, server: CommerceProduct | null, candidate: string): boolean {
   if (!isApprovedStripeCheckoutUrl(candidate) || isReservedHistoricalPaymentLink(candidate)) return false;
   const approved = approvedLivePaymentLink(definitionKey);
-  if (!approved || candidate !== approved) return false;
+  const approvedPrice = APPROVED_PHYSICAL_PRICE_CENTS[definitionKey];
+  if (!approved || candidate !== approved || approvedPrice == null) return false;
   if (!server) return true;
-  return server.displayPriceCents === (
-    definitionKey === BOOKSTORE_KEYS.paperback ? 3000 : 4999
-  ) && String(server.currency || '').toLowerCase() === 'usd';
+  return server.displayPriceCents === approvedPrice && String(server.currency || '').toLowerCase() === 'usd';
 }
 
 function callToAction(
@@ -163,9 +173,7 @@ export function resolveBookstoreOffer(
   let checkoutMode: BookstoreCheckoutMode = 'none';
   let canCheckout = false;
 
-  const academyBundle =
-    definition.key === BOOKSTORE_KEYS.paperbackBundle || definition.key === BOOKSTORE_KEYS.adventureBundle;
-  if (definition.purchasable && !options?.checkoutLocked && priceCents != null && priceCents > 0 && !academyBundle && definition.fulfillment !== 'digital') {
+  if (definition.purchasable && !options?.checkoutLocked && priceCents != null && priceCents > 0 && definition.fulfillment !== 'digital') {
     if (availability === 'in_stock' || availability === 'preorder') {
       const approved = approvedLivePaymentLink(definition.key);
       const serverLink = server?.paymentLinkUrl?.trim() || '';

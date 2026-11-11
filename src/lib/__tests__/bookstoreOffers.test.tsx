@@ -12,7 +12,10 @@ import {
   BUNDLE_CLAIM_WINDOW_NOTE,
   HISTORICAL_HARDCOVER_PAYMENT_LINK,
   HISTORICAL_HARDCOVER_UNUSED_PAYMENT_LINK,
+  BUNDLE_ACTIVATION_DISCLOSURE,
+  VERIFIED_HARDCOVER_BUNDLE_PAYMENT_LINK,
   VERIFIED_HARDCOVER_PAYMENT_LINK,
+  VERIFIED_PAPERBACK_BUNDLE_PAYMENT_LINK,
 } from '../../config/bookstoreCatalog';
 import { productLinks } from '../../config/externalLinks';
 import { kindleAsinFromUrl, resolveBookstoreOffer } from '../bookstoreOffers';
@@ -85,6 +88,7 @@ describe('bookstore release offers', () => {
     expect(screen.queryByText('$24')).not.toBeInTheDocument();
     expect(screen.getAllByText('Purchases are disabled in this preview.')).toHaveLength(1);
     expect(screen.queryByText('Checkout is temporarily unavailable. Please try again shortly.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bundle checkout is not open.')).not.toBeInTheDocument();
     expect(screen.queryByText(/Already Purchased/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/Existing pre-order/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Hardcover + Companion Workbook')).not.toBeInTheDocument();
@@ -139,13 +143,19 @@ describe('bookstore release offers', () => {
     );
 
     expect(screen.queryByText('Purchases are disabled in this preview.')).not.toBeInTheDocument();
-    expect(screen.getByText('Checkout is temporarily unavailable. Please try again shortly.')).toBeInTheDocument();
+    expect(screen.queryByText('Checkout is temporarily unavailable. Please try again shortly.')).not.toBeInTheDocument();
+    expect(screen.queryByText('Bundle checkout is not open.')).not.toBeInTheDocument();
+    expect(screen.getByText(BUNDLE_ACTIVATION_DISCLOSURE)).toBeInTheDocument();
+    const fetchMock = jest.spyOn(global, 'fetch').mockResolvedValue({ ok: false, json: async () => ({}) } as Response);
     expect(screen.queryByText(/Existing pre-order/i)).not.toBeInTheDocument();
     expect(screen.queryByText('Hardcover + Companion Workbook')).not.toBeInTheDocument();
     expect(screen.queryByText('$59.00')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Pre-order current hardcover bundle' })).not.toBeInTheDocument();
     expect(container.innerHTML).not.toContain(HISTORICAL_HARDCOVER_PAYMENT_LINK);
     expect(container.innerHTML).not.toContain(HISTORICAL_HARDCOVER_UNUSED_PAYMENT_LINK);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Get the Hardcover Bundle' }));
+    expect(open).toHaveBeenCalledWith(VERIFIED_HARDCOVER_BUNDLE_PAYMENT_LINK, '_blank', 'noopener,noreferrer');
 
     fireEvent.click(screen.getByRole('radio', { name: 'Paperback From $30' }));
     fireEvent.click(screen.getByRole('radio', { name: /Paperback Edition/ }));
@@ -159,12 +169,20 @@ describe('bookstore release offers', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Pre-order Hardcover' }));
     expect(open).toHaveBeenCalledWith(VERIFIED_HARDCOVER_PAYMENT_LINK, '_blank', 'noopener,noreferrer');
     fireEvent.click(screen.getByRole('radio', { name: "Founder's Reserve — Hardcover Bundle" }));
-    expect(screen.getByRole('button', { name: 'Get the Hardcover Bundle' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Get the Hardcover Bundle' })).toBeEnabled();
     fireEvent.click(screen.getByRole('radio', { name: 'Digital $15.99' }));
     expect(screen.getByRole('button', { name: 'Buy Digital Edition — $15.99' })).toBeDisabled();
+    expect(screen.getByText('Checkout is temporarily unavailable. Please try again shortly.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'Paperback From $30' }));
-    expect(screen.getByRole('button', { name: 'Get the Paperback Bundle' })).toBeDisabled();
+    const paperbackBundleButton = screen.getByRole('button', { name: 'Get the Paperback Bundle' });
+    expect(paperbackBundleButton).toBeEnabled();
+    fireEvent.click(paperbackBundleButton);
+    expect(open).toHaveBeenCalledWith(VERIFIED_PAPERBACK_BUNDLE_PAYMENT_LINK, '_blank', 'noopener,noreferrer');
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(open).not.toHaveBeenCalledWith(HISTORICAL_HARDCOVER_PAYMENT_LINK, '_blank', 'noopener,noreferrer');
+    expect(open).not.toHaveBeenCalledWith(HISTORICAL_HARDCOVER_UNUSED_PAYMENT_LINK, '_blank', 'noopener,noreferrer');
     open.mockRestore();
+    fetchMock.mockRestore();
   });
 
   test('does not attach either historical payment link to a new bundle', () => {
@@ -246,6 +264,26 @@ describe('bookstore release offers', () => {
     }));
     expect(blockedBundle.canCheckout).toBe(false);
     expect(blockedBundle.paymentLink).toBeNull();
+
+    mockCheckoutAllowed.mockReturnValue(true);
+    const approvedPaperbackBundle = resolveBookstoreOffer(paperbackBundle, serverProduct({
+      key: 'courage_adventure_paperback_bundle',
+      displayPriceCents: 5999,
+      currency: 'usd',
+      isActive: false,
+      availability: 'preorder',
+      paymentLinkUrl: HISTORICAL_HARDCOVER_PAYMENT_LINK,
+      fulfillmentType: 'bundle',
+    }));
+    expect(approvedPaperbackBundle.canCheckout).toBe(true);
+    expect(approvedPaperbackBundle.checkoutMode).toBe('payment_link');
+    expect(approvedPaperbackBundle.paymentLink).toBe(VERIFIED_PAPERBACK_BUNDLE_PAYMENT_LINK);
+
+    const hardcoverBundle = BOOKSTORE_PRODUCTS.find((product) => product.key === 'courage_adventure_bundle')!;
+    const approvedHardcoverBundle = resolveBookstoreOffer(hardcoverBundle, null);
+    expect(approvedHardcoverBundle.canCheckout).toBe(true);
+    expect(approvedHardcoverBundle.paymentLink).toBe(VERIFIED_HARDCOVER_BUNDLE_PAYMENT_LINK);
+    expect(approvedHardcoverBundle.checkoutMode).not.toBe('bundle_session');
 
     const digitalOpen = resolveBookstoreOffer(digital, serverProduct({
       key: 'digital_edition',

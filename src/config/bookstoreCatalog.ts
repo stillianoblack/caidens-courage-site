@@ -50,6 +50,17 @@ export const HISTORICAL_HARDCOVER_UNUSED_PAYMENT_LINK =
 export const VERIFIED_HARDCOVER_PAYMENT_LINK =
   'https://buy.stripe.com/00w14mfmD6xWeEL2ta3Ru09';
 
+/** Live Holiday Adventure Paperback Bundle. Product $59.99; shipping is added by Stripe. */
+export const VERIFIED_PAPERBACK_BUNDLE_PAYMENT_LINK =
+  'https://buy.stripe.com/bJeaEWfmDg8wgMT1p63Ru0b';
+
+/** Live Holiday Signature Hardcover Bundle. Product $75.99; shipping is added by Stripe. */
+export const VERIFIED_HARDCOVER_BUNDLE_PAYMENT_LINK =
+  'https://buy.stripe.com/8x23cufmD3lKbsz3xe3Ru08';
+
+export const BUNDLE_ACTIVATION_DISCLOSURE =
+  'Academy activation instructions come separately. This payment does not start access.';
+
 export const DIGITAL_COVER_SRC = '/images/Caiden-vale-book/Caiden-vale-book.webp';
 
 export const DIGITAL_SALES_CLOSED_NOTE =
