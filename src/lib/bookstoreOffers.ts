@@ -125,7 +125,7 @@ function verifiedPhysicalLink(definitionKey: string, server: CommerceProduct | n
   const approved = approvedLivePaymentLink(definitionKey);
   const approvedPrice = APPROVED_PHYSICAL_PRICE_CENTS[definitionKey];
   if (!approved || candidate !== approved || approvedPrice == null) return false;
-  if (!server) return true;
+  if (!server || server.isActive === false) return false;
   return server.displayPriceCents === approvedPrice && String(server.currency || '').toLowerCase() === 'usd';
 }
 
@@ -174,7 +174,15 @@ export function resolveBookstoreOffer(
   let checkoutMode: BookstoreCheckoutMode = 'none';
   let canCheckout = false;
 
-  if (definition.purchasable && !options?.checkoutLocked && priceCents != null && priceCents > 0 && definition.fulfillment !== 'digital') {
+  if (
+    definition.purchasable
+    && !options?.checkoutLocked
+    && Boolean(server)
+    && server?.isActive !== false
+    && priceCents != null
+    && priceCents > 0
+    && definition.fulfillment !== 'digital'
+  ) {
     if (availability === 'in_stock' || availability === 'preorder') {
       const approved = approvedLivePaymentLink(definition.key);
       const serverLink = server?.paymentLinkUrl?.trim() || '';

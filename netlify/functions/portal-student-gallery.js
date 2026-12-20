@@ -12,7 +12,14 @@ function text(value, max = 160) {
 
 async function authorizeActor(event, supabase) {
   const family = await authorizeFamilyCompatibilitySession(event, supabase);
-  if (family.program) return { actor: 'family', program: family.program };
+  if (family.program) {
+    return {
+      actor: 'family',
+      program: family.program,
+      sessionKind: family.sessionKind,
+      claimedStudentIds: family.claimedStudentIds,
+    };
+  }
   const camp = await authorizeCampProgram(event, supabase);
   if (camp.program) return { actor: 'facilitator', program: camp.program };
   const student = await authorizeStudentPlay(event, supabase);
@@ -105,7 +112,9 @@ exports.handler = async (event) => {
         .in('program_code', codes)
         .order('created_at', { ascending: false });
     } else if (actor.actor === 'family') {
-      const codes = await familyVisibleProgramCodes(supabase, programCode);
+      const codes = actor.sessionKind === 'camp_family'
+        ? [programCode]
+        : await familyVisibleProgramCodes(supabase, programCode);
       listed = await supabase
         .from('student_gallery_items')
         .select('*')
@@ -117,6 +126,18 @@ exports.handler = async (event) => {
           || row.uploaded_by_role === 'family'
           || row.upload_source === 'family'
         ));
+        if (actor.sessionKind === 'camp_family') {
+          const claimedIds = Array.isArray(actor.claimedStudentIds) ? actor.claimedStudentIds : [];
+          const claimed = claimedIds.length
+            ? await supabase.from('participants').select('nickname, first_name').in('id', claimedIds)
+            : { data: [] };
+          const allowedNames = new Set(
+            (claimed.data || []).flatMap((row) => [row.nickname, row.first_name])
+              .map((value) => String(value || '').trim().toLowerCase())
+              .filter(Boolean),
+          );
+          listed.data = listed.data.filter((row) => allowedNames.has(String(row.student_nickname || '').trim().toLowerCase()));
+        }
       }
     } else {
       listed = await supabase

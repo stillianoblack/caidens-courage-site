@@ -82,7 +82,7 @@ function publicSession(row, participant) {
   };
 }
 
-async function participantForFamily(supabase, participantId, familyProgramCode) {
+async function participantForFamily(supabase, participantId, familyProgramCode, auth) {
   const { data, error } = await supabase
     .from('participants')
     .select('id, role, program_code, first_name, nickname, grade_level, b4_variant_key, b4_variant_selected_at, student_pin_enabled, student_pin_hash, student_pin_fingerprint')
@@ -91,18 +91,9 @@ async function participantForFamily(supabase, participantId, familyProgramCode) 
   if (error) return { error: 'participant_lookup_failed' };
   if (!data || data.role !== 'student') return { denied: true };
 
-  const directlyOwned = participantBelongsToFamily(data, familyProgramCode);
-  if (!directlyOwned) {
-    const { data: familyLink, error: familyLinkError } = await supabase
-      .from('student_family_links')
-      .select('id, student_id, family_program_code, parent_claimed')
-      .eq('student_id', participantId)
-      .eq('family_program_code', familyProgramCode)
-      .eq('parent_claimed', true)
-      .maybeSingle();
-    if (familyLinkError) return { error: 'family_link_lookup_failed' };
-    if (!familyLink) return { denied: true };
-  }
+  const { participantAccessibleToFamily } = require('./_lib/familyCompatibilityAuth');
+  const allowed = await participantAccessibleToFamily(supabase, data, familyProgramCode, auth);
+  if (!allowed) return { denied: true };
 
   const { data: childProgram, error: childProgramError } = await supabase
     .from('pilot_programs')
@@ -115,7 +106,7 @@ async function participantForFamily(supabase, participantId, familyProgramCode) 
   return { participant: data, childProgram };
 }
 
-async function sessionForFamily(supabase, sessionId, program) {
+async function sessionForFamily(supabase, sessionId, program, auth) {
   const { data, error } = await supabase
     .from('kid_play_sessions')
     .select('*')
@@ -128,6 +119,7 @@ async function sessionForFamily(supabase, sessionId, program) {
     supabase,
     data.participant_id || data.child_id,
     program.program_code,
+    auth,
   );
   if (!participant.participant) return participant;
   if (data.organization_id !== participant.childProgram.id) return { denied: true };
@@ -165,11 +157,12 @@ async function recordLaunchAudit(supabase, id, participantId, reused) {
   return false;
 }
 
-async function launchSession(supabase, program, participantId, id) {
+async function launchSession(supabase, program, participantId, id, auth) {
   const participantResult = await participantForFamily(
     supabase,
     participantId,
     program.program_code,
+    auth,
   );
   if (participantResult.error) return { status: 503, code: participantResult.error };
   if (!participantResult.participant) return { status: 403, code: 'participant_access_denied' };
@@ -644,7 +637,7 @@ exports.handler = async (event, _context, deps = {}) => {
       return json(400, { success: false, code: 'validation_error' }, id);
     }
     const result = mode === 'family'
-      ? await launchSession(supabase, program, participantId, id)
+      ? await launchSession(supabase, program, participantId, id, familyAuth)
       : await launchCampSession(supabase, program, participantId, body, id);
     if (!result.session) {
       return json(result.status, {
@@ -677,7 +670,7 @@ exports.handler = async (event, _context, deps = {}) => {
 
   if (!UUID.test(sessionId)) return json(400, { success: false, code: 'validation_error' }, id);
   const lookup = mode === 'family'
-    ? await sessionForFamily(supabase, sessionId, program)
+    ? await sessionForFamily(supabase, sessionId, program, familyAuth)
     : await sessionForCamp(supabase, sessionId, program);
   if (lookup.error || (!lookup.session && lookup.status === 503)) {
     return json(503, { success: false, code: lookup.error || lookup.code }, id);

@@ -36,7 +36,7 @@ exports.handler = async (event) => {
     .eq('id', participantId)
     .maybeSingle();
   if (participantError) return json(503, { success: false, code: 'participant_lookup_failed' }, id);
-  if (!(await participantAccessibleToFamily(supabase, participant, auth.program.program_code))) {
+  if (!(await participantAccessibleToFamily(supabase, participant, auth.program.program_code, auth))) {
     return json(403, { success: false, code: 'participant_access_denied' }, id);
   }
 

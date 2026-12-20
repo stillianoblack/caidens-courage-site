@@ -10,6 +10,7 @@ import { writeActiveAccessCode, writeActiveFamilyContext, writeActivePortalRole 
 import { writeActivePilotProgram } from '../config/activePilotProgram';
 import { writeFamilyPortalSession } from '../config/familyPortalAccess';
 import { writeLastPilotProgram } from '../config/lastPilotProgram';
+import { writeParentClaimContext } from '../config/parentClaimContext';
 import {
   getDashboardPathForTier,
   resolvePortalAccessCode,
@@ -507,6 +508,13 @@ export function usePortalUnlock(
             writeFamilyPortalSession();
             writeActivePortalRole('family');
             writeLastPilotProgram(program, 'family', credential, trimmedCode);
+            writeParentClaimContext({
+              email: credential.trim().toLowerCase(),
+              confirmed: true,
+              programCode: program.programCode,
+              campProgramCode: program.programCode,
+              accessCode: trimmedCode,
+            });
             persistRememberedDevice({
               rememberDevice,
               userType: 'parent',

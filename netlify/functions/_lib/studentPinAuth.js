@@ -11,6 +11,7 @@ async function authorizeStudentPinAccess(event, supabase, participant) {
       supabase,
       participant,
       family.program.program_code,
+      family,
     );
     if (!allowed) return { status: 403, code: 'family_student_mismatch' };
     return { actor: 'family', program: family.program };

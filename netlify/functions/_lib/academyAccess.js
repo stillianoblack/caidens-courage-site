@@ -217,7 +217,13 @@ async function authorizeAcademyActor(event, client, env = process.env, now = new
   if (headerPresent(headers, 'x-family-program-code') || headerPresent(headers, 'x-family-access-code')) {
     const family = await authorizeFamilyCompatibilitySession(normalizedEvent, client);
     if (!family.program) return { status: family.status || 401, code: 'membership_unavailable' };
-    return { program: family.program, actor: 'family' };
+    return {
+      program: family.program,
+      actor: 'family',
+      sessionKind: family.sessionKind,
+      parentEmail: family.parentEmail,
+      claimedStudentIds: family.claimedStudentIds,
+    };
   }
   if (
     headerPresent(headers, 'x-camp-program-id')

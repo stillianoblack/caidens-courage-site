@@ -452,6 +452,31 @@ exports.handler = async (event) => {
     return json(403, { success: false, code: 'credential_not_connected' }, id);
   }
 
+  if (
+    result.role === 'family'
+    && intent === 'parent'
+    && result.program.program_type !== 'independent_family'
+  ) {
+    if (!credential) {
+      return json(403, { success: false, code: 'credential_not_connected' }, id);
+    }
+    const claimed = await supabase
+      .from('student_family_links')
+      .select('id, parent_email, parent_claimed, camp_program_code')
+      .eq('camp_program_code', result.program.program_code)
+      .eq('parent_claimed', true);
+    if (claimed.error) {
+      return json(503, { success: false, code: 'family_link_lookup_failed' }, id);
+    }
+    const matched = (claimed.data || []).some(
+      (row) => String(row.parent_email || '').trim().toLowerCase() === credential,
+    );
+    if (!matched) {
+      return json(403, { success: false, code: 'credential_not_connected' }, id);
+    }
+    credentialCheck.verified = true;
+  }
+
   if (result.role === 'facilitator') {
     const created = await createFacilitatorSession(
       supabase,

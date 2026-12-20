@@ -71,7 +71,15 @@ function publicLink(row, includeContact) {
 
 async function authorizeActor(event, supabase) {
   const family = await authorizeFamilyCompatibilitySession(event, supabase);
-  if (family.program) return { actor: 'family', program: family.program };
+  if (family.program) {
+    return {
+      actor: 'family',
+      program: family.program,
+      sessionKind: family.sessionKind,
+      parentEmail: family.parentEmail,
+      claimedStudentIds: family.claimedStudentIds,
+    };
+  }
   const camp = await authorizeCampProgram(event, supabase);
   if (camp.program) return { actor: 'facilitator', program: camp.program };
   const student = await authorizeStudentPlay(event, supabase);
@@ -93,8 +101,10 @@ async function participantOwned(supabase, actor, participantId) {
   if (actor.actor === 'facilitator') {
     return data.program_code === actor.program.program_code ? { participant: data } : { denied: true };
   }
-  if (data.program_code === actor.program.program_code) return { participant: data };
-  const allowed = await participantAccessibleToFamily(supabase, data, actor.program.program_code);
+  if (actor.sessionKind !== 'camp_family' && data.program_code === actor.program.program_code) {
+    return { participant: data };
+  }
+  const allowed = await participantAccessibleToFamily(supabase, data, actor.program.program_code, actor);
   return allowed ? { participant: data } : { denied: true };
 }
 
@@ -109,6 +119,17 @@ async function listParticipants(supabase, actor) {
       .order('created_at', { ascending: true });
     if (error) return { error: 'participant_lookup_failed' };
     return { participants: (data || []).map(publicParticipant) };
+  }
+  if (actor.sessionKind === 'camp_family') {
+    const ids = Array.isArray(actor.claimedStudentIds) ? actor.claimedStudentIds.filter(Boolean) : [];
+    if (!ids.length) return { participants: [] };
+    const linkedResult = await supabase
+      .from('participants')
+      .select(PUBLIC_PARTICIPANT_COLUMNS.join(', '))
+      .in('id', ids)
+      .eq('role', 'student');
+    if (linkedResult.error) return { error: 'participant_lookup_failed' };
+    return { participants: (linkedResult.data || []).map(publicParticipant) };
   }
   const links = await supabase
     .from('student_family_links')
@@ -142,12 +163,19 @@ async function listLinks(supabase, actor) {
   if (actor.actor === 'student') return { denied: true };
   const includeContact = actor.actor === 'facilitator' || actor.actor === 'family';
   let query = supabase.from('student_family_links').select('*').order('created_at', { ascending: true });
-  query = actor.actor === 'facilitator'
-    ? query.eq('camp_program_code', actor.program.program_code)
-    : query.eq('family_program_code', actor.program.program_code).eq('parent_claimed', true);
+  if (actor.actor === 'facilitator') {
+    query = query.eq('camp_program_code', actor.program.program_code);
+  } else if (actor.sessionKind === 'camp_family') {
+    query = query.eq('camp_program_code', actor.program.program_code).eq('parent_claimed', true);
+  } else {
+    query = query.eq('family_program_code', actor.program.program_code).eq('parent_claimed', true);
+  }
   const { data, error } = await query;
   if (error) return { error: 'family_link_lookup_failed' };
-  return { links: (data || []).map((row) => publicLink(row, includeContact)) };
+  const rows = actor.sessionKind === 'camp_family'
+    ? (data || []).filter((row) => (actor.claimedStudentIds || []).includes(row.student_id))
+    : (data || []);
+  return { links: rows.map((row) => publicLink(row, includeContact)) };
 }
 
 function writableParticipantPayload(input, programCode) {

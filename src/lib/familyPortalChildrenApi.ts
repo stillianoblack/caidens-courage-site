@@ -1,6 +1,9 @@
 import { readActiveAccessCode, readActivePortalRole } from '../config/portalContext';
 import { readActivePilotProgram } from '../config/activePilotProgram';
 import { readFamilyPortalSession } from '../config/familyPortalAccess';
+import { readParentClaimContext } from '../config/parentClaimContext';
+import { readLastPilotProgramForRole } from '../config/lastPilotProgram';
+import { isIndependentFamilyProgram } from './independentFamilyProgram';
 import type { StudentParticipantRecord } from './pilotTrackingService';
 import type { StudentFamilyLink } from './studentFamilyLinkService';
 import { browserRuntimeHeaders } from './supabaseRuntimeContext';
@@ -24,12 +27,24 @@ function sessionHeaders(): Record<string, string> {
   ) {
     throw new Error('Family session is unavailable.');
   }
-  return {
+  const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     ...browserRuntimeHeaders(),
     'X-Family-Program-Code': program.programCode.trim(),
     'X-Family-Access-Code': accessCode.trim(),
   };
+  if (!isIndependentFamilyProgram(program)) {
+    const parentEmail = (
+      readParentClaimContext({ programCode: program.programCode })?.email
+      || readLastPilotProgramForRole('family')?.admin_email
+      || ''
+    ).trim().toLowerCase();
+    if (!parentEmail) {
+      throw new Error('Family session is unavailable.');
+    }
+    headers['X-Family-Parent-Email'] = parentEmail;
+  }
+  return headers;
 }
 
 export function hasFamilyCompatibilitySession(): boolean {

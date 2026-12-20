@@ -97,6 +97,71 @@ describe('family compatibility children endpoint', () => {
     }));
   });
 
+  test('returns only claimed children for a camp family session', async () => {
+    const campProgram = {
+      ...program,
+      program_code: 'CAMP-TEST',
+      program_type: 'Camp / Youth Program',
+      family_access_code: 'CAMP-FAMILY',
+    };
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'pilot_programs') return chain({ data: campProgram, error: null });
+      if (table === 'student_family_links') {
+        return chain({
+          data: [{
+            id: 'link-1',
+            student_id: '11111111-1111-4111-8111-111111111111',
+            camp_program_code: campProgram.program_code,
+            parent_email: 'parent@example.com',
+            parent_claimed: true,
+          }],
+          error: null,
+        });
+      }
+      if (table === 'participants') {
+        return chain({
+          data: [{ id: '11111111-1111-4111-8111-111111111111', role: 'student', program_code: campProgram.program_code }],
+          error: null,
+        });
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    });
+    const response = await handler({
+      httpMethod: 'GET',
+      headers: {
+        ...runtimeHeaders,
+        'x-family-program-code': campProgram.program_code,
+        'x-family-access-code': campProgram.family_access_code,
+        'x-family-parent-email': 'parent@example.com',
+      },
+    });
+    const body = JSON.parse(response.body);
+    expect(response.statusCode).toBe(200);
+    expect(body.participants).toHaveLength(1);
+  });
+
+  test('rejects a camp family session that has no claimed parent email', async () => {
+    mockFrom.mockImplementation((table: string) => {
+      if (table === 'pilot_programs') {
+        return chain({
+          data: { ...program, program_type: 'Camp / Youth Program' },
+          error: null,
+        });
+      }
+      throw new Error(`Unexpected table: ${table}`);
+    });
+    const response = await handler({
+      httpMethod: 'GET',
+      headers: {
+        ...runtimeHeaders,
+        'x-family-program-code': program.program_code,
+        'x-family-access-code': program.family_access_code,
+      },
+    });
+    expect(response.statusCode).toBe(403);
+    expect(JSON.parse(response.body).code).toBe('invalid_session');
+  });
+
   test('does not expose children when the family session is absent', async () => {
     const response = await handler({ httpMethod: 'GET', headers: runtimeHeaders });
     expect(response.statusCode).toBe(401);

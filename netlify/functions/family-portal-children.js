@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const { correlationId, getServerSupabase, json } = require('./_lib/crmAuth');
 const {
   authorizeFamilyCompatibilitySession,
+  participantAccessibleToFamily,
   safeText: text,
 } = require('./_lib/familyCompatibilityAuth');
 
@@ -19,7 +20,31 @@ function normalizeGradeLevel(value) {
   return match ? match[1] : null;
 }
 
-async function readChildren(supabase, program) {
+const CHILD_COLUMNS = 'id, nickname, first_name, role, program_code, created_at, child_age_range, grade_level, grade_band, allow_stretch_level, b4_variant_key, b4_variant_selected_at, updated_at';
+
+async function readChildren(supabase, auth) {
+  const program = auth.program;
+  if (auth.sessionKind === 'camp_family') {
+    const claimedIds = Array.isArray(auth.claimedStudentIds) ? auth.claimedStudentIds : [];
+    const linksResult = await supabase
+      .from('student_family_links')
+      .select('*')
+      .eq('camp_program_code', program.program_code)
+      .eq('parent_claimed', true)
+      .order('created_at', { ascending: true });
+    if (linksResult.error) return { error: linksResult.error };
+    const links = (linksResult.data || []).filter((row) => claimedIds.includes(row.student_id));
+    const linkedParticipants = claimedIds.length
+      ? await supabase
+        .from('participants')
+        .select(CHILD_COLUMNS)
+        .in('id', claimedIds)
+        .eq('role', 'student')
+      : { data: [], error: null };
+    if (linkedParticipants.error) return { error: linkedParticipants.error };
+    return { participants: linkedParticipants.data || [], links };
+  }
+
   const linksResult = await supabase
     .from('student_family_links')
     .select('*')
@@ -31,7 +56,7 @@ async function readChildren(supabase, program) {
 
   const familyParticipants = await supabase
     .from('participants')
-    .select('id, nickname, first_name, role, program_code, created_at, child_age_range, grade_level, grade_band, allow_stretch_level, b4_variant_key, b4_variant_selected_at, updated_at')
+    .select(CHILD_COLUMNS)
     .eq('program_code', program.program_code)
     .eq('role', 'student')
     .order('created_at', { ascending: true });
@@ -40,7 +65,7 @@ async function readChildren(supabase, program) {
   const linkedParticipants = linkedParticipantIds.length
     ? await supabase
       .from('participants')
-      .select('id, nickname, first_name, role, program_code, created_at, child_age_range, grade_level, grade_band, allow_stretch_level, b4_variant_key, b4_variant_selected_at, updated_at')
+      .select(CHILD_COLUMNS)
       .in('id', linkedParticipantIds)
       .eq('role', 'student')
     : { data: [], error: null };
@@ -69,7 +94,7 @@ exports.handler = async (event) => {
   const program = auth.program;
 
   if (event.httpMethod === 'GET') {
-    const result = await readChildren(supabase, program);
+    const result = await readChildren(supabase, auth);
     if (result.error) return json(503, { success: false, code: 'children_lookup_failed' }, id);
     console.info('[FAMILY_PORTAL_CHILDREN]', {
       correlationId: id,
@@ -106,7 +131,7 @@ exports.handler = async (event) => {
       .eq('id', participantId)
       .maybeSingle();
     if (participantError) return json(503, { success: false, code: 'participant_lookup_failed' }, id);
-    if (!participant || participant.role !== 'student' || participant.program_code !== program.program_code) {
+    if (!(await participantAccessibleToFamily(supabase, participant, program.program_code, auth))) {
       return json(403, { success: false, code: 'participant_access_denied' }, id);
     }
     const { data: updated, error: updateError } = await supabase
@@ -134,6 +159,10 @@ exports.handler = async (event) => {
       participantId: suffix(participantId),
     });
     return json(200, { success: true, participant: updated }, id);
+  }
+
+  if (auth.sessionKind === 'camp_family') {
+    return json(403, { success: false, code: 'camp_family_create_denied' }, id);
   }
 
   const firstName = text(body.firstName, 80);

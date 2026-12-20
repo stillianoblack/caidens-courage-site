@@ -23,7 +23,7 @@ Confirmed:
 - Anonymous listing of `adventure-assets` returns no objects.
 - Stored Week 1 and Week 2 adventure images return HTTP 400 to the production anon key.
 - Student tables `participants`, `student_family_links`, and `pilot_programs` remain closed to the production anon key.
-- `portal_code_recoveries` and its three recovery RPCs are still absent from production.
+- `portal_code_recoveries` and its three recovery RPCs deny anon and inherited PUBLIC access.
 
 `protected-curriculum` is not required to deploy the current candidate. Existing kits remain in `adventure-assets` and can be signed by `academy-protected-asset`. The private bucket is required later only for new facilitator kit uploads.
 
@@ -42,10 +42,11 @@ Evidence export: `docs/releases/dec20-historical-deploy-evidence.json`
 
 Current inventory:
 
-- 91 deployments
-- 72 ready
-- 62 ready deployments still contain unverified PIN, verify-PIN, and push functions
-- published deploy remains `6b0e1123e4f9b0d129c37cc5`
+- 92 deployments
+- 74 ready
+- 64 ready deployments still contain PIN, verify-PIN, and push functions
+- published deploy is `6b27cd3e4e59a216a41ee603`
+- accidentally published staging artifact `6b27cc63c81c629aaadaa771` is included in the evidence export
 
 Containment plan:
 

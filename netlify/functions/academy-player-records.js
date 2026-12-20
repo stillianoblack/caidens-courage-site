@@ -46,7 +46,7 @@ async function participantOwnedBy(client, actor, participantId) {
   if (result?.error) return { error: 'participant_lookup_failed' };
   const participant = result?.data;
   if (actor.actor === 'family') {
-    return participantAccessibleToFamily(client, participant, actor.program.program_code);
+    return participantAccessibleToFamily(client, participant, actor.program.program_code, actor);
   }
   return Boolean(
     participant

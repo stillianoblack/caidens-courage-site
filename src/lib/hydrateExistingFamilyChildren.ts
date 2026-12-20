@@ -164,7 +164,7 @@ export async function hydrateExistingFamilyChildren(
   const claimRequired = !isIndependentFamily && !hasConfirmedParentClaim(claimContext);
 
   const compatibilityPayload =
-    isIndependentFamily && hasFamilyCompatibilitySession()
+    hasFamilyCompatibilitySession()
       ? await fetchFamilyCompatibilityChildren().catch(() => null)
       : null;
   const [linksPayloadRaw, familyParticipantsPayloadRaw] = compatibilityPayload

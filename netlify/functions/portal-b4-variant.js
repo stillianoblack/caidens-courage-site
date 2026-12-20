@@ -66,6 +66,7 @@ exports.handler = async (event) => {
       supabase,
       participant,
       familySession.program.program_code,
+      familySession,
     );
     if (authorized) authorizationMode = 'family_compatibility';
   }

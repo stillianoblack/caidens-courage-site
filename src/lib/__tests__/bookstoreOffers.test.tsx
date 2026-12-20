@@ -23,8 +23,14 @@ import type { CommerceProduct } from '../../types/commerce';
 
 const mockCheckoutAllowed = jest.fn(() => false);
 
+const mockBookstoreProducts: { products: Record<string, CommerceProduct>; loading: boolean; error: Error | null } = {
+  products: {},
+  loading: false,
+  error: null,
+};
+
 jest.mock('../../hooks/useBookstoreProducts', () => ({
-  useBookstoreProducts: () => ({ products: {}, loading: false, error: null }),
+  useBookstoreProducts: () => mockBookstoreProducts,
 }));
 
 jest.mock('../../lib/checkoutEnvironment', () => {
@@ -70,6 +76,7 @@ function serverProduct(overrides: Partial<CommerceProduct>): CommerceProduct {
 describe('bookstore release offers', () => {
   beforeEach(() => {
     mockCheckoutAllowed.mockReturnValue(false);
+    mockBookstoreProducts.products = {};
   });
 
   test('keeps new products closed and preserves the sold-out founders section', () => {
@@ -134,6 +141,24 @@ describe('bookstore release offers', () => {
 
   test('opens the paperback checkout and leaves the historical bundle off the storefront', () => {
     mockCheckoutAllowed.mockReturnValue(true);
+    mockBookstoreProducts.products = {
+      paperback: serverProduct({ key: 'paperback', displayPriceCents: 3000, isActive: true, availability: 'preorder' }),
+      hardcover: serverProduct({ key: 'hardcover', displayPriceCents: 4999, isActive: true, availability: 'preorder', paymentLinkUrl: null }),
+      courage_adventure_paperback_bundle: serverProduct({
+        key: 'courage_adventure_paperback_bundle',
+        displayPriceCents: 5999,
+        isActive: true,
+        availability: 'preorder',
+        paymentLinkUrl: null,
+      }),
+      courage_adventure_bundle: serverProduct({
+        key: 'courage_adventure_bundle',
+        displayPriceCents: 7599,
+        isActive: true,
+        availability: 'preorder',
+        paymentLinkUrl: null,
+      }),
+    };
     const open = jest.spyOn(window, 'open').mockImplementation(() => null);
 
     const { container } = render(
@@ -207,11 +232,20 @@ describe('bookstore release offers', () => {
 
     const paperback = BOOKSTORE_PRODUCTS.find((product) => product.key === 'paperback')!;
     mockCheckoutAllowed.mockReturnValue(true);
-    const openPaperback = resolveBookstoreOffer(paperback, null, {
+    const openPaperback = resolveBookstoreOffer(paperback, serverProduct({
+      key: 'paperback',
+      displayPriceCents: 3000,
+      currency: 'usd',
+      isActive: true,
+      availability: 'in_stock',
+    }), {
       paperbackFallbackLink: productLinks.paperback,
     });
     expect(openPaperback.paymentLink).toBe(productLinks.paperback);
     expect(openPaperback.canCheckout).toBe(true);
+    expect(resolveBookstoreOffer(paperback, null, {
+      paperbackFallbackLink: productLinks.paperback,
+    }).canCheckout).toBe(false);
 
     const digital = BOOKSTORE_PRODUCTS.find((product) => product.key === 'digital_edition')!;
     const closedDigital = resolveBookstoreOffer(digital, serverProduct({
@@ -224,10 +258,18 @@ describe('bookstore release offers', () => {
     expect(closedDigital.canCheckout).toBe(false);
 
     const hardcover = BOOKSTORE_PRODUCTS.find((product) => product.key === 'hardcover')!;
-    const openHardcover = resolveBookstoreOffer(hardcover, null);
+    const openHardcover = resolveBookstoreOffer(hardcover, serverProduct({
+      key: 'hardcover',
+      displayPriceCents: 4999,
+      currency: 'usd',
+      isActive: true,
+      availability: 'preorder',
+      paymentLinkUrl: null,
+    }));
     expect(openHardcover.canCheckout).toBe(true);
     expect(openHardcover.paymentLink).toBe(VERIFIED_HARDCOVER_PAYMENT_LINK);
     expect(openHardcover.priceCents).toBe(4999);
+    expect(resolveBookstoreOffer(hardcover, null).canCheckout).toBe(false);
 
     const mismatched = resolveBookstoreOffer(hardcover, serverProduct({
       key: 'hardcover',
@@ -250,8 +292,20 @@ describe('bookstore release offers', () => {
     expect(wrongPrice.paymentLink).toBeNull();
 
     mockCheckoutAllowed.mockReturnValue(false);
-    expect(resolveBookstoreOffer(hardcover, null).canCheckout).toBe(false);
-    expect(resolveBookstoreOffer(hardcover, null).paymentLink).toBeNull();
+    expect(resolveBookstoreOffer(hardcover, serverProduct({
+      key: 'hardcover',
+      displayPriceCents: 4999,
+      currency: 'usd',
+      isActive: true,
+      paymentLinkUrl: null,
+    })).canCheckout).toBe(false);
+    expect(resolveBookstoreOffer(hardcover, serverProduct({
+      key: 'hardcover',
+      displayPriceCents: 4999,
+      currency: 'usd',
+      isActive: true,
+      paymentLinkUrl: null,
+    })).paymentLink).toBeNull();
 
     const paperbackBundle = BOOKSTORE_PRODUCTS.find((product) => product.key === 'courage_adventure_paperback_bundle')!;
     const blockedBundle = resolveBookstoreOffer(paperbackBundle, serverProduct({
@@ -292,9 +346,24 @@ describe('bookstore release offers', () => {
     expect(inactivePaperbackBundle.availability).toBe('unavailable');
 
     const hardcoverBundle = BOOKSTORE_PRODUCTS.find((product) => product.key === 'courage_adventure_bundle')!;
-    const approvedHardcoverBundle = resolveBookstoreOffer(hardcoverBundle, null);
+    const approvedHardcoverBundle = resolveBookstoreOffer(hardcoverBundle, serverProduct({
+      key: 'courage_adventure_bundle',
+      displayPriceCents: 7599,
+      currency: 'usd',
+      isActive: true,
+      availability: 'preorder',
+      paymentLinkUrl: null,
+    }));
     expect(approvedHardcoverBundle.canCheckout).toBe(true);
     expect(approvedHardcoverBundle.paymentLink).toBe(VERIFIED_HARDCOVER_BUNDLE_PAYMENT_LINK);
+    expect(resolveBookstoreOffer(hardcoverBundle, serverProduct({
+      key: 'courage_adventure_bundle',
+      displayPriceCents: 7599,
+      currency: 'usd',
+      isActive: false,
+      availability: 'preorder',
+      paymentLinkUrl: null,
+    })).canCheckout).toBe(false);
     expect(approvedHardcoverBundle.checkoutMode).not.toBe('bundle_session');
 
     const digitalOpen = resolveBookstoreOffer(digital, serverProduct({

@@ -138,7 +138,7 @@ exports.handler = async (event) => {
       .eq('id', childId)
       .maybeSingle();
     const owned = participant.data
-      ? await participantAccessibleToFamily(supabase, participant.data, family.program.program_code)
+      ? await participantAccessibleToFamily(supabase, participant.data, family.program.program_code, family)
       : false;
     if (!owned) {
       return jsonResponse({ error: 'Child is not available to this family.' }, 403);

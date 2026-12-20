@@ -35,6 +35,21 @@ describe('physical bookstore restore', () => {
     expect(offer.paymentLink).toContain('buy.stripe.com');
   });
 
+  test('does not open checkout for inactive or missing catalog rows', () => {
+    mockedCheckoutAllowed.mockReturnValue(true);
+    const inactive = resolveBookstoreOffer(paperback, {
+      key: BOOKSTORE_KEYS.paperback,
+      title: 'Paperback',
+      displayPriceCents: 3000,
+      currency: 'usd',
+      isActive: false,
+      availability: 'in_stock',
+    } as never);
+    expect(inactive.canCheckout).toBe(false);
+    expect(inactive.paymentLink).toBeNull();
+    expect(resolveBookstoreOffer(paperback, null).canCheckout).toBe(false);
+  });
+
   test('keeps physical checkout closed off production hosts and keeps digital sales closed', () => {
     mockedCheckoutAllowed.mockReturnValue(false);
     const physical = resolveBookstoreOffer(paperback, {
