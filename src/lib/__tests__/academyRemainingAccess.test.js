@@ -93,6 +93,8 @@ function familyHeaders() {
   return {
     'x-family-program-code': 'FAM-A',
     'x-family-access-code': 'CODE-A',
+    'x-cc-deploy-context': 'production',
+    'x-cc-supabase-project': 'bnopaocdqkknjzmmkaen',
   };
 }
 
@@ -102,14 +104,22 @@ function read(file) {
 
 describe('remaining academy data access', () => {
   const previousKey = process.env.ACADEMY_CLAIM_CODE_KEY;
+  const previousContext = process.env.CONTEXT;
+  const previousProductionRef = process.env.PRODUCTION_SUPABASE_PROJECT_REF;
 
   beforeEach(() => {
     process.env.ACADEMY_CLAIM_CODE_KEY = ENV.ACADEMY_CLAIM_CODE_KEY;
+    process.env.CONTEXT = 'production';
+    process.env.PRODUCTION_SUPABASE_PROJECT_REF = 'bnopaocdqkknjzmmkaen';
   });
 
   afterEach(() => {
     if (previousKey == null) delete process.env.ACADEMY_CLAIM_CODE_KEY;
     else process.env.ACADEMY_CLAIM_CODE_KEY = previousKey;
+    if (previousContext == null) delete process.env.CONTEXT;
+    else process.env.CONTEXT = previousContext;
+    if (previousProductionRef == null) delete process.env.PRODUCTION_SUPABASE_PROJECT_REF;
+    else process.env.PRODUCTION_SUPABASE_PROJECT_REF = previousProductionRef;
   });
 
   test('prepares SQL for months, uploads, and reward claims without removing public asset reads', () => {
@@ -183,6 +193,8 @@ describe('remaining academy data access', () => {
         'x-camp-program-id': CAMP_ID,
         'x-camp-program-code': 'CAMP-A',
         'x-camp-access-code': 'CAMP-CODE',
+        'x-cc-deploy-context': 'production',
+        'x-cc-supabase-project': 'bnopaocdqkknjzmmkaen',
       },
       rawQuery: 'scope=all',
     }, {}, {

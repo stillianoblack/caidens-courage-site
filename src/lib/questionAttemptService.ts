@@ -3,7 +3,7 @@ import type { QuestionAttemptRecord } from '../types/questionInteraction';
 import type { AttemptScope } from './canonicalAttemptRules';
 import { resolveAttemptScope } from './canonicalAttemptRules';
 import type { MissionAttemptType } from './missionAttemptType';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { isSupabaseConfigured } from './supabaseClient';
 import { serializeGameAnswer } from './questionAttemptTracking';
 import {
   appendLocalQuestionAttempts,
@@ -127,15 +127,20 @@ export async function saveQuestionAttempts(input: {
   }));
   appendLocalQuestionAttempts(localRows);
 
-  if (!isSupabaseConfigured() || !supabase || !isPersistableParticipantId(input.context.participant_id)) {
+  if (!isSupabaseConfigured() || !isPersistableParticipantId(input.context.participant_id)) {
     return { success: true, source: 'local', count: rows.length };
   }
 
-  const { error } = await supabase.from('question_attempts').insert(rows);
-  if (error) {
-    console.warn('[QUESTION_ATTEMPT_SAVE_FAILED]', error);
-    return { success: true, source: 'local', count: rows.length };
+  const { hasAuthorizedAcademySession, saveAuthorizedQuestionAttempts } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    try {
+      await saveAuthorizedQuestionAttempts(input.context.participant_id, rows as unknown as Record<string, unknown>[]);
+      return { success: true, source: 'supabase', count: rows.length };
+    } catch (error) {
+      console.warn('[QUESTION_ATTEMPT_SAVE_FAILED]', error);
+      return { success: true, source: 'local', count: rows.length };
+    }
   }
 
-  return { success: true, source: 'supabase', count: rows.length };
+  return { success: true, source: 'local', count: rows.length };
 }

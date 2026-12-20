@@ -11,6 +11,23 @@ export const HARDCOVER_BUNDLE_KEY = 'hardcover_bundle';
 export const COMMERCE_PRODUCTS_UPDATED_EVENT = 'cc-commerce-products-updated';
 
 const COMMERCE_TABLE = 'commerce_products';
+const PUBLIC_COMMERCE_COLUMNS = [
+  'id',
+  'key',
+  'title',
+  'display_price_cents',
+  'currency',
+  'is_active',
+  'created_at',
+  'updated_at',
+  'subtitle',
+  'description',
+  'availability',
+  'fulfillment_type',
+  'sort_order',
+  'is_featured',
+  'digital_sales_enabled',
+].join(', ');
 const APPROVED_STRIPE_CHECKOUT_PREFIXES = ['https://buy.stripe.com/', 'https://checkout.stripe.com/'];
 const CACHE_TTL_MS = 60 * 1000;
 
@@ -144,7 +161,7 @@ export async function getActiveCommerceProducts(options?: { forceRefresh?: boole
     const client = await requireCommerceClient();
     const { data, error } = await client
       .from(COMMERCE_TABLE)
-      .select('*')
+      .select(PUBLIC_COMMERCE_COLUMNS)
       .eq('is_active', true)
       .order('title', { ascending: true });
 
@@ -153,7 +170,7 @@ export async function getActiveCommerceProducts(options?: { forceRefresh?: boole
       throw error;
     }
 
-    const products = ((data ?? []) as CommerceProductRow[]).map(mapCommerceProductRow);
+    const products = ((data ?? []) as unknown as CommerceProductRow[]).map(mapCommerceProductRow);
     activeProductsCache = { products, fetchedAt: Date.now() };
     activeProductsPromise = null;
     return products;
@@ -168,12 +185,16 @@ export async function getActiveCommerceProducts(options?: { forceRefresh?: boole
 export async function getCommerceProductsByKeys(keys: string[]): Promise<CommerceProduct[]> {
   if (keys.length === 0) return [];
   const client = await requireCommerceClient();
-  const { data, error } = await client.from(COMMERCE_TABLE).select('*').in('key', keys);
+  const { data, error } = await client
+    .from(COMMERCE_TABLE)
+    .select(PUBLIC_COMMERCE_COLUMNS)
+    .in('key', keys)
+    .eq('is_active', true);
   if (error) {
     console.error('[commerce] Failed to load bookstore products.', error);
     throw error;
   }
-  return ((data ?? []) as CommerceProductRow[]).map(mapCommerceProductRow);
+  return ((data ?? []) as unknown as CommerceProductRow[]).map(mapCommerceProductRow);
 }
 
 export async function getCommerceProduct(
@@ -188,12 +209,12 @@ export async function getCommerceProduct(
   }
 
   const client = await requireCommerceClient();
-  const { data, error } = await client.from(COMMERCE_TABLE).select('*').eq('key', key).maybeSingle();
+  const { data, error } = await client.from(COMMERCE_TABLE).select(PUBLIC_COMMERCE_COLUMNS).eq('key', key).maybeSingle();
   if (error) {
     console.error(`[commerce] Failed to load commerce product "${key}".`, error);
     throw error;
   }
-  return data ? mapCommerceProductRow(data as CommerceProductRow) : null;
+  return data ? mapCommerceProductRow(data as unknown as CommerceProductRow) : null;
 }
 
 export async function updateCommerceProduct(
@@ -205,23 +226,26 @@ export async function updateCommerceProduct(
     throw new Error(validation.errors.join(' '));
   }
 
-  const client = await requireCommerceClient();
-  const payload = {
-    key,
-    ...normalizeInput(input),
-  };
-
-  const { data, error } = await client
-    .from(COMMERCE_TABLE)
-    .upsert(payload, { onConflict: 'key' })
-    .select('*')
-    .single();
-
-  if (error) {
-    console.error(`[commerce] Failed to save commerce product "${key}".`, error);
-    throw error;
+  const response = await fetch('/.netlify/functions/bookstore-save-product', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      key,
+      title: input.title,
+      displayPriceCents: input.displayPriceCents,
+      currency: input.currency,
+      paymentLinkUrl: input.paymentLinkUrl,
+      stripeProductId: input.stripeProductId,
+      stripePriceId: input.stripePriceId,
+      isActive: input.isActive,
+    }),
+  });
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !(payload?.product || payload?.ok)) {
+    throw new Error(payload?.message || payload?.error || 'Commerce settings could not be saved.');
   }
 
   invalidateCommerceProductsCache();
-  return mapCommerceProductRow(data as CommerceProductRow);
+  return mapCommerceProductRow((payload.product || payload) as unknown as CommerceProductRow);
 }

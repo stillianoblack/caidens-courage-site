@@ -134,6 +134,7 @@ async function createParticipantForCamp(supabase, programCode, input, context = 
     student_pin_last_rotated_at: now,
     family_claim_code: claimCode,
     family_claim_code_created_at: now,
+    family_claim_code_expires_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
     parent_connection_status: parentEmail ? 'invited' : 'unclaimed',
     guardian_email: parentEmail,
     guardian_phone: parentPhone,
@@ -321,6 +322,7 @@ async function inviteParentForCamp(supabase, programCode, input) {
       guardian_email: parentEmail,
       family_claim_code: familyClaimCode,
       family_claim_code_created_at: new Date().toISOString(),
+      family_claim_code_expires_at: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString(),
     })
     .eq('id', participantId)
     .eq('program_code', programCode);

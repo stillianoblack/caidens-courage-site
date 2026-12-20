@@ -22,6 +22,7 @@ export async function lookupPortalProgramByAccessCodeDetailed(
     credential?: string;
     rememberDevice?: boolean;
     completeParentClaim?: boolean;
+    verificationCode?: string;
   } = {},
 ): Promise<PortalProgramLookupResponse> {
   return lookupPilotProgramByAccessCodeDetailed(rawCode, options);

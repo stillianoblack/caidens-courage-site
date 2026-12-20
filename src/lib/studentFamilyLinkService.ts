@@ -1,11 +1,12 @@
 import { hasConfirmedParentClaim, readParentClaimContext } from '../config/parentClaimContext';
+import {
+  fetchAuthorizedFamilyLinks,
+  fetchAuthorizedParticipantsByIds,
+  hasAuthorizedAcademySession,
+} from './portalAcademyRecordsApi';
 import { hydrateExistingFamilyChildren } from './hydrateExistingFamilyChildren';
-import { DASHBOARD_FETCH_TIMEOUT_MS, withTimeout } from './fetchWithTimeout';
 import { fetchStudentParticipantsFromSupabase } from './pilotTrackingService';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { isValidSupabaseParticipantId, type StudentParticipantRecord } from './pilotTrackingService';
-import { isPlaceholderParentName } from './studentDisplayName';
-
 export type StudentFamilyLink = {
   id: string;
   student_id: string;
@@ -96,57 +97,33 @@ export function suggestFamilyProgramCode(input: {
 export async function fetchStudentFamilyLinksByFamilyProgram(
   familyProgramCode: string,
 ): Promise<{ links: StudentFamilyLink[]; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { links: [], error: 'missing_env' };
-  }
-
-  try {
-    const { data, error } = await withTimeout(
-      supabase
-        .from('student_family_links')
-        .select('*')
-        .eq('family_program_code', familyProgramCode.trim())
-        .order('created_at', { ascending: true }),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'student_family_links_by_family',
-    );
-
-    if (error) {
-      return { links: [], error: error.message };
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const links = (await fetchAuthorizedFamilyLinks()).filter(
+        (link) => link.family_program_code === familyProgramCode.trim(),
+      );
+      return { links };
+    } catch (error) {
+      return { links: [], error: error instanceof Error ? error.message : 'family_link_denied' };
     }
-
-    return { links: (data ?? []) as StudentFamilyLink[] };
-  } catch {
-    return { links: [], error: 'fetch_failed' };
   }
+  return { links: [], error: 'authorized_session_required' };
 }
 
 export async function fetchStudentFamilyLinksByCampProgram(
   campProgramCode: string,
 ): Promise<{ links: StudentFamilyLink[]; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { links: [], error: 'missing_env' };
-  }
-
-  try {
-    const { data, error } = await withTimeout(
-      supabase
-        .from('student_family_links')
-        .select('*')
-        .eq('camp_program_code', campProgramCode.trim())
-        .order('created_at', { ascending: true }),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'student_family_links_by_camp',
-    );
-
-    if (error) {
-      return { links: [], error: error.message };
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const links = (await fetchAuthorizedFamilyLinks()).filter(
+        (link) => link.camp_program_code === campProgramCode.trim(),
+      );
+      return { links };
+    } catch (error) {
+      return { links: [], error: error instanceof Error ? error.message : 'family_link_denied' };
     }
-
-    return { links: (data ?? []) as StudentFamilyLink[] };
-  } catch {
-    return { links: [], error: 'fetch_failed' };
   }
+  return { links: [], error: 'authorized_session_required' };
 }
 
 export async function fetchParticipantsByIds(
@@ -156,42 +133,15 @@ export async function fetchParticipantsByIds(
     return { participants: [] };
   }
 
-  if (!isSupabaseConfigured() || !supabase) {
-    return { participants: [], error: 'missing_env' };
+  if (hasAuthorizedAcademySession()) {
+    try {
+      return { participants: await fetchAuthorizedParticipantsByIds(participantIds) };
+    } catch (error) {
+      return { participants: [], error: error instanceof Error ? error.message : 'participant_access_denied' };
+    }
   }
 
-  try {
-    const selectWithGrade =
-      'id, nickname, first_name, role, program_code, created_at, grade_level, grade_band, allow_stretch_level';
-    const selectBase = 'id, nickname, first_name, role, program_code, created_at';
-
-    const primary = await supabase
-      .from('participants')
-      .select(selectWithGrade)
-      .in('id', participantIds)
-      .eq('role', 'student');
-
-    let participants: StudentParticipantRecord[] = (primary.data ?? []) as StudentParticipantRecord[];
-    let fetchError = primary.error;
-
-    if (fetchError && /grade_level|grade_band|allow_stretch_level|column.*does not exist|42703/i.test(fetchError.message)) {
-      const fallback = await supabase
-        .from('participants')
-        .select(selectBase)
-        .in('id', participantIds)
-        .eq('role', 'student');
-      participants = (fallback.data ?? []) as StudentParticipantRecord[];
-      fetchError = fallback.error;
-    }
-
-    if (fetchError) {
-      return { participants: [], error: fetchError.message };
-    }
-
-    return { participants };
-  } catch {
-    return { participants: [], error: 'fetch_failed' };
-  }
+  return { participants: [], error: 'authorized_session_required' };
 }
 
 export async function createCampStudentFamilyLink(input: {
@@ -203,67 +153,18 @@ export async function createCampStudentFamilyLink(input: {
   parentPhone?: string;
   relationship?: string;
 }): Promise<{ success: boolean; link?: StudentFamilyLink; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase is not configured.' };
-  }
-
   const studentId = input.studentId.trim();
   if (!isValidSupabaseParticipantId(studentId)) {
-    console.warn('[CAMP_CHILD_LINK_INSERT_START]', {
-      blocked: true,
-      student_id: studentId,
-      reason: 'invalid_participant_id',
-    });
     return {
       success: false,
       error: 'Invalid participant id. Camp child must be saved to Supabase before linking.',
     };
   }
 
-  const parentEmail = input.parentEmail?.trim() || null;
-
-  console.info('[CAMP_CHILD_LINK_INSERT_START]', {
-    student_id: studentId,
-    camp_program_code: input.campProgramCode.trim(),
-    parent_email: parentEmail,
-  });
-
-  const payload = {
-    student_id: studentId,
-    camp_program_code: input.campProgramCode.trim(),
-    family_program_code: null,
-    parent_first_name: input.parentFirstName?.trim() || null,
-    parent_email: parentEmail,
-    parent_last_name: input.parentLastName?.trim() || null,
-    parent_phone: input.parentPhone?.trim() || null,
-    relationship: input.relationship?.trim() || 'parent',
-    parent_claimed: false,
+  return {
+    success: false,
+    error: 'Family links cannot be created from the browser. Use the authorized facilitator session.',
   };
-
-  try {
-    const { data, error } = await withTimeout(
-      supabase.from('student_family_links').insert(payload).select('*').single(),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'camp_student_family_link_insert',
-    );
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    const link = data as StudentFamilyLink;
-    console.info('[CAMP_CHILD_LINK_INSERT_SUCCESS]', {
-      link_id: link.id,
-      student_id: link.student_id,
-      camp_program_code: link.camp_program_code,
-      parent_email: link.parent_email,
-      parent_claimed: link.parent_claimed,
-    });
-    return { success: true, link };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not create camp parent link.';
-    return { success: false, error: message };
-  }
 }
 
 /** Ensure every camp student has a student_family_links row for parent claim flows. */
@@ -296,48 +197,16 @@ export async function backfillStudentFamilyLinkParentContact(input: {
   parentLastName?: string;
   parentFirstName?: string;
 }): Promise<{ success: boolean; link?: StudentFamilyLink; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase is not configured.' };
-  }
-
   const linkId = input.linkId.trim();
   const parentEmail = input.parentEmail.trim();
   if (!linkId || !parentEmail) {
     return { success: false, error: 'Missing link id or parent email.' };
   }
 
-  const payload: Record<string, string | null> = {
-    parent_email: parentEmail,
+  return {
+    success: false,
+    error: 'Parent contact cannot be changed from the browser. Use the authorized family claim process.',
   };
-  if (input.parentPhone?.trim()) payload.parent_phone = input.parentPhone.trim();
-  if (input.parentLastName?.trim() && !isPlaceholderParentName(input.parentLastName)) {
-    payload.parent_last_name = input.parentLastName.trim();
-  }
-  if (input.parentFirstName?.trim()) payload.parent_first_name = input.parentFirstName.trim();
-
-  try {
-    const { data, error } = await withTimeout(
-      supabase.from('student_family_links').update(payload).eq('id', linkId).select('*').single(),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'student_family_link_parent_backfill',
-    );
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    const link = data as StudentFamilyLink;
-    console.info('[PARENT_LINK_BACKFILL]', {
-      link_id: link.id,
-      student_id: link.student_id,
-      camp_program_code: link.camp_program_code,
-      parent_email: link.parent_email,
-    });
-    return { success: true, link };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not backfill parent contact.';
-    return { success: false, error: message };
-  }
 }
 
 export type CampParentLinkRepairResult = {
@@ -465,37 +334,10 @@ export async function markStudentFamilyLinksClaimed(input: {
     return { success: false, error: 'No links to claim.' };
   }
 
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase is not configured.' };
-  }
-
-  const claimedAt = new Date().toISOString();
-  const payload = {
-    family_program_code: input.familyProgramCode.trim(),
-    parent_email: input.parentEmail.trim(),
-    parent_phone: input.parentPhone?.trim() || null,
-    parent_first_name: input.parentFirstName?.trim() || null,
-    parent_last_name: input.parentLastName?.trim() || null,
-    parent_claimed: true,
-    claimed_at: claimedAt,
+  return {
+    success: false,
+    error: 'Family ownership cannot be claimed from the browser. Use the authorized family claim process.',
   };
-
-  try {
-    const { error } = await withTimeout(
-      supabase.from('student_family_links').update(payload).in('id', input.linkIds),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'student_family_links_claim',
-    );
-
-    if (error) {
-      return { success: false, error: error.message };
-    }
-
-    return { success: true };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not mark links claimed.';
-    return { success: false, error: message };
-  }
 }
 
 export async function createStudentFamilyLink(input: {
@@ -508,48 +350,11 @@ export async function createStudentFamilyLink(input: {
   parentPhone?: string;
   relationship?: string;
 }): Promise<{ success: boolean; link?: StudentFamilyLink; error?: string }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, error: 'Supabase is not configured.' };
-  }
-
-  const payload = {
-    student_id: input.studentId.trim(),
-    camp_program_code: input.campProgramCode.trim(),
-    family_program_code: input.familyProgramCode.trim(),
-    parent_first_name: input.parentFirstName?.trim() || null,
-    parent_email: input.parentEmail?.trim() || null,
-    parent_last_name: input.parentLastName?.trim() || null,
-    parent_phone: input.parentPhone?.trim() || null,
-    relationship: input.relationship?.trim() || null,
-    parent_claimed: false,
+  void input;
+  return {
+    success: false,
+    error: 'Family links cannot be created from the browser. Use the authorized family claim process.',
   };
-
-  try {
-    const { data, error } = await withTimeout(
-      supabase.from('student_family_links').insert(payload).select('*').single(),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'student_family_link_insert',
-    );
-
-    if (error) {
-      console.warn('[CAMP_PARENT_LINK]', { action: 'insert_failed', error: error.message, payload });
-      return { success: false, error: error.message };
-    }
-
-    const link = data as StudentFamilyLink;
-    console.info('[CAMP_PARENT_LINK]', {
-      action: 'linked',
-      student_id: link.student_id,
-      camp_program_code: link.camp_program_code,
-      family_program_code: link.family_program_code,
-      parent_last_name: link.parent_last_name,
-    });
-    return { success: true, link };
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Could not create family link.';
-    console.warn('[CAMP_PARENT_LINK]', { action: 'insert_failed', error: message, payload });
-    return { success: false, error: message };
-  }
 }
 
 /** Family portal children: hydrated from links + program participants (deduped). */

@@ -28,6 +28,8 @@ type PortalAccessFormProps = {
   variant: PortalUnlockVariant;
   accessCode: string;
   parentEmail?: string;
+  claimVerificationCode?: string;
+  claimVerificationRequired?: boolean;
   parentLastName?: string;
   needsLastNameConfirm?: boolean;
   rememberDevice?: boolean;
@@ -37,6 +39,7 @@ type PortalAccessFormProps = {
   submitting?: boolean;
   onAccessCodeChange: (value: string) => void;
   onParentEmailChange?: (value: string) => void;
+  onClaimVerificationCodeChange?: (value: string) => void;
   onParentLastNameChange?: (value: string) => void;
   onRememberDeviceChange?: (value: boolean) => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
@@ -51,6 +54,8 @@ export default function PortalAccessForm({
   variant,
   accessCode,
   parentEmail = '',
+  claimVerificationCode = '',
+  claimVerificationRequired = false,
   parentLastName = '',
   needsLastNameConfirm = false,
   rememberDevice = true,
@@ -60,6 +65,7 @@ export default function PortalAccessForm({
   submitting = false,
   onAccessCodeChange,
   onParentEmailChange,
+  onClaimVerificationCodeChange,
   onParentLastNameChange,
   onRememberDeviceChange,
   onSubmit,
@@ -373,6 +379,30 @@ export default function PortalAccessForm({
             />
             <p className="mt-1 text-xs text-navy-500/80">{intentConfig.credentialHint}</p>
           </div>
+
+          {claimVerificationRequired ? (
+            <div>
+              <label
+                htmlFor={`${formId}-claim-verification`}
+                className={`block font-semibold text-navy-600 ${isHero ? 'text-sm' : 'text-xs'}`}
+              >
+                Email verification code
+              </label>
+              <input
+                id={`${formId}-claim-verification`}
+                name="claimVerificationCode"
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={claimVerificationCode}
+                onChange={(event) => onClaimVerificationCodeChange?.(event.target.value)}
+                placeholder="8-digit code"
+                className={`cc-portal-code-input mt-1.5 w-full rounded-xl border border-navy-200/80 bg-[#FAF9F7] font-medium text-navy-600 placeholder:text-navy-400/70 focus:border-golden-500 focus:outline-none focus:ring-2 focus:ring-golden-500/30 ${
+                  isHero ? 'px-4 py-3.5 text-base' : 'px-3 py-2.5 text-sm'
+                }`}
+              />
+            </div>
+          ) : null}
 
           {needsLastNameConfirm ? (
             <div>

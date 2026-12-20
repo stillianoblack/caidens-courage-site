@@ -8,8 +8,11 @@ const runtimeContext = resolveBrowserSupabaseContext();
 const hasSupabaseEnv = Boolean(
   supabaseUrl &&
     supabaseAnonKey &&
-    supabaseUrl.startsWith('https://') &&
-    supabaseUrl.includes('.supabase.co') &&
+    (
+      (supabaseUrl.startsWith('https://') && supabaseUrl.includes('.supabase.co')) ||
+      (process.env.REACT_APP_LOCAL_SUPABASE_ISOLATED === 'true' &&
+        (supabaseUrl.startsWith('http://127.0.0.1') || supabaseUrl.startsWith('http://localhost')))
+    ) &&
     runtimeContext.valid,
 );
 

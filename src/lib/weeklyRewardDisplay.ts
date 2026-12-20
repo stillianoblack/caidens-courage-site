@@ -1,6 +1,7 @@
 import type { AdventureModuleRecord, AdventureSpotRecord } from '../types/adventureModule';
 import type { InventoryCardRarity } from '../design-system/kids-adventure/InventoryItemCard';
 import { resolveWeeklyQuestReward } from './adventureWeekAssets';
+import { deliverAdventureAssetUrl } from './adventureAssetDelivery';
 
 /** Generic badge icon when Admin Portal has no reward image configured. */
 export const GENERIC_BADGE_PLACEHOLDER_SRC = '/images/icons/focus-flame-mark.svg';
@@ -18,9 +19,9 @@ export function resolveConfiguredRewardImageUrl(input: {
   rewardImageUrl?: string | null;
 }): string | null {
   const svg = input.rewardSvgUrl?.trim();
-  if (svg) return svg;
+  if (svg) return deliverAdventureAssetUrl(svg) || svg;
   const image = input.rewardImageUrl?.trim();
-  if (image) return image;
+  if (image) return deliverAdventureAssetUrl(image) || image;
   return null;
 }
 

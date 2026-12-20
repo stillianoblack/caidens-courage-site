@@ -186,7 +186,14 @@ async function createCampParentProgram(supabase, body, idempotencyKey) {
     .eq('program_code', requestedCode)
     .maybeSingle();
   if (lookupError) throw lookupError;
-  if (existing) return { program: existing, reused: true };
+  if (existing) {
+    const existingEmail = safeText(existing.admin_email, 320).toLowerCase();
+    const requestedEmail = safeText(record.admin_email, 320).toLowerCase();
+    if (!existingEmail || existingEmail !== requestedEmail) {
+      return { error: 'family_program_conflict' };
+    }
+    return { program: existing, reused: true };
+  }
   const payload = {
     ...record,
     program_type: 'independent_family',
@@ -203,7 +210,14 @@ async function createCampParentProgram(supabase, body, idempotencyKey) {
       .select('*')
       .eq('program_code', requestedCode)
       .maybeSingle();
-    if (raced) return { program: raced, reused: true };
+    if (raced) {
+      const racedEmail = safeText(raced.admin_email, 320).toLowerCase();
+      const requestedEmail = safeText(record.admin_email, 320).toLowerCase();
+      if (!racedEmail || racedEmail !== requestedEmail) {
+        return { error: 'family_program_conflict' };
+      }
+      return { program: raced, reused: true };
+    }
   }
   throw error;
 }

@@ -1,7 +1,12 @@
 const crypto = require('crypto');
 const { getContextSupabaseConfig } = require('./supabaseRuntime');
 
-const COOKIE_NAME = '__Host-cc_facilitator_session';
+const PRODUCTION_COOKIE_NAME = '__Host-cc_facilitator_session';
+const LOCAL_COOKIE_NAME = 'cc_facilitator_session';
+
+function cookieName() {
+  return process.env.LOCAL_SUPABASE_ISOLATED === 'true' ? LOCAL_COOKIE_NAME : PRODUCTION_COOKIE_NAME;
+}
 const SHORT_TTL_SECONDS = 8 * 60 * 60;
 const REMEMBERED_TTL_SECONDS = 30 * 24 * 60 * 60;
 
@@ -14,7 +19,7 @@ function parseCookie(event) {
   for (const part of String(header).split(';')) {
     const separator = part.indexOf('=');
     if (separator < 0) continue;
-    if (part.slice(0, separator).trim() === COOKIE_NAME) {
+    if (part.slice(0, separator).trim() === cookieName()) {
       return decodeURIComponent(part.slice(separator + 1).trim());
     }
   }
@@ -23,11 +28,13 @@ function parseCookie(event) {
 
 function cookieHeader(token, maxAge) {
   const expires = new Date(Date.now() + maxAge * 1000).toUTCString();
-  return `${COOKIE_NAME}=${encodeURIComponent(token)}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}; Expires=${expires}`;
+  const secure = process.env.LOCAL_SUPABASE_ISOLATED === 'true' ? '' : ' Secure;';
+  return `${cookieName()}=${encodeURIComponent(token)}; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=${maxAge}; Expires=${expires}`;
 }
 
 function clearCookieHeader() {
-  return `${COOKIE_NAME}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+  const secure = process.env.LOCAL_SUPABASE_ISOLATED === 'true' ? '' : ' Secure;';
+  return `${cookieName()}=; Path=/; HttpOnly;${secure} SameSite=Lax; Max-Age=0; Expires=Thu, 01 Jan 1970 00:00:00 GMT`;
 }
 
 function safeProgram(program) {
@@ -60,7 +67,17 @@ function originIsSameHost(event) {
   if (!origin) return false;
   try {
     const parsed = new URL(origin);
-    return parsed.protocol === 'https:' && parsed.host.toLowerCase() === requestHost(event);
+    const host = parsed.host.toLowerCase();
+    if (parsed.protocol === 'https:' && host === requestHost(event)) return true;
+    if (
+      process.env.LOCAL_SUPABASE_ISOLATED === 'true' &&
+      parsed.protocol === 'http:' &&
+      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost') &&
+      host === requestHost(event)
+    ) {
+      return true;
+    }
+    return false;
   } catch {
     return false;
   }
@@ -153,7 +170,7 @@ async function revokeFacilitatorSession(event, supabase, reason = 'signed_out') 
 }
 
 module.exports = {
-  COOKIE_NAME,
+  COOKIE_NAME: PRODUCTION_COOKIE_NAME,
   clearCookieHeader,
   cookieHeader,
   createFacilitatorSession,

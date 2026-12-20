@@ -190,6 +190,7 @@ export default function B4BaselineCheckFlow({
   const [courageMissionResult, setCourageMissionResult] = useState<CompleteMissionResult | null>(
     null,
   );
+  const weeklyCheckInPersistRef = useRef('');
 
   const missionPhase: MissionGamePhase = useMemo(() => {
     if (view === 'quiz') return 'quiz';
@@ -302,6 +303,17 @@ export default function B4BaselineCheckFlow({
       compatibilityBaselineSyncRef.current = '';
     });
   }, [hubState, resolvedParticipantId]);
+
+  useEffect(() => {
+    const participantId = resolvedParticipantId.trim();
+    if (!participantId || !isBaselineFullyComplete(hubState, participantId)) return;
+    const weeklyPayload = resolveWeeklyCourageMissionPayload(location.pathname, location.search);
+    if (!weeklyPayload) return;
+    const persistKey = `${participantId}:${weeklyPayload.mission_id}:${location.search}`;
+    if (weeklyCheckInPersistRef.current === persistKey) return;
+    weeklyCheckInPersistRef.current = persistKey;
+    void completeWeeklyCourageMission(location.pathname, location.search);
+  }, [hubState, location.pathname, location.search, resolvedParticipantId]);
 
   useEffect(() => {
     if (!familyPortal) return;
@@ -633,7 +645,12 @@ export default function B4BaselineCheckFlow({
     setHubState(next);
     playModuleWin();
 
-    if (activeModule === 'feelings') {
+    if (isBaselineFullyComplete(next, participantId) && next.record) {
+      const submitResult = await submitBaselineResults({
+        ...next.record,
+        mcAnswers: overrides?.mc ?? mcAnswers,
+        questionAttempts: mcAttemptsRecord,
+      });
       const weeklyPayload = resolveWeeklyCourageMissionPayload(
         location.pathname,
         location.search,
@@ -652,14 +669,6 @@ export default function B4BaselineCheckFlow({
         setView('courage-celebration');
         return;
       }
-    }
-
-    if (isBaselineFullyComplete(next, participantId) && next.record) {
-      const submitResult = await submitBaselineResults({
-        ...next.record,
-        mcAnswers: overrides?.mc ?? mcAnswers,
-        questionAttempts: mcAttemptsRecord,
-      });
       const record = next.record;
       const maxScore = (['feelings', 'reading', 'focus-moves'] as BaselineModuleId[]).reduce(
         (sum, moduleId) => sum + getBaselineModuleQuestionCount(moduleId),

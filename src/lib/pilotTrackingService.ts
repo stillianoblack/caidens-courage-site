@@ -290,148 +290,44 @@ export async function resolveExistingStudentParticipant(
   input: ExistingStudentParticipantResolutionInput,
 ): Promise<ExistingStudentParticipantResolution | null> {
   const programCode = input.programCode.trim();
-  if (!programCode || !isSupabaseConfigured() || !supabase) return null;
-
-  const identity = normalizedIdentitySet({
-    nickname: input.nickname,
-    firstName: input.firstName,
-    lastName: input.lastName,
-  });
-  const parentEmail = normalizeIdentityToken(input.parentEmail);
-  const familyProgramCode = input.familyProgramCode?.trim() || null;
-
-  try {
-    if (isValidSupabaseParticipantId(input.participantId)) {
-      const { data, error } = await withTimeout(
-        supabase
-          .from('participants')
-          .select('id')
-          .eq('id', input.participantId!.trim())
-          .eq('program_code', programCode)
-          .eq('role', 'student')
-          .limit(1),
-        DASHBOARD_FETCH_TIMEOUT_MS,
-        'student_participant_resolve_by_id',
-      );
-
-      if (!error && data?.length) {
-        return { participantId: data[0].id as string, reason: 'participant_id', duplicateCandidateIds: [] };
+  const { fetchAuthorizedRoster, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const roster = await fetchAuthorizedRoster();
+      if (isValidSupabaseParticipantId(input.participantId)) {
+        const byId = roster.find((row) => row.id === input.participantId!.trim());
+        if (byId) return { participantId: byId.id, reason: 'participant_id', duplicateCandidateIds: [] };
       }
-    }
-
-    if (parentEmail || familyProgramCode) {
-      let linkQuery = supabase
-        .from('student_family_links')
-        .select('student_id, parent_email, family_program_code')
-        .eq('camp_program_code', programCode);
-      if (parentEmail) linkQuery = linkQuery.ilike('parent_email', parentEmail);
-      if (familyProgramCode) linkQuery = linkQuery.eq('family_program_code', familyProgramCode);
-
-      const { data: links, error: linkError } = await withTimeout(
-        linkQuery.limit(10),
-        DASHBOARD_FETCH_TIMEOUT_MS,
-        'student_participant_resolve_by_family_link',
-      );
-
-      const linkedIds = Array.from(
-        new Set(
-          ((linkError ? [] : links) ?? [])
-            .map((row) => (row.student_id as string | null)?.trim())
-            .filter((id): id is string => isValidSupabaseParticipantId(id)),
-        ),
-      );
-
-      if (linkedIds.length > 0) {
-        const { data: linkedParticipants, error: participantsError } = await withTimeout(
-          supabase
-            .from('participants')
-            .select('id, nickname, first_name, last_name, created_at')
-            .in('id', linkedIds)
-            .eq('program_code', programCode)
-            .eq('role', 'student')
-            .order('created_at', { ascending: true }),
-          DASHBOARD_FETCH_TIMEOUT_MS,
-          'student_participant_resolve_by_linked_ids',
-        );
-
-        if (!participantsError && linkedParticipants?.length) {
-          const matches = identity.size
-            ? linkedParticipants.filter((row) => studentIdentityMatches(row, identity))
-            : linkedParticipants;
-          const candidates = matches.length ? matches : linkedParticipants;
-          const candidateIds = candidates.map((row) => row.id as string);
-          if (candidateIds.length > 1) {
-            logDuplicateStudentParticipant({
-              reason: 'family_link',
-              programCode,
-              participantIds: candidateIds,
-              nickname: input.nickname,
-              firstName: input.firstName,
-              lastName: input.lastName,
-              parentEmail: input.parentEmail,
-              diagnosticTag: input.diagnosticTag,
-            });
-          }
-          return {
-            participantId: candidateIds[0],
-            reason: 'family_link',
-            duplicateCandidateIds: candidateIds.slice(1),
-          };
-        }
-      }
-    }
-
-    if (identity.size) {
-      let query = supabase
-        .from('participants')
-        .select('id, nickname, first_name, last_name, created_at')
-        .eq('program_code', programCode)
-        .eq('role', 'student');
-      const orFilter = buildStudentParticipantOrFilter(input.nickname?.trim(), input.firstName?.trim());
-      if (orFilter) query = query.or(orFilter);
-      query = applyStudentGroupFilter(query, input.groupName ?? undefined);
-
-      const { data: rows, error } = await withTimeout(
-        query.order('created_at', { ascending: true }).limit(10),
-        DASHBOARD_FETCH_TIMEOUT_MS,
-        'student_participant_resolve_by_identity',
-      );
-
-      if (!error && rows?.length) {
-        const matches = rows.filter((row) => studentIdentityMatches(row, identity));
-        if (matches.length) {
-          const candidateIds = matches.map((row) => row.id as string);
-          if (candidateIds.length > 1) {
-            logDuplicateStudentParticipant({
-              reason: 'student_identity',
-              programCode,
-              participantIds: candidateIds,
-              nickname: input.nickname,
-              firstName: input.firstName,
-              lastName: input.lastName,
-              parentEmail: input.parentEmail,
-              diagnosticTag: input.diagnosticTag,
-            });
-          }
-          return {
-            participantId: candidateIds[0],
+      const identity = normalizedIdentitySet({
+        nickname: input.nickname,
+        firstName: input.firstName,
+        lastName: input.lastName,
+      });
+      const matches = roster.filter((row) => studentIdentityMatches(row, identity));
+      if (matches.length) {
+        if (matches.length > 1) {
+          logDuplicateStudentParticipant({
             reason: 'student_identity',
-            duplicateCandidateIds: candidateIds.slice(1),
-          };
+            programCode,
+            participantIds: matches.map((row) => row.id),
+            nickname: input.nickname,
+            firstName: input.firstName,
+            lastName: input.lastName,
+            parentEmail: input.parentEmail,
+            diagnosticTag: input.diagnosticTag,
+          });
         }
+        return {
+          participantId: matches[0].id,
+          reason: 'student_identity',
+          duplicateCandidateIds: matches.slice(1).map((row) => row.id),
+        };
       }
+      return null;
+    } catch {
+      return null;
     }
-  } catch (err) {
-    logTrackingSaveError({
-      table: 'participants',
-      operation: 'select',
-      participantName: input.nickname || input.firstName || input.lastName || undefined,
-      role: 'student',
-      programCode,
-      error: err,
-    });
   }
-
   return null;
 }
 
@@ -527,23 +423,6 @@ function resolveResultProgramCode(
   return finalProgramCode;
 }
 
-function parseMissingSupabaseColumn(error: unknown): string | null {
-  if (!error || typeof error !== 'object') return null;
-  const record = error as { message?: string; details?: string; code?: string };
-  const message = record.message ?? '';
-  if (record.code === 'PGRST204') {
-    const match = message.match(/Could not find the '([^']+)' column/i);
-    if (match?.[1]) return match[1];
-  }
-  const postgresMatch = message.match(/column "([^"]+)" of relation/i);
-  if (postgresMatch?.[1]) return postgresMatch[1];
-  if (/42703/.test(message) && /column/i.test(message)) {
-    const loose = message.match(/column "?([\w_]+)"?/i);
-    if (loose?.[1]) return loose[1];
-  }
-  return null;
-}
-
 function logParticipantUpsertDiagnostic(input: {
   diagnosticTag?: string;
   operation: 'insert' | 'update' | 'select';
@@ -554,58 +433,6 @@ function logParticipantUpsertDiagnostic(input: {
   error?: unknown;
 }): void {
   void input;
-}
-
-async function mutateParticipantRowWithSchemaFallback<T extends Record<string, unknown>>(input: {
-  operation: 'insert' | 'update';
-  payload: T;
-  updateParticipantId?: string;
-}): Promise<{ data: { id: string } | null; error: unknown | null; payloadKeys: string[] }> {
-  if (!supabase) {
-    return { data: null, error: new Error('Supabase client unavailable'), payloadKeys: [] };
-  }
-
-  let payload: Record<string, unknown> = { ...input.payload };
-  let lastError: unknown = null;
-
-  for (let attempt = 0; attempt < 8; attempt += 1) {
-    const payloadKeys = Object.keys(payload);
-    const request =
-      input.operation === 'insert'
-        ? supabase.from('participants').insert(payload).select('id').single()
-        : supabase
-            .from('participants')
-            .update(payload)
-            .eq('id', input.updateParticipantId ?? '')
-            .select('id')
-            .single();
-
-    const { data, error } = await withTimeout(
-      request,
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      input.operation === 'insert' ? 'participant_insert' : 'participant_update',
-    );
-
-    if (!error && data && typeof (data as { id?: string }).id === 'string') {
-      return { data: data as { id: string }, error: null, payloadKeys };
-    }
-
-    lastError = error;
-    const missingColumn = parseMissingSupabaseColumn(error);
-    if (missingColumn && Object.prototype.hasOwnProperty.call(payload, missingColumn)) {
-      const nextPayload = { ...payload };
-      delete nextPayload[missingColumn];
-      payload = nextPayload;
-      continue;
-    }
-    break;
-  }
-
-  return {
-    data: null,
-    error: lastError,
-    payloadKeys: Object.keys(payload),
-  };
 }
 
 function participantToLocalRow(
@@ -702,7 +529,8 @@ export async function findOrCreateParticipant(
     return { participantId: existingLocal.id, source: 'local' };
   }
 
-  if (isSupabaseConfigured() && supabase) {
+  const { hasAuthorizedAcademySession, upsertAuthorizedParticipant, fetchAuthorizedAdults } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
     try {
       if (isStudentRole(payload.role)) {
         const resolvedExisting = await resolveExistingStudentParticipant({
@@ -713,161 +541,35 @@ export async function findOrCreateParticipant(
           groupName: payload.group_name,
           diagnosticTag,
         });
-
         if (resolvedExisting) {
-          const participantId = resolvedExisting.participantId;
-          saveLocalParticipant(participantToLocalRow(normalizedPayload, participantId, programCode));
-          logParticipantUpsertDiagnostic({
-            diagnosticTag,
-            operation: 'select',
-            programCode,
-            payloadKeys: Object.keys(payload),
-            source: 'supabase',
-            participantId,
-          });
-          return { participantId, source: 'supabase' };
+          saveLocalParticipant(participantToLocalRow(normalizedPayload, resolvedExisting.participantId, programCode));
+          return { participantId: resolvedExisting.participantId, source: 'supabase' };
         }
-      }
-
-      let query = supabase.from('participants').select('id').eq('program_code', programCode);
-
-      if (isStudentRole(payload.role)) {
-        query = query.eq('role', 'student');
-        const nickname = payload.nickname?.trim();
-        const firstName = payload.first_name?.trim();
-        const orFilter = buildStudentParticipantOrFilter(nickname, firstName);
-        if (orFilter) {
-          query = query.or(orFilter);
-        }
-        query = applyStudentGroupFilter(query, payload.group_name);
       } else {
-        query = query
-          .eq('email', payload.email?.trim() ?? '')
-          .in('role', ['adult', 'facilitator', 'parent']);
-      }
-
-      const { data: existingRows, error: selectError } = await withTimeout(
-        query.limit(1),
-        DASHBOARD_FETCH_TIMEOUT_MS,
-        'participant_lookup',
-      );
-
-      if (selectError) {
-        logTrackingSaveError({
-          table: 'participants',
-          operation: 'select',
-          participantName: payload.nickname || payload.first_name,
-          role: payload.role,
-          programCode,
-          error: selectError,
-        });
-      } else if (existingRows && existingRows.length > 0) {
-        const participantId = existingRows[0].id as string;
-        const updatePayload: Record<string, unknown> = {};
-        if (payload.nickname?.trim()) updatePayload.nickname = payload.nickname.trim();
-        if (payload.first_name?.trim()) updatePayload.first_name = payload.first_name.trim();
-        if (programName) updatePayload.program_name = programName;
-        if (payload.group_name?.trim()) updatePayload.group_name = payload.group_name.trim();
-
-        const updateResult =
-          Object.keys(updatePayload).length > 0
-            ? await mutateParticipantRowWithSchemaFallback({
-                operation: 'update',
-                payload: updatePayload,
-                updateParticipantId: participantId,
-              })
-            : { data: { id: participantId }, error: null, payloadKeys: [] as string[] };
-
-        const updateError = updateResult.error;
-
-        if (updateError) {
-          logTrackingSaveError({
-            table: 'participants',
-            operation: 'update',
-            participantId,
-            participantName: payload.nickname || payload.first_name,
-            role: payload.role,
-            programCode,
-            error: updateError,
-          });
-          logParticipantUpsertDiagnostic({
-            diagnosticTag,
-            operation: 'update',
-            programCode,
-            payloadKeys: updateResult.payloadKeys,
-            error: updateError,
-          });
-        } else {
-          logTrackingSave({
-            table: 'participants',
-            operation: 'update',
-            participantId,
-            participantName: payload.nickname || payload.first_name,
-            role: payload.role,
-            programCode,
-            response: { updated: true },
-          });
+        const adults = await fetchAuthorizedAdults();
+        const existingAdult = adults.find((row) => String((row as { email?: string }).email || '').toLowerCase() === String(payload.email || '').trim().toLowerCase());
+        if (existingAdult) {
+          saveLocalParticipant(participantToLocalRow(normalizedPayload, existingAdult.id, programCode));
+          return { participantId: existingAdult.id, source: 'supabase' };
         }
-
-        saveLocalParticipant(participantToLocalRow(normalizedPayload, participantId, programCode));
-        logParticipantUpsertDiagnostic({
-          diagnosticTag,
-          operation: 'update',
-          programCode,
-          payloadKeys: updateResult.payloadKeys,
-          source: 'supabase',
-          participantId,
-        });
-        return { participantId, source: 'supabase' };
       }
-
-      const insertPayload: Record<string, unknown> = {
-        nickname: payload.nickname?.trim() || null,
-        first_name: payload.first_name?.trim() || null,
-        email: payload.email?.trim() || null,
-        role: isStudentRole(payload.role) ? 'student' : 'adult',
-        program_code: programCode,
-        program_name: programName ?? null,
-        group_name: payload.group_name?.trim() || null,
-        organization: payload.organization?.trim() || null,
-        child_age_range: payload.child_age_range?.trim() || null,
-        email_opt_in: payload.email_opt_in ?? false,
-      };
-
-      if (payload.adult_role?.trim()) {
-        insertPayload.adult_role = payload.adult_role.trim();
-      }
-
-      const insertResult = await mutateParticipantRowWithSchemaFallback({
-        operation: 'insert',
-        payload: insertPayload,
+      const participantId = await upsertAuthorizedParticipant({
+        participantId: payload.participant_id,
+        role: payload.role,
+        nickname: payload.nickname,
+        first_name: payload.first_name,
+        email: payload.email,
+        adult_role: payload.adult_role,
+        program_name: programName,
+        group_name: payload.group_name,
+        organization: payload.organization,
+        child_age_range: payload.child_age_range,
+        email_opt_in: payload.email_opt_in,
       });
-      const data = insertResult.data;
-      const error = insertResult.error;
-
-      if (!error && data?.id) {
-        const participantId = data.id as string;
-        saveLocalParticipant(participantToLocalRow(normalizedPayload, participantId, programCode));
-        logTrackingSave({
-          table: 'participants',
-          operation: 'insert',
-          participantId,
-          participantName: payload.nickname || payload.first_name,
-          role: payload.role,
-          programCode,
-          response: data,
-        });
-        logParticipantUpsertDiagnostic({
-          diagnosticTag,
-          operation: 'insert',
-          programCode,
-          payloadKeys: insertResult.payloadKeys,
-          source: 'supabase',
-          participantId,
-        });
-        return { participantId, source: 'supabase' };
-      }
-
+      if (!participantId) throw new Error('participant_upsert_failed');
+      saveLocalParticipant(participantToLocalRow(normalizedPayload, participantId, programCode));
+      return { participantId, source: 'supabase' };
+    } catch (error) {
       logTrackingSaveError({
         table: 'participants',
         operation: 'insert',
@@ -876,24 +578,21 @@ export async function findOrCreateParticipant(
         programCode,
         error,
       });
-      logParticipantUpsertDiagnostic({
-        diagnosticTag,
-        operation: 'insert',
-        programCode,
-        payloadKeys: insertResult.payloadKeys,
-        error,
-      });
-    } catch (err) {
-      logTrackingSaveError({
-        table: 'participants',
-        operation: 'insert',
-        participantName: payload.nickname || payload.first_name,
-        role: payload.role,
-        programCode,
-        error: err,
-      });
+      throw error;
     }
   }
+
+  if (isSupabaseConfigured() && supabase) {
+    logTrackingSaveError({
+      table: 'participants',
+      operation: 'insert',
+      participantName: payload.nickname || payload.first_name,
+      role: payload.role,
+      programCode,
+      error: 'authorized_session_required',
+    });
+  }
+
 
   if (existingLocal) {
     logTrackingSaveError({
@@ -1045,74 +744,55 @@ export async function saveModuleResult(payload: ModuleResultPayload): Promise<Tr
     return blockedModuleSave;
   }
 
-  if (isSupabaseConfigured() && supabase) {
-    if (isSupabaseParticipantId(resolvedPayload.participant_id)) {
-      try {
-        const insertPayload = {
-          participant_id: resolvedPayload.participant_id,
-          role: resolvedPayload.role,
-          program_code: programCode,
-          group_name: resolvedPayload.group_name ?? null,
-          module_id: resolvedPayload.module_id,
-          module_title: resolvedPayload.module_title,
-          character: resolvedPayload.character,
-          skill_area: resolvedPayload.skill_area ?? null,
-          score: resolvedPayload.score,
-          max_score: resolvedPayload.max_score,
-          percent_score: percentScore,
-          time_spent_seconds: resolvedPayload.time_spent_seconds ?? null,
-          attempt_number: attemptNumber,
-          answers_json: answersJson,
-          completed_at: completedAt,
-        };
-
-        const { data, error } = await withTimeout(
-          supabase.from('module_results').insert(insertPayload).select('id').single(),
-          DASHBOARD_FETCH_TIMEOUT_MS,
-          'module_result_insert',
-        );
-
-        if (!error && data?.id) {
-          const localRecord = appendLocalModuleResult(localPayload);
-          logTrackingSave({
-            table: 'module_results',
-            operation: 'insert',
-            participantId: resolvedPayload.participant_id,
-            role: resolvedPayload.role,
-            programCode,
-            assessmentType: resolvedPayload.module_id,
-            response: data,
-          });
-          return {
-            success: true,
-            source: 'supabase',
-            participantId: resolvedPayload.participant_id,
-            recordId: (data.id as string) ?? localRecord.id,
-          };
-        }
-
-        logTrackingSaveError({
-          table: 'module_results',
-          operation: 'insert',
-          participantId: resolvedPayload.participant_id,
-          role: resolvedPayload.role,
-          programCode,
-          assessmentType: resolvedPayload.module_id,
-          response: data,
-          error,
-        });
-      } catch (err) {
-        logTrackingSaveError({
-          table: 'module_results',
-          operation: 'insert',
-          participantId: resolvedPayload.participant_id,
-          role: resolvedPayload.role,
-          programCode,
-          assessmentType: resolvedPayload.module_id,
-          error: err,
-        });
-      }
+  const { hasAuthorizedAcademySession, saveAuthorizedModuleResult } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession() && isSupabaseParticipantId(resolvedPayload.participant_id)) {
+    try {
+      const saved = await saveAuthorizedModuleResult({
+        participantId: resolvedPayload.participant_id,
+        moduleId: resolvedPayload.module_id,
+        moduleTitle: resolvedPayload.module_title,
+        character: resolvedPayload.character,
+        skillArea: resolvedPayload.skill_area,
+        score: resolvedPayload.score,
+        maxScore: resolvedPayload.max_score,
+        timeSpentSeconds: resolvedPayload.time_spent_seconds,
+        attemptNumber,
+        answersJson,
+        completedAt,
+      });
+      const localRecord = appendLocalModuleResult(localPayload);
+      return {
+        success: true,
+        source: 'supabase',
+        participantId: resolvedPayload.participant_id,
+        recordId: saved.recordId || localRecord.id,
+      };
+    } catch (error) {
+      logTrackingSaveError({
+        table: 'module_results',
+        operation: 'insert',
+        participantId: resolvedPayload.participant_id,
+        role: resolvedPayload.role,
+        programCode,
+        assessmentType: resolvedPayload.module_id,
+        error,
+      });
+      return {
+        success: false,
+        source: 'local',
+        participantId: resolvedPayload.participant_id,
+        message: 'Could not save module result.',
+      };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return {
+      success: false,
+      source: 'local',
+      participantId: resolvedPayload.participant_id,
+      message: 'Could not save module result without an authorized session.',
+    };
   }
 
   if (isSupabaseConfigured()) {
@@ -1235,74 +915,60 @@ export async function saveAssessmentResult(
     return blockedAssessmentSave;
   }
 
-  if (isSupabaseConfigured() && supabase) {
-    if (isSupabaseParticipantId(resolvedPayload.participant_id)) {
-      try {
-        const insertPayload = {
-          participant_id: resolvedPayload.participant_id,
-          role: resolvedPayload.role,
-          program_code: programCode,
-          group_name: resolvedPayload.group_name ?? null,
+  const { hasAuthorizedAcademySession, saveAuthorizedAssessment } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession() && isSupabaseParticipantId(resolvedPayload.participant_id)) {
+    try {
+      const saved = await saveAuthorizedAssessment({
+        participantId: resolvedPayload.participant_id,
+        role: resolvedPayload.role,
+        assessment: {
           assessment_type: resolvedPayload.assessment_type,
-          reading_score: resolvedPayload.reading_score ?? null,
-          focus_score: resolvedPayload.focus_score ?? null,
-          confidence_score: resolvedPayload.confidence_score ?? null,
-          understanding_score: resolvedPayload.understanding_score ?? null,
-          support_score: resolvedPayload.support_score ?? null,
-          total_score: resolvedPayload.total_score ?? null,
-          max_score: resolvedPayload.max_score ?? null,
-          percent_score: percentScore ?? null,
-          answers_json: resolvedPayload.answers_json ?? null,
+          total_score: resolvedPayload.total_score,
+          reading_score: resolvedPayload.reading_score,
+          focus_score: resolvedPayload.focus_score,
+          confidence_score: resolvedPayload.confidence_score,
+          understanding_score: resolvedPayload.understanding_score,
+          support_score: resolvedPayload.support_score,
+          max_score: resolvedPayload.max_score,
+          percent_score: percentScore,
+          answers_json: resolvedPayload.answers_json,
           completed_at: completedAt,
-        };
-
-        const { data, error } = await withTimeout(
-          supabase.from('assessment_results_v2').insert(insertPayload).select('id').single(),
-          DASHBOARD_FETCH_TIMEOUT_MS,
-          'assessment_result_insert',
-        );
-
-        if (!error && data?.id) {
-          const localRecord = appendLocalAssessmentV2Result(localPayload);
-          logTrackingSave({
-            table: 'assessment_results_v2',
-            operation: 'insert',
-            participantId: resolvedPayload.participant_id,
-            role: resolvedPayload.role,
-            programCode,
-            assessmentType: resolvedPayload.assessment_type,
-            response: data,
-          });
-          return {
-            success: true,
-            source: 'supabase',
-            participantId: resolvedPayload.participant_id,
-            recordId: (data?.id as string) ?? localRecord.id,
-          };
-        }
-
-        logTrackingSaveError({
-          table: 'assessment_results_v2',
-          operation: 'insert',
-          participantId: resolvedPayload.participant_id,
-          role: resolvedPayload.role,
-          programCode,
-          assessmentType: resolvedPayload.assessment_type,
-          response: data,
-          error,
-        });
-      } catch (err) {
-        logTrackingSaveError({
-          table: 'assessment_results_v2',
-          operation: 'insert',
-          participantId: resolvedPayload.participant_id,
-          role: resolvedPayload.role,
-          programCode,
-          assessmentType: resolvedPayload.assessment_type,
-          error: err,
-        });
-      }
+        },
+      });
+      const localRecord = appendLocalAssessmentV2Result(localPayload);
+      return {
+        success: true,
+        source: 'supabase',
+        participantId: saved.participantId,
+        recordId: saved.v2Id || localRecord.id,
+        message: 'Assessment saved.',
+      };
+    } catch (error) {
+      logTrackingSaveError({
+        table: 'assessment_results_v2',
+        operation: 'insert',
+        participantId: resolvedPayload.participant_id,
+        role: resolvedPayload.role,
+        programCode,
+        assessmentType: resolvedPayload.assessment_type,
+        error,
+      });
+      return {
+        success: false,
+        source: 'local',
+        participantId: resolvedPayload.participant_id,
+        message: 'Could not save assessment.',
+      };
     }
+  }
+
+  if (isSupabaseConfigured()) {
+    return {
+      success: false,
+      source: 'local',
+      participantId: resolvedPayload.participant_id,
+      message: 'Could not save assessment result without an authorized session.',
+    };
   }
 
   if (isSupabaseConfigured()) {
@@ -1332,25 +998,17 @@ export async function fetchModuleResultsFromSupabase(programCode?: string): Prom
     return { results: loadLocalModuleResults(), error: 'missing_env' };
   }
 
-  try {
-    let query = supabase
-      .from('module_results')
-      .select('*')
-      .order('completed_at', { ascending: false });
-
-    if (programCode?.trim()) {
-      query = query.eq('program_code', programCode.trim());
+  const { fetchAuthorizedModuleResults, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const results = (await fetchAuthorizedModuleResults()) as unknown as LocalModuleResultRecord[];
+      return { results: programCode?.trim() ? results.filter((row) => row.program_code === programCode.trim()) : results };
+    } catch (error) {
+      return { results: [], error: error instanceof Error ? error.message : 'module_result_lookup_failed' };
     }
-
-    const { data, error } = await query;
-    if (error) {
-      return { results: programCode?.trim() ? [] : loadLocalModuleResults(), error: error.message };
-    }
-
-    return { results: (data ?? []) as LocalModuleResultRecord[] };
-  } catch {
-    return { results: programCode?.trim() ? [] : loadLocalModuleResults(), error: 'fetch_failed' };
   }
+
+  return { results: [], error: 'authorized_session_required' };
 }
 
 export type StudentParticipantRecord = {
@@ -1371,106 +1029,42 @@ export type StudentParticipantRecord = {
   pin_status?: 'ready' | 'missing' | 'disabled';
 };
 
-const STUDENT_PARTICIPANT_SELECT_MINIMAL =
-  'id, nickname, first_name, role, program_code, created_at';
-
-const STUDENT_PARTICIPANT_SELECT_WITH_LAST_NAME =
-  'id, nickname, first_name, last_name, role, program_code, created_at';
-
-const STUDENT_PARTICIPANT_SELECT_WITH_GRADE =
-  'id, nickname, first_name, last_name, role, program_code, created_at, grade_level, grade_band, allow_stretch_level';
-
-const STUDENT_PARTICIPANT_SELECT_WITH_B4_VARIANT =
-  `${STUDENT_PARTICIPANT_SELECT_WITH_GRADE}, b4_variant_key, b4_variant_selected_at`;
-
-function isMissingParticipantColumnError(message: string): boolean {
-  return /grade_level|grade_band|allow_stretch_level|last_name|display_name|column.*does not exist|42703/i.test(
-    message,
-  );
-}
-
-async function fetchStudentParticipantsWithSelectFallback(
-  programCode: string,
-): Promise<{ participants: StudentParticipantRecord[]; error?: string }> {
-  const selects = [
-    STUDENT_PARTICIPANT_SELECT_WITH_B4_VARIANT,
-    STUDENT_PARTICIPANT_SELECT_WITH_GRADE,
-    STUDENT_PARTICIPANT_SELECT_WITH_LAST_NAME,
-    STUDENT_PARTICIPANT_SELECT_MINIMAL,
-  ];
-
-  let lastError: string | undefined;
-  for (const select of selects) {
-    const { data, error } = await supabase!
-      .from('participants')
-      .select(select)
-      .eq('program_code', programCode.trim())
-      .eq('role', 'student')
-      .order('created_at', { ascending: true });
-
-    if (!error) {
-      return { participants: (data ?? []) as unknown as StudentParticipantRecord[] };
-    }
-
-    lastError = error.message;
-    if (!isMissingParticipantColumnError(error.message)) {
-      break;
-    }
-  }
-
-  return { participants: [], error: lastError };
-}
-
 export async function fetchStudentParticipantsFromSupabase(programCode: string): Promise<{
   participants: StudentParticipantRecord[];
   error?: string;
 }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { participants: [], error: 'missing_env' };
-  }
-
-  try {
-    const { participants, error: fetchError } = await fetchStudentParticipantsWithSelectFallback(
-      programCode,
-    );
-
-    if (fetchError) {
-      return { participants: [], error: fetchError };
+  const { fetchAuthorizedRoster, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const participants = (await fetchAuthorizedRoster()).filter(
+        (row) => row.program_code === programCode.trim() || row.role === 'student',
+      );
+      return { participants };
+    } catch (error) {
+      return { participants: [], error: error instanceof Error ? error.message : 'participant_access_denied' };
     }
-
-    return { participants };
-  } catch {
-    return { participants: [], error: 'fetch_failed' };
   }
+  return { participants: [], error: 'authorized_session_required' };
 }
 
 export async function fetchAssessmentV2FromSupabase(programCode?: string): Promise<{
   results: LocalAssessmentV2Record[];
   error?: string;
 }> {
+  const { fetchAuthorizedAssessments, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const payload = await fetchAuthorizedAssessments();
+      return { results: payload.results };
+    } catch (error) {
+      return { results: [], error: error instanceof Error ? error.message : 'assessment_lookup_failed' };
+    }
+  }
   if (!isSupabaseConfigured() || !supabase) {
     return { results: loadLocalAssessmentV2Results(), error: 'missing_env' };
   }
 
-  try {
-    let query = supabase
-      .from('assessment_results_v2')
-      .select('*')
-      .order('completed_at', { ascending: false });
-
-    if (programCode?.trim()) {
-      query = query.eq('program_code', programCode.trim());
-    }
-
-    const { data, error } = await query;
-    if (error) {
-      return { results: programCode?.trim() ? [] : loadLocalAssessmentV2Results(), error: error.message };
-    }
-
-    return { results: (data ?? []) as LocalAssessmentV2Record[] };
-  } catch {
-    return { results: programCode?.trim() ? [] : loadLocalAssessmentV2Results(), error: 'fetch_failed' };
-  }
+  return { results: [], error: 'authorized_session_required' };
 }
 
 export async function fetchModuleResultsForParticipants(
@@ -1484,25 +1078,19 @@ export async function fetchModuleResultsForParticipants(
     return { results: [], error: 'missing_env' };
   }
 
-  try {
-    const { data, error } = await withTimeout(
-      supabase
-        .from('module_results')
-        .select('*')
-        .in('participant_id', participantIds)
-        .order('completed_at', { ascending: false }),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'module_results_by_participants',
-    );
-
-    if (error) {
-      return { results: [], error: error.message };
+  const { fetchAuthorizedModuleResults, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const results = ((await fetchAuthorizedModuleResults()) as unknown as LocalModuleResultRecord[]).filter((row) =>
+        participantIds.includes(row.participant_id),
+      );
+      return { results };
+    } catch (error) {
+      return { results: [], error: error instanceof Error ? error.message : 'module_result_lookup_failed' };
     }
-
-    return { results: (data ?? []) as LocalModuleResultRecord[] };
-  } catch {
-    return { results: [], error: 'fetch_failed' };
   }
+
+  return { results: [], error: 'authorized_session_required' };
 }
 
 export async function fetchAssessmentV2ForParticipants(
@@ -1512,29 +1100,22 @@ export async function fetchAssessmentV2ForParticipants(
     return { results: [] };
   }
 
+  const { fetchAuthorizedAssessments, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    try {
+      const payload = await fetchAuthorizedAssessments();
+      const allowed = new Set(participantIds);
+      return { results: payload.results.filter((row) => allowed.has(String(row.participant_id || ''))) };
+    } catch (error) {
+      return { results: [], error: error instanceof Error ? error.message : 'assessment_lookup_failed' };
+    }
+  }
+
   if (!isSupabaseConfigured() || !supabase) {
     return { results: [], error: 'missing_env' };
   }
 
-  try {
-    const { data, error } = await withTimeout(
-      supabase
-        .from('assessment_results_v2')
-        .select('*')
-        .in('participant_id', participantIds)
-        .order('completed_at', { ascending: false }),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'assessment_v2_by_participants',
-    );
-
-    if (error) {
-      return { results: [], error: error.message };
-    }
-
-    return { results: (data ?? []) as LocalAssessmentV2Record[] };
-  } catch {
-    return { results: [], error: 'fetch_failed' };
-  }
+  return { results: [], error: 'authorized_session_required' };
 }
 
 export async function loadPilotTrackingData(programCode?: string): Promise<{

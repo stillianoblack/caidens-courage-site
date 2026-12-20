@@ -1,4 +1,5 @@
 import React, { useMemo } from 'react';
+import { browserRuntimeHeaders } from '../../lib/supabaseRuntimeContext';
 import type { PilotWeek } from '../../data/pilotDashboardContent';
 import {
   formatWeekUnlockStatus,
@@ -54,13 +55,29 @@ export default function PilotWeekCard({ week }: PilotWeekCardProps) {
           href={week.kitHref}
           download={shouldDownloadKit ? '' : undefined}
           className="pilot-dash-cta pilot-weekCta"
-          onClick={() =>
+          onClick={(event) => {
             trackWeeklyModuleDownloaded({
               week: week.week,
               title: week.title,
               role: readActivePortalRole() ?? 'facilitator',
+            });
+            if (week.kitHref.startsWith('/downloads/') || week.kitHref === '#') return;
+            event.preventDefault();
+            void fetch('/.netlify/functions/academy-protected-asset', {
+              method: 'POST',
+              credentials: 'include',
+              headers: {
+                'Content-Type': 'application/json',
+                ...browserRuntimeHeaders(),
+              },
+              body: JSON.stringify({ weekNumber: week.week, path: week.kitHref }),
             })
-          }
+              .then((response) => response.json())
+              .then((payload) => {
+                if (payload?.signedUrl) window.open(payload.signedUrl, '_blank', 'noopener,noreferrer');
+              })
+              .catch(() => undefined);
+          }}
         >
           {week.kitCta}
         </a>

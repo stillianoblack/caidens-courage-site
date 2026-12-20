@@ -10,8 +10,6 @@ import {
 } from './assessmentResultsService';
 import { resolveTrackingProgramCode } from './activeProgramContext';
 import type { B4BaselineCheckRecord } from './b4BaselineCheckStorage';
-import { DASHBOARD_FETCH_TIMEOUT_MS, withTimeout } from './fetchWithTimeout';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
 import type { LocalAssessmentV2Record, LocalModuleResultRecord } from './pilotTrackingLocalStorage';
 import {
   fetchAssessmentV2ForParticipants,
@@ -40,24 +38,19 @@ export const ADULT_GROWTH_ASSESSMENT_TYPES = new Set([
 
 export async function fetchPilotProgramDisplayName(programCode: string): Promise<string | null> {
   const code = programCode.trim();
-  if (!code || !isSupabaseConfigured() || !supabase) return null;
+  if (!code) return null;
 
-  try {
-    const { data, error } = await supabase
-      .from('pilot_programs')
-      .select('program_name, group_name')
-      .eq('program_code', code)
-      .limit(1)
-      .maybeSingle();
-
-    if (error || !data) return null;
-    const name =
-      (data as { program_name?: string; group_name?: string }).program_name?.trim() ||
-      (data as { program_name?: string; group_name?: string }).group_name?.trim();
-    return name || null;
-  } catch {
-    return null;
+  const { readActivePilotProgram } = await import('../config/activePilotProgram');
+  const { readActiveFamilyContext } = await import('../config/portalContext');
+  const active = readActivePilotProgram();
+  if (active?.programCode?.trim().toUpperCase() === code.toUpperCase()) {
+    return active.programName?.trim() || active.groupName?.trim() || null;
   }
+  const family = readActiveFamilyContext();
+  if (family?.programCode?.trim().toUpperCase() === code.toUpperCase()) {
+    return family.programName?.trim() || family.groupName?.trim() || null;
+  }
+  return null;
 }
 
 export type FamilyDashboardData = {
@@ -147,30 +140,17 @@ function isAdultLegacyRow(row: AssessmentResultRow): boolean {
   );
 }
 
-async function fetchAllLegacyAssessmentRows(programCode: string): Promise<{
+async function fetchAllLegacyAssessmentRows(_programCode: string): Promise<{
   rows: AssessmentResultRow[];
   error?: string;
 }> {
-  if (!isSupabaseConfigured() || !supabase) {
-    return { rows: [], error: 'missing_env' };
+  const { fetchAuthorizedAssessments, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (!hasAuthorizedAcademySession()) {
+    return { rows: [], error: 'authorized_session_required' };
   }
-
   try {
-    const { data, error } = await withTimeout(
-      supabase
-        .from('assessment_results')
-        .select('*')
-        .eq('program_code', programCode.trim())
-        .order('completed_at', { ascending: false }),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'family_assessment_results_all',
-    );
-
-    if (error) {
-      return { rows: [], error: error.message };
-    }
-
-    return { rows: (data ?? []) as AssessmentResultRow[] };
+    const payload = await fetchAuthorizedAssessments();
+    return { rows: (payload.legacy ?? []) as AssessmentResultRow[] };
   } catch {
     return { rows: [], error: 'fetch_failed' };
   }

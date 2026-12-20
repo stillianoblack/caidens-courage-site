@@ -9,8 +9,6 @@ import {
 import { logSessionIsolationWarning } from './sessionIsolationLog';
 import { readRememberedDeviceSession, type RememberedDeviceSession } from './rememberedDeviceSession';
 import { readStudentPinSession } from './studentPinSession';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
-import { DASHBOARD_FETCH_TIMEOUT_MS, withTimeout } from './fetchWithTimeout';
 
 function normalizeEmail(value: string): string {
   return value.trim().toLowerCase();
@@ -34,44 +32,23 @@ async function isParentEmailLinkedToActiveStudent(input: {
 }): Promise<boolean> {
   const email = normalizeEmail(input.email);
   const studentId = input.studentId.trim();
-  if (!email || !studentId || !isSupabaseConfigured() || !supabase) {
+  if (!email || !studentId) {
     return false;
   }
 
-  const { data: links, error } = await withTimeout(
-    supabase
-      .from('student_family_links')
-      .select('id, student_id, parent_email, camp_program_code, family_program_code')
-      .eq('student_id', studentId),
-    DASHBOARD_FETCH_TIMEOUT_MS,
-    'return_session_parent_link_lookup',
-  );
-
-  if (error) {
-    console.warn('[RETURN_SESSION_PARENT_VERIFY]', { reason: 'link_lookup_failed', message: error.message });
-    return false;
+  const { fetchAuthorizedFamilyLinks } = await import('./portalAcademyRecordsApi');
+  const { hasFamilyCompatibilitySession } = await import('./familyPortalChildrenApi');
+  const { hasCampCompatibilitySession } = await import('./campChildSessionApi');
+  if (hasFamilyCompatibilitySession() || hasCampCompatibilitySession()) {
+    try {
+      const links = await fetchAuthorizedFamilyLinks();
+      return links.some((link) => link.student_id === studentId && normalizeEmail(String(link.parent_email || '')) === email);
+    } catch {
+      return false;
+    }
   }
 
-  if ((links || []).some((link) => normalizeEmail(String(link.parent_email || '')) === email)) {
-    return true;
-  }
-
-  const { data: participant, error: participantError } = await withTimeout(
-    supabase
-      .from('participants')
-      .select('id, guardian_email')
-      .eq('id', studentId)
-      .eq('role', 'student')
-      .maybeSingle(),
-    DASHBOARD_FETCH_TIMEOUT_MS,
-    'return_session_guardian_lookup',
-  );
-
-  if (participantError || !participant) {
-    return false;
-  }
-
-  return normalizeEmail(String(participant.guardian_email || '')) === email;
+  return false;
 }
 
 export function detectReturnSessionParentEmailMatch(email: string): boolean {

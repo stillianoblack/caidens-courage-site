@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import CourageFooter from '../components/courage/CourageFooter';
 import CourageHeader from '../components/courage/CourageHeader';
 import { VALE_COMICBOOK_URL } from '../config/valeLinks';
+import { visibleCheckoutHref } from '../lib/checkoutEnvironment';
 
 const PAPERBACK_BUNDLE_PAYMENT_LINK = 'https://buy.stripe.com/bJeaEWfmDg8wgMT1p63Ru0b';
 
@@ -133,10 +134,18 @@ export default function HolidayPage() {
                     <p className="mt-4 text-sm leading-relaxed text-[#3d4d6b]">{gift.disclosure}</p>
                   ) : null}
                   <div className="mt-auto pt-5">
-                    {gift.action ? (
-                      <a className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#F2D06B] px-5 text-center text-base font-bold text-[#16284a]" href={gift.action.href}>
+                    {gift.action && visibleCheckoutHref(gift.action.href) ? (
+                      <a className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#F2D06B] px-5 text-center text-base font-bold text-[#16284a]" href={visibleCheckoutHref(gift.action.href) || undefined}>
                         {gift.action.label}
                       </a>
+                    ) : gift.action ? (
+                      <button
+                        type="button"
+                        className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-[#F2D06B] px-5 text-center text-base font-bold text-[#16284a] disabled:cursor-not-allowed disabled:opacity-60"
+                        disabled
+                      >
+                        {gift.action.label}
+                      </button>
                     ) : null}
                     {gift.unavailableLabel ? (
                       <button

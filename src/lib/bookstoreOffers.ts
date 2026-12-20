@@ -101,6 +101,7 @@ function availabilityFor(
   server: CommerceProduct | null,
 ): BookstoreAvailability {
   if (!definition.purchasable) return 'sold_out';
+  if (server && server.isActive === false) return 'unavailable';
   return server?.availability || definition.defaultAvailability;
 }
 

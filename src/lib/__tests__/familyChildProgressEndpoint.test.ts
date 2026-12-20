@@ -142,6 +142,9 @@ describe('family child progress endpoint', () => {
       if (table === 'participants') {
         return chain({ data: { id: participantId, role: 'student', program_code: 'OTHER-PROGRAM' }, error: null });
       }
+      if (table === 'student_family_links') {
+        return chain({ data: null, error: null });
+      }
       throw new Error(`Unexpected table: ${table}`);
     });
     const response = await handler({

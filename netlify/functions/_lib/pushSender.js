@@ -36,6 +36,9 @@ function getServiceSupabase() {
  * @param {{ childId?: string | null }} [options]
  */
 async function sendPushNotification(userId, payload, options = {}) {
+  if (process.env.PUSH_NOTIFICATIONS_ENABLED !== 'true') {
+    return { sent: 0, skipped: 0, removed: 0, failed: 0, error: 'Push notifications are disabled for this release.' };
+  }
   const vapid = configureWebPush();
   if (!vapid.ok) {
     console.warn('[send-push]', vapid.error);

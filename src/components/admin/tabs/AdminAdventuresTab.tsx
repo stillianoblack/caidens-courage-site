@@ -39,6 +39,7 @@ import {
   isVisibleOnLiveSite,
   readAdventureVisibilityContext,
 } from '../../../lib/adventureVisibility';
+import { deliverAdventureAssetUrl } from '../../../lib/adventureAssetDelivery';
 import {
   buildAdminPortalAdventurePreviewPath,
   buildLiveAdventurePreviewUrl,
@@ -773,7 +774,7 @@ export default function AdminAdventuresTab({ onCopied }: AdminAdventuresTabProps
                 <td>
                   {module.thumbnail_image_url ? (
                     <img
-                      src={module.thumbnail_image_url}
+                      src={deliverAdventureAssetUrl(module.thumbnail_image_url) || module.thumbnail_image_url}
                       alt=""
                       className="adminAdventureThumb"
                       loading="lazy"
@@ -1320,7 +1321,7 @@ export default function AdminAdventuresTab({ onCopied }: AdminAdventuresTabProps
         {form.map_background_url ? (
           <div className="adminAdventureUploadPreview">
             <img
-              src={form.map_background_url}
+              src={deliverAdventureAssetUrl(form.map_background_url) || form.map_background_url}
               alt=""
               className="adminAdventurePreviewArt adminAdventurePreviewArt--map"
               loading="lazy"
@@ -1333,7 +1334,7 @@ export default function AdminAdventuresTab({ onCopied }: AdminAdventuresTabProps
         {form.comic_thumbnail_url ? (
           <div className="adminAdventureUploadPreview">
             <img
-              src={form.comic_thumbnail_url}
+              src={deliverAdventureAssetUrl(form.comic_thumbnail_url) || form.comic_thumbnail_url}
               alt=""
               className="adminAdventurePreviewArt adminAdventurePreviewArt--thumb"
               loading="lazy"
@@ -1359,7 +1360,7 @@ export default function AdminAdventuresTab({ onCopied }: AdminAdventuresTabProps
           <div className="adminAdventurePreviewCard">
             {form.comic_thumbnail_url || form.thumbnail_image_url ? (
               <img
-                src={form.comic_thumbnail_url || form.thumbnail_image_url || ''}
+                src={deliverAdventureAssetUrl(form.comic_thumbnail_url || form.thumbnail_image_url) || form.comic_thumbnail_url || form.thumbnail_image_url || ''}
                 alt=""
                 className="adminAdventurePreviewArt"
                 loading="lazy"

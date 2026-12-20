@@ -10,6 +10,7 @@ import {
 } from '../config/lastPilotProgram';
 import type { ActivePilotProgram } from '../types/pilotProgram';
 import { readActiveChildParticipantId } from '../config/activeChildParticipant';
+import { readStudentPinSession } from './studentPinSession';
 import { saveB4BaselineStudentProfile, loadB4BaselineState } from './b4BaselineCheckStorage';
 import {
   INDEPENDENT_FAMILY_PRICING_TIER,
@@ -44,6 +45,7 @@ export type ProgramCodeSource =
   | 'family_session'
   | 'last_pilot_family'
   | 'last_pilot_facilitator'
+  | 'student_pin_session'
   | 'none';
 
 function getCurrentRoute(): string {
@@ -324,6 +326,29 @@ export function resolveCanonicalProgramCode(): CanonicalProgramResolution {
   const code = active?.programCode?.trim();
   if (code && !isLegacyProgramCode(code)) {
     return { code, program: active, source: 'active_pilot_program' };
+  }
+
+  const studentSession = readStudentPinSession({ allowCampUnderFamilyPortal: true });
+  const studentCode = studentSession?.programCode?.trim();
+  if (studentCode && !isLegacyProgramCode(studentCode)) {
+    const studentProgram: ActivePilotProgram = {
+      programName: 'Student Program',
+      programCode: studentCode,
+      programType: 'Camp / Youth Program',
+      adminFirstName: '',
+      adminEmail: '',
+      estimatedStudents: 0,
+      ageRange: 'Mixed Ages',
+      groupName: '',
+      familyAccessCode: '',
+      facilitatorAccessCode: null,
+      pricingTier: 'camp_pilot',
+      paymentStatus: 'paid',
+      pilotStatus: 'active',
+      agreedAt: '',
+    };
+    syncActivePilotProgram(studentProgram);
+    return { code: studentCode, program: studentProgram, source: 'student_pin_session' };
   }
 
   return { code: null, program: null, source: 'none' };

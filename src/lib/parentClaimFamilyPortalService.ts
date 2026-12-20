@@ -23,6 +23,7 @@ import {
 } from './independentFamilyProgram';
 import { suggestFamilyProgramCode } from './studentFamilyLinkService';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { lookupPilotProgramByAccessCode } from './pilotProgramService';
 import type { ActivePilotProgram, PilotProgramRecord } from '../types/pilotProgram';
 import { INDEPENDENT_FAMILY_STUDENT_COUNT_RANGE } from '../types/pilotProgram';
 import { mapAgeGradeBandToLegacyAgeRange } from './pilotProgramAgeGrade';
@@ -31,18 +32,8 @@ import { resolvePilotPortalPrep } from './pilotProgramPortalPrep';
 import { createCampParentProgram } from './pilotSignupApi';
 
 async function fetchPilotProgramByCode(programCode: string): Promise<ActivePilotProgram | null> {
-  if (!isSupabaseConfigured() || !supabase) return null;
-  try {
-    const { data, error } = await withTimeout(
-      supabase.from('pilot_programs').select('*').eq('program_code', programCode.trim()).limit(1),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'pilot_program_by_code_claim',
-    );
-    if (error || !data?.length) return null;
-    return recordToActivePilotProgram(data[0] as PilotProgramRecord);
-  } catch {
-    return null;
-  }
+  const lookup = await lookupPilotProgramByAccessCode(programCode);
+  return lookup?.program ?? null;
 }
 
 export async function createOrResolveFamilyProgramForParent(input: {

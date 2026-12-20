@@ -1,5 +1,6 @@
 const { correlationId, getServerSupabase, json } = require('./_lib/crmAuth');
 const { authorizeAcademyActor, enforcePremiumAccess } = require('./_lib/academyAccess');
+const { participantAccessibleToFamily } = require('./_lib/familyCompatibilityAuth');
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -44,6 +45,9 @@ async function participantOwnedBy(client, actor, participantId) {
     .maybeSingle();
   if (result?.error) return { error: 'participant_lookup_failed' };
   const participant = result?.data;
+  if (actor.actor === 'family') {
+    return participantAccessibleToFamily(client, participant, actor.program.program_code);
+  }
   return Boolean(
     participant
     && participant.role === 'student'

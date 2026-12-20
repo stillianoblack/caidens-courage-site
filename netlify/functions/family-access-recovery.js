@@ -130,7 +130,16 @@ async function handleFamilyAccessRecovery(event, deps = {}) {
   const store = deps.store || (client ? createSupabaseFamilyRecoveryStore(client) : null);
   if (!store) return action === 'confirm' ? codeFailure() : acknowledged();
   const mailer = deps.mailer || {
-    sendVerification: sendFamilyAccessVerificationEmail,
+    sendVerification: async (payload) => {
+      if (env.LOCAL_SUPABASE_ISOLATED === 'true' && client) {
+        const sink = await client.from('family_claim_email_sink').insert({
+          recipient_hash: crypto.createHash('sha256').update(String(payload.to || '')).digest('hex'),
+          verification_code: payload.code,
+        });
+        return { success: !sink.error };
+      }
+      return sendFamilyAccessVerificationEmail(payload);
+    },
   };
 
   if (action === 'request') {

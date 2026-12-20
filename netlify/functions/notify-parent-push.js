@@ -1,4 +1,5 @@
 const { sendPushNotification } = require('./_lib/pushSender');
+const { pushDisabledResponse, pushNotificationsEnabled } = require('./_lib/pushReleaseGate');
 
 function jsonResponse(body, status = 200) {
   return {
@@ -49,6 +50,9 @@ const TRIGGER_COPY = {
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
+  }
+  if (!pushNotificationsEnabled()) {
+    return pushDisabledResponse(jsonResponse);
   }
 
   let body;

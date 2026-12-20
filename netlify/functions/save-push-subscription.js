@@ -1,4 +1,6 @@
 const { getServiceSupabase } = require('./_lib/pushSender');
+const { authorizeFamilyCompatibilitySession } = require('./_lib/familyCompatibilityAuth');
+const { pushDisabledResponse, pushNotificationsEnabled } = require('./_lib/pushReleaseGate');
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -76,6 +78,9 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
+  if (!pushNotificationsEnabled()) {
+    return pushDisabledResponse(jsonResponse);
+  }
 
   let body;
   try {
@@ -109,7 +114,12 @@ exports.handler = async (event) => {
     return jsonResponse({ error: 'Server storage is not configured.' }, 503);
   }
 
-  const userId = await resolveUserId(supabase, body);
+  const family = await authorizeFamilyCompatibilitySession(event, supabase);
+  if (!family.program) {
+    return jsonResponse({ error: 'Family session is required.' }, family.status || 401);
+  }
+
+  const userId = family.program.id;
   if (!userId) {
     console.info('[PUSH_SAVE_ERROR]', {
       reason: 'missing_or_invalid_user_id',
@@ -119,10 +129,26 @@ exports.handler = async (event) => {
     return jsonResponse({ error: 'Valid family user_id is required.' }, 400);
   }
 
+  const childId = sanitizeChildId(body.childId);
+  if (childId) {
+    const { participantAccessibleToFamily } = require('./_lib/familyCompatibilityAuth');
+    const participant = await supabase
+      .from('participants')
+      .select('id, role, program_code')
+      .eq('id', childId)
+      .maybeSingle();
+    const owned = participant.data
+      ? await participantAccessibleToFamily(supabase, participant.data, family.program.program_code)
+      : false;
+    if (!owned) {
+      return jsonResponse({ error: 'Child is not available to this family.' }, 403);
+    }
+  }
+
   const now = new Date().toISOString();
   const row = {
     user_id: userId,
-    child_id: sanitizeChildId(body.childId),
+    child_id: childId,
     endpoint,
     subscription,
     enabled,

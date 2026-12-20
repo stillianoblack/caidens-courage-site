@@ -28,7 +28,7 @@ const runtimeHeaders = {
 
 function query(result: Record<string, unknown>) {
   const value: Record<string, jest.Mock> = {};
-  ['select', 'eq', 'neq', 'in', 'order', 'not', 'limit'].forEach((method) => {
+  ['select', 'eq', 'neq', 'in', 'order', 'not', 'limit', 'insert', 'update'].forEach((method) => {
     value[method] = jest.fn(() => value);
   });
   value.maybeSingle = jest.fn().mockResolvedValue(result);
@@ -499,6 +499,9 @@ describe('family child session endpoint', () => {
         const q = query({ data: [], error: null });
         q.insert = assessmentInsert;
         return q;
+      }
+      if (table === 'assessment_results') {
+        return query({ data: null, error: null });
       }
       if (table === 'kid_play_sessions') {
         const q = query({ data: existing, error: null });

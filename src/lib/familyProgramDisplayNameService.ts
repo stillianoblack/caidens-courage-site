@@ -1,9 +1,8 @@
 import {
   readActivePilotProgram,
-  recordToActivePilotProgram,
   writeActivePilotProgram,
 } from '../config/activePilotProgram';
-import type { ActivePilotProgram, PilotProgramRecord } from '../types/pilotProgram';
+import type { ActivePilotProgram } from '../types/pilotProgram';
 import {
   readActiveFamilyContext,
   writeActiveFamilyContext,
@@ -12,7 +11,7 @@ import {
   readLastPilotProgramForRole,
   writeLastPilotProgram,
 } from '../config/lastPilotProgram';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { isSupabaseConfigured } from './supabaseClient';
 
 export type ProgramDisplayNameUpdateResult =
   | { success: true; program: ActivePilotProgram }
@@ -106,7 +105,7 @@ export async function updateProgramDisplayNameByCode(
   const shouldUpdateGroupName = input.groupName !== undefined;
   const groupName = shouldUpdateGroupName ? trimDisplayName(input.groupName ?? '') : undefined;
 
-  if (!isSupabaseConfigured() || !supabase) {
+  if (!isSupabaseConfigured()) {
     const active = readActivePilotProgram();
     if (active?.programCode.trim().toUpperCase() === code) {
       const updated: ActivePilotProgram = {
@@ -120,24 +119,29 @@ export async function updateProgramDisplayNameByCode(
     return { success: false, message: 'Supabase is not configured.' };
   }
 
-  const updatePayload = buildProgramDisplayNameUpdatePayload({
-    displayName: programName,
-    ...(shouldUpdateGroupName ? { groupName: groupName ?? '' } : {}),
+  const { campCompatibilityHeaders, hasCampCompatibilitySession } = await import('./campChildSessionApi');
+  const { familyCompatibilityHeaders, hasFamilyCompatibilitySession } = await import('./familyPortalChildrenApi');
+  const { browserRuntimeHeaders } = await import('./supabaseRuntimeContext');
+  const headers = hasFamilyCompatibilitySession()
+    ? familyCompatibilityHeaders()
+    : hasCampCompatibilitySession()
+      ? campCompatibilityHeaders()
+      : { 'Content-Type': 'application/json', ...browserRuntimeHeaders() };
+
+  const response = await fetch('/.netlify/functions/facilitator-rename-program', {
+    method: 'POST',
+    credentials: 'include',
+    headers,
+    body: JSON.stringify({
+      oldProgramCode: code,
+      newProgramCode: code,
+      programName,
+      groupName: shouldUpdateGroupName ? groupName ?? '' : undefined,
+    }),
   });
-
-  const { data, error } = await supabase
-    .from('pilot_programs')
-    .update(updatePayload)
-    .eq('program_code', code)
-    .select('*')
-    .maybeSingle();
-
-  if (error) {
-    return { success: false, message: error.message };
-  }
-
-  if (!data) {
-    return { success: false, message: 'Program not found.' };
+  const payload = await response.json().catch(() => null);
+  if (!response.ok || !payload?.success) {
+    return { success: false, message: payload?.message || payload?.code || 'Program name update failed.' };
   }
 
   syncLocalProgramDisplayName(
@@ -146,6 +150,35 @@ export async function updateProgramDisplayNameByCode(
     shouldUpdateGroupName ? groupName : undefined,
   );
 
-  const program = recordToActivePilotProgram(data as PilotProgramRecord);
-  return { success: true, program };
+  const active = readActivePilotProgram();
+  if (active?.programCode.trim().toUpperCase() === code) {
+    return {
+      success: true,
+      program: {
+        ...active,
+        programName,
+        groupName: shouldUpdateGroupName ? groupName ?? '' : active.groupName,
+      },
+    };
+  }
+
+  return {
+    success: true,
+    program: {
+      programCode: code,
+      programName,
+      programType: 'Camp / Youth Program',
+      adminFirstName: '',
+      adminEmail: '',
+      estimatedStudents: 0,
+      ageRange: 'Mixed Ages',
+      groupName: shouldUpdateGroupName ? groupName ?? '' : '',
+      familyAccessCode: '',
+      facilitatorAccessCode: null,
+      pricingTier: 'camp_pilot',
+      paymentStatus: 'paid',
+      pilotStatus: 'active',
+      agreedAt: '',
+    },
+  };
 }

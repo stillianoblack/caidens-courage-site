@@ -235,7 +235,9 @@ exports.handler = async (event) => {
     String(match.nickname || '').trim() || String(match.first_name || '').trim() || 'Student';
 
   const token = signStudentPlay(match.id);
-  const secure = String(event.headers?.['x-forwarded-proto'] || 'https') !== 'http';
+  const secure = process.env.LOCAL_SUPABASE_ISOLATED === 'true'
+    ? false
+    : String(event.headers?.['x-forwarded-proto'] || 'https') !== 'http';
   return jsonResponse({
     success: true,
     participantId: match.id,

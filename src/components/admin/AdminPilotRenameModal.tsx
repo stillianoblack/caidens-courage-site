@@ -1,7 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
-import { updatePilotProgramDisplayName } from '../../lib/adminPilotCleanupService';
+import { updatePilotProgramForAdmin } from '../../lib/adminPilotProgramEdit';
+import {
+  PROGRAM_TYPE_OPTIONS,
+  assessProgramTypeTransition,
+  canonicalProgramType,
+} from '../../lib/programTypeTransition';
 import type { PilotProgramRecord } from '../../types/pilotProgram';
 
 const MAX_PROGRAM_NAME_LENGTH = 80;
@@ -23,6 +28,8 @@ export default function AdminPilotRenameModal({
 }: AdminPilotRenameModalProps) {
   const [nameDraft, setNameDraft] = useState('');
   const [groupDraft, setGroupDraft] = useState('');
+  const [typeDraft, setTypeDraft] = useState('');
+  const [confirmPortalChange, setConfirmPortalChange] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -32,6 +39,8 @@ export default function AdminPilotRenameModal({
     if (!open || !program) return;
     setNameDraft(program.program_name);
     setGroupDraft(program.group_name ?? '');
+    setTypeDraft(canonicalProgramType(program.program_type) ?? program.program_type);
+    setConfirmPortalChange(false);
     setError(null);
     setSaving(false);
   }, [open, program]);
@@ -54,12 +63,20 @@ export default function AdminPilotRenameModal({
 
   const trimmedName = nameDraft.trim();
   const trimmedGroup = groupDraft.trim();
+  const currentType = canonicalProgramType(program.program_type) ?? program.program_type;
+  const typeChanged = typeDraft !== currentType;
+  const transition = assessProgramTypeTransition(program.program_type, typeDraft);
   const displayNameChanged = trimmedName !== program.program_name.trim();
   const groupNameChanged = trimmedGroup !== (program.group_name ?? '').trim();
+  const typeOptions = (PROGRAM_TYPE_OPTIONS as readonly string[]).includes(typeDraft)
+    ? PROGRAM_TYPE_OPTIONS
+    : [typeDraft, ...PROGRAM_TYPE_OPTIONS];
   const canSave =
     trimmedName.length > 0 &&
     trimmedName.length <= MAX_PROGRAM_NAME_LENGTH &&
-    (displayNameChanged || groupNameChanged) &&
+    (displayNameChanged || groupNameChanged || typeChanged) &&
+    (!typeChanged || transition.allowed) &&
+    (!transition.confirmationRequired || confirmPortalChange) &&
     !saving;
 
   const handleSave = async () => {
@@ -75,9 +92,12 @@ export default function AdminPilotRenameModal({
     setSaving(true);
     setError(null);
 
-    const result = await updatePilotProgramDisplayName(program.program_code, {
-      programName: trimmedName,
+    const result = await updatePilotProgramForAdmin({
+      programCode: program.program_code,
+      displayName: trimmedName,
       groupName: trimmedGroup,
+      programType: typeDraft,
+      confirmPortalChange,
     });
 
     setSaving(false);
@@ -87,7 +107,7 @@ export default function AdminPilotRenameModal({
       return;
     }
 
-    onToast('Program labels updated successfully.');
+    onToast('Program updated.');
     onSaved();
     onClose();
   };
@@ -104,17 +124,17 @@ export default function AdminPilotRenameModal({
         <button
           type="button"
           className="adminPortal-modalClose"
-          aria-label="Close rename dialog"
+          aria-label="Close edit program dialog"
           onClick={onClose}
         >
           ×
         </button>
 
         <h2 id="admin-pilot-rename-title" className="adminPortal-modalTitle">
-          Rename Program
+          Edit Program
         </h2>
         <p className="adminPortal-modalDescription">
-          Update the display name and group label shown throughout the portals. Changing the display name will not change access codes.
+          Update the display name, group label, and program type. Access codes, student records, and billing stay the same.
         </p>
 
         <form
@@ -148,6 +168,45 @@ export default function AdminPilotRenameModal({
               maxLength={MAX_PROGRAM_NAME_LENGTH}
             />
           </label>
+
+          <label className="adminPortal-modalField">
+            <span className="adminPortal-modalLabel">Program Type</span>
+            <select
+              className="adminPortal-modalInput"
+              value={typeDraft}
+              onChange={(event) => {
+                setTypeDraft(event.target.value);
+                setConfirmPortalChange(false);
+              }}
+            >
+              {typeOptions.map((option) => (
+                <option key={option} value={option}>
+                  {option}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          {typeChanged && !transition.allowed ? (
+            <p className="adminPortal-error" role="alert">
+              Independent Family uses a different account system, so that type change is not available here.
+            </p>
+          ) : null}
+
+          {typeChanged && transition.confirmationRequired && transition.allowed ? (
+            <label className="adminPortal-modalField">
+              <span className="adminPortal-modalLabel">Portal change</span>
+              <span className="adminPortal-fieldHint">
+                This changes the portal associated with the program. Facilitator access codes, students, and billing stay in place.
+              </span>
+              <input
+                type="checkbox"
+                checked={confirmPortalChange}
+                onChange={(event) => setConfirmPortalChange(event.target.checked)}
+              />{' '}
+              I understand this changes the portal for this program.
+            </label>
+          ) : null}
 
           {error ? (
             <p className="adminPortal-error" role="alert">

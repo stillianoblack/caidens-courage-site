@@ -1,7 +1,7 @@
 const { correlationId, getServerSupabase, json } = require('./_lib/crmAuth');
 const {
   authorizeFamilyCompatibilitySession,
-  participantBelongsToFamily,
+  participantAccessibleToFamily,
   safeText,
 } = require('./_lib/familyCompatibilityAuth');
 const { enforcePremiumAccess } = require('./_lib/academyAccess');
@@ -36,7 +36,7 @@ exports.handler = async (event) => {
     .eq('id', participantId)
     .maybeSingle();
   if (participantError) return json(503, { success: false, code: 'participant_lookup_failed' }, id);
-  if (!participantBelongsToFamily(participant, auth.program.program_code)) {
+  if (!(await participantAccessibleToFamily(supabase, participant, auth.program.program_code))) {
     return json(403, { success: false, code: 'participant_access_denied' }, id);
   }
 

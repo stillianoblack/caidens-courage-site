@@ -71,19 +71,32 @@ function cookieToken(event = {}) {
   return null;
 }
 
+function isolatedHttpCookie() {
+  return process.env.LOCAL_SUPABASE_ISOLATED === 'true';
+}
+
 function sessionCookie(token) {
-  return [
+  const parts = [
     `${ADMIN_SESSION_COOKIE}=${encodeURIComponent(token)}`,
     'Path=/',
     `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
     'HttpOnly',
-    'Secure',
     'SameSite=Strict',
-  ].join('; ');
+  ];
+  if (!isolatedHttpCookie()) parts.splice(4, 0, 'Secure');
+  return parts.join('; ');
 }
 
 function clearSessionCookie() {
-  return `${ADMIN_SESSION_COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
+  const parts = [
+    `${ADMIN_SESSION_COOKIE}=`,
+    'Path=/',
+    'Max-Age=0',
+    'HttpOnly',
+    'SameSite=Strict',
+  ];
+  if (!isolatedHttpCookie()) parts.splice(4, 0, 'Secure');
+  return parts.join('; ');
 }
 
 function authenticateCredentials(email, passcode) {

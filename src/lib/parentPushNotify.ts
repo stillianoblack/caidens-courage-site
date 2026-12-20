@@ -38,6 +38,10 @@ function logPushNotifySkipped(reason: string, input: ParentPushInput): void {
 /** Fire-and-forget parent notification — never blocks gameplay or portal UX. */
 export function triggerParentPush(input: ParentPushInput): void {
   if (typeof window === 'undefined') return;
+  if (process.env.REACT_APP_PUSH_NOTIFICATIONS_ENABLED !== 'true') {
+    logPushNotifySkipped('push_disabled', input);
+    return;
+  }
 
   const userId = input.userId?.trim() || resolveFamilyPushUserId() || '';
   if (!userId) {

@@ -12,10 +12,27 @@ function normalizeContext(value) {
   return null;
 }
 
-function projectRefFromUrl(value) {
+function isLoopbackSupabaseUrl(value) {
+  try {
+    const parsed = new URL(String(value || ''));
+    return parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
+  } catch {
+    return false;
+  }
+}
+
+function projectRefFromUrl(value, env = process.env) {
   try {
     const hostname = new URL(String(value || '')).hostname;
-    return hostname.endsWith('.supabase.co') ? hostname.split('.')[0] : null;
+    if (hostname.endsWith('.supabase.co')) return hostname.split('.')[0];
+    if (
+      env.LOCAL_SUPABASE_ISOLATED === 'true' &&
+      isLoopbackSupabaseUrl(value) &&
+      String(env.REACT_APP_SUPABASE_EXPECTED_PROJECT_REF || '').trim() === 'local-cc-adult-claim-hotfix'
+    ) {
+      return 'local-cc-adult-claim-hotfix';
+    }
+    return null;
   } catch {
     return null;
   }
@@ -39,6 +56,13 @@ function resolveExpectedProjectRef(env = process.env) {
   if (!context) return { context: null, expectedProjectRef: null, production: false };
   if (generated && normalizeContext(generated.context) !== context) {
     return { context, expectedProjectRef: null, production: context === 'production' };
+  }
+  if (env.LOCAL_SUPABASE_ISOLATED === 'true') {
+    const localRef = 'local-cc-adult-claim-hotfix';
+    if (context === 'production') {
+      return { context, expectedProjectRef: null, production: true };
+    }
+    return { context: context || 'dev', expectedProjectRef: localRef, production: false };
   }
   if (context === 'production') {
     const configuredProductionRef = String(env.PRODUCTION_SUPABASE_PROJECT_REF || '').trim();
@@ -65,7 +89,7 @@ function getContextSupabaseConfig(env = process.env) {
   const resolved = resolveExpectedProjectRef(env);
   const url = String(env.SUPABASE_URL || '').trim();
   const key = String(env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
-  const actualProjectRef = projectRefFromUrl(url);
+  const actualProjectRef = projectRefFromUrl(url, env);
   if (!resolved.context || !resolved.expectedProjectRef || !url || !key || actualProjectRef !== resolved.expectedProjectRef) {
     console.error('[SUPABASE_RUNTIME_CONTEXT_MISMATCH]', {
       context: resolved.context,

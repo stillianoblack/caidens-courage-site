@@ -1,7 +1,6 @@
-import { readActivePilotProgram, writeActivePilotProgram } from '../config/activePilotProgram';
+import { readActivePilotProgram } from '../config/activePilotProgram';
 import { readActiveChildParticipantId } from '../config/activeChildParticipant';
 import { readParentClaimContext } from '../config/parentClaimContext';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
 
 export type PushReminderStatus =
   | 'unavailable'
@@ -57,31 +56,13 @@ export async function ensureFamilyPushUserId(): Promise<string | null> {
   const cached = resolveFamilyPushUserId();
   if (cached) return cached;
 
-  const program = readActivePilotProgram();
-  const programCode = program?.programCode?.trim();
-  if (!programCode || !isSupabaseConfigured() || !supabase) return null;
-
-  try {
-    const { data, error } = await supabase
-      .from('pilot_programs')
-      .select('id')
-      .eq('program_code', programCode)
-      .maybeSingle();
-
-    if (error || !data?.id || !isUuid(String(data.id))) {
-      return null;
-    }
-
-    const userId = String(data.id).trim();
-    if (!program) return userId;
-    writeActivePilotProgram({ ...program, id: userId });
-    return userId;
-  } catch {
-    return null;
-  }
+  return null;
 }
 
 export function getWebPushPublicKey(): string | null {
+  if (process.env.REACT_APP_PUSH_NOTIFICATIONS_ENABLED !== 'true') {
+    return null;
+  }
   const key = process.env.REACT_APP_WEB_PUSH_PUBLIC_KEY?.trim();
   return key || null;
 }
@@ -226,9 +207,13 @@ async function savePushSubscriptionToCloud(input: {
 
   let response: Response;
   try {
+    const { familyCompatibilityHeaders, hasFamilyCompatibilitySession } = await import('./familyPortalChildrenApi');
     response = await fetch('/.netlify/functions/save-push-subscription', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      headers: hasFamilyCompatibilitySession()
+        ? familyCompatibilityHeaders()
+        : { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
     });
   } catch (error) {

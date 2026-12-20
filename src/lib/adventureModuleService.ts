@@ -11,6 +11,7 @@ import { isBlobPreviewUrl } from './adventureImageUpload';
 import { resolveDefaultMonthNumber } from './adventureMonthService';
 import { academyActorHeaders } from './academyActorHeaders';
 import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { browserRuntimeHeaders } from './supabaseRuntimeContext';
 
 export const ADVENTURE_ASSETS_BUCKET = 'adventure-assets';
 
@@ -196,7 +197,7 @@ function normalizeRow(row: Record<string, unknown>): AdventureModuleRecord {
 }
 
 function academyReadHeaders(): Record<string, string> {
-  return academyActorHeaders();
+  return { ...academyActorHeaders(), ...browserRuntimeHeaders() };
 }
 
 export async function uploadAuthorizedAdventureAsset(
@@ -210,19 +211,27 @@ export async function uploadAuthorizedAdventureAsset(
     const response = await fetch('/.netlify/functions/academy-adventure-asset', {
       method: 'POST',
       credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ path: objectPath, contentType: file.type || 'application/octet-stream' }),
+      headers: { 'Content-Type': 'application/json', ...academyReadHeaders() },
+      body: JSON.stringify({
+        path: objectPath,
+        contentType: file.type || 'application/octet-stream',
+        protected: objectPath.includes('facilitator_kit_pdf'),
+      }),
     });
     const body = await response.json().catch(() => null);
     if (!response.ok || !body?.token || !body?.path) {
       return { error: body?.code || 'Adventure upload is unavailable.' };
     }
+    const bucket = body.bucket === 'protected-curriculum' ? 'protected-curriculum' : ADVENTURE_ASSETS_BUCKET;
     const uploaded = await supabase.storage
-      .from(ADVENTURE_ASSETS_BUCKET)
+      .from(bucket)
       .uploadToSignedUrl(body.path, body.token, file, { upsert: true });
     if (uploaded.error) return { error: uploaded.error.message };
+    if (bucket === 'protected-curriculum') {
+      return { url: `protected-curriculum:${body.path}` };
+    }
     const { data } = supabase.storage.from(ADVENTURE_ASSETS_BUCKET).getPublicUrl(body.path);
-    return { url: `${data.publicUrl}?t=${Date.now()}` };
+    return { url: data.publicUrl };
   } catch {
     return { error: 'Adventure upload is unavailable.' };
   }

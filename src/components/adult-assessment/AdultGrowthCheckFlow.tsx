@@ -43,10 +43,18 @@ import {
 import { saveAdultAssessmentToSupabase } from '../../lib/assessmentResultsService';
 import { resolveTrackingProgramCode } from '../../lib/activeProgramContext';
 import { readActivePilotProgram } from '../../config/activePilotProgram';
+import { shouldMigrateFromCampProgram } from '../../lib/parentChildLinkFromCampService';
 import {
-  linkParentChildFromCampAssessment,
-  shouldMigrateFromCampProgram,
-} from '../../lib/parentChildLinkFromCampService';
+  ADULT_CLAIM_RECOVERY_MESSAGE,
+  claimAdultCampFamilyFromAssessment,
+} from '../../lib/adultCampFamilyClaimApi';
+import { setActiveChild } from '../../lib/activeChildContext';
+import { writeParentClaimContext } from '../../config/parentClaimContext';
+import { writeActiveAccessCode, writeActiveFamilyContext, writeActivePortalRole } from '../../config/portalContext';
+import { writeFamilyPortalSession } from '../../config/familyPortalAccess';
+import { writeActivePilotProgram } from '../../config/activePilotProgram';
+import { writeLastPilotProgram } from '../../config/lastPilotProgram';
+import { syncPortalProgramContext } from '../../lib/activeProgramContext';
 import { refreshAnalyticsIdentity, trackEvent } from '../../lib/analytics';
 import { endProtectedChildSession } from '../../lib/endProtectedChildSession';
 import AdultInfoForm from './AdultInfoForm';
@@ -95,6 +103,7 @@ export default function AdultGrowthCheckFlow({
   const [resultRecord, setResultRecord] = useState<AdultAssessmentRecord | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [linkingPortal, setLinkingPortal] = useState(false);
+  const [claimVerificationRequired, setClaimVerificationRequired] = useState(false);
   const [linkError, setLinkError] = useState<string | null>(null);
 
   const programContext = resolveActiveProgramContext();
@@ -167,30 +176,64 @@ export default function AdultGrowthCheckFlow({
 
       const parentLastName = values.lastName?.trim();
       const childFirstName = values.childFirstName?.trim();
-      if (!parentLastName || !childFirstName) {
-        setLinkError('Parent last name and child first name are required.');
+      const familyClaimCode = values.familyClaimCode?.trim();
+      if (!parentLastName || !childFirstName || !familyClaimCode) {
+        setLinkError(ADULT_CLAIM_RECOVERY_MESSAGE);
         return;
       }
 
       setLinkingPortal(true);
       try {
-        const linkResult = await linkParentChildFromCampAssessment({
+        const linkResult = await claimAdultCampFamilyFromAssessment({
+          claimCode: familyClaimCode,
           parentFirstName: values.firstName.trim(),
           parentLastName,
           parentEmail: values.email.trim(),
+          parentRole: values.role,
           childFirstName,
           childNickname: values.childNickname,
-          parentRole: values.role,
-          campProgram,
+          verificationCode: values.verificationCode,
+          action: values.verificationCode ? 'complete_claim' : 'request_verification',
         });
 
-        if (!linkResult.success || !linkResult.familyProgram) {
-          setLinkError(
-            linkResult.message ??
-              'Could not set up your private family portal. Please try again.',
-          );
+        if (linkResult.verificationRequired) {
+          setClaimVerificationRequired(true);
+          setLinkError(linkResult.message);
           return;
         }
+
+        if (!linkResult.success || !linkResult.familyProgram || !linkResult.studentId) {
+          setLinkError(linkResult.message || ADULT_CLAIM_RECOVERY_MESSAGE);
+          return;
+        }
+
+        writeActiveFamilyContext({
+          programCode: linkResult.familyProgram.programCode,
+          programName: linkResult.familyProgram.programName,
+          familyAccessCode: linkResult.familyProgram.familyAccessCode,
+          groupName: linkResult.familyProgram.groupName,
+        });
+        writeActivePilotProgram(linkResult.familyProgram);
+        syncPortalProgramContext(linkResult.familyProgram);
+        writeActivePortalRole('family');
+        writeActiveAccessCode(linkResult.familyProgram.familyAccessCode);
+        writeLastPilotProgram(
+          linkResult.familyProgram,
+          'family',
+          values.email.trim(),
+          linkResult.familyProgram.familyAccessCode,
+        );
+        writeFamilyPortalSession();
+        writeParentClaimContext({
+          email: values.email.trim(),
+          lastName: parentLastName,
+          confirmed: true,
+        });
+        setActiveChild({
+          participantId: linkResult.studentId,
+          displayName: linkResult.childDisplayName || childFirstName,
+          firstName: linkResult.childFirstName || childFirstName,
+        });
 
         profileToSave = {
           ...values,
@@ -446,9 +489,11 @@ export default function AdultGrowthCheckFlow({
               initialEmail={profile?.email ?? ''}
               initialChildFirstName={profile?.childFirstName ?? ''}
               initialChildNickname={profile?.childNickname ?? ''}
+              initialFamilyClaimCode={profile?.familyClaimCode ?? ''}
               initialProgramCode={programContext?.programCode ?? profile?.programCode ?? ''}
               programCodeReadOnly={familyPortal && Boolean(programContext?.programCode)}
               collectChildLinking={collectChildLinking}
+              verificationRequired={claimVerificationRequired}
               submitting={linkingPortal}
               onSubmit={(values) => {
                 void handleProfileSubmit(values);

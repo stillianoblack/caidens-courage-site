@@ -120,14 +120,16 @@ async function findProgramByCode(supabase, accessCode) {
 }
 
 async function findProgramByClaimCode(supabase, claimCode) {
+  const { invitationState } = require('./_lib/familyClaimSecurity');
   const { data: participant, error: participantError } = await supabase
     .from('participants')
-    .select('id, first_name, nickname, program_code, guardian_email')
+    .select('id, first_name, nickname, program_code, guardian_email, family_claim_code, family_claim_code_used_at, family_claim_code_expires_at, family_claim_code_revoked_at')
     .eq('family_claim_code', claimCode)
     .eq('role', 'student')
     .maybeSingle();
   if (participantError) return { error: 'claim_lookup_failed' };
   if (!participant?.program_code) return { program: null };
+  if (invitationState(participant) !== 'active') return { program: null };
 
   const result = await findProgramByCode(supabase, normalizeAccessCode(participant.program_code));
   if (result.error || !result.program) return result;
@@ -144,10 +146,35 @@ async function findProgramByClaimCode(supabase, claimCode) {
   };
 }
 
-async function completeParentClaim(supabase, result, claimCode, parentEmail) {
+async function completeParentClaim(supabase, result, claimCode, parentEmail, verificationCode, event) {
+  const {
+    attemptKey,
+    confirmVerification,
+    consumeInvitation,
+    invitationState,
+    invitedGuardianEmail,
+    issueVerification,
+    recordAttempt,
+    tooManyFailures,
+  } = require('./_lib/familyClaimSecurity');
   const context = result.claimCodeContext;
   if (!context?.participantId || !parentEmail) {
     return { status: 403, code: 'credential_not_connected' };
+  }
+  const key = attemptKey(event || {}, claimCode);
+  if (await tooManyFailures(supabase, key)) {
+    return { status: 429, code: 'rate_limited' };
+  }
+
+  const { data: student, error: studentError } = await supabase
+    .from('participants')
+    .select('id, guardian_email, family_claim_code, family_claim_code_used_at, family_claim_code_expires_at, family_claim_code_revoked_at')
+    .eq('id', context.participantId)
+    .maybeSingle();
+  if (studentError) return { status: 503, code: 'parent_link_lookup_failed' };
+  if (!student || invitationState(student) !== 'active') {
+    await recordAttempt(supabase, key, false);
+    return { status: 403, code: student?.family_claim_code_used_at ? 'account_recovery_required' : 'credential_not_connected' };
   }
 
   const { data: links, error: linkError } = await supabase
@@ -157,25 +184,32 @@ async function completeParentClaim(supabase, result, claimCode, parentEmail) {
     .eq('camp_program_code', context.campProgramCode)
     .limit(20);
   if (linkError) return { status: 503, code: 'parent_link_lookup_failed' };
-  let link = (links || []).find((row) => normalizeEmail(row.parent_email) === parentEmail) || null;
-
-  // The participant invite is the canonical recipient record. Older rows can
-  // retain a prior parent email when a facilitator re-sends an invitation.
-  // Repair that stale mapping server-side only after both the private claim
-  // code and the participant's invited email have matched.
-  if (!link && result.invitedParentEmail === parentEmail && links?.[0]?.id) {
-    const repaired = await supabase
-      .from('student_family_links')
-      .update({ parent_email: parentEmail })
-      .eq('id', links[0].id)
-      .select('*')
-      .single();
-    if (repaired.error || !repaired.data) {
-      return { status: 503, code: 'parent_link_repair_failed' };
-    }
-    link = repaired.data;
+  const link = (links || [])[0] || null;
+  if (link?.parent_claimed) {
+    await recordAttempt(supabase, key, false);
+    return { status: 403, code: 'account_recovery_required' };
   }
-  if (!link) return { status: 403, code: 'credential_not_connected' };
+
+  const invitedEmail = invitedGuardianEmail(link, student);
+  if (!invitedEmail || invitedEmail !== parentEmail) {
+    await recordAttempt(supabase, key, false);
+    return { status: 403, code: 'credential_not_connected' };
+  }
+
+  if (!verificationCode) {
+    await issueVerification(supabase, student, invitedEmail);
+    return { status: 403, code: 'verification_required' };
+  }
+  const verified = await confirmVerification(supabase, student, invitedEmail, verificationCode);
+  if (!verified) {
+    await recordAttempt(supabase, key, false);
+    return { status: 403, code: 'verification_required' };
+  }
+  const consumed = await consumeInvitation(supabase, student, claimCode);
+  if (!consumed) {
+    await recordAttempt(supabase, key, false);
+    return { status: 403, code: 'account_recovery_required' };
+  }
 
   // A re-invited student link may still reference the previous recipient's
   // private family program. The current, verified invite email determines the
@@ -242,12 +276,31 @@ async function completeParentClaim(supabase, result, claimCode, parentEmail) {
   }
 
   const claimedAt = new Date().toISOString();
-  const linkUpdate = await supabase
-    .from('student_family_links')
-    .update({ family_program_code: familyProgram.program_code, parent_claimed: true, claimed_at: claimedAt })
-    .eq('id', link.id)
-    .eq('parent_email', parentEmail);
-  if (linkUpdate.error) return { status: 503, code: 'parent_link_claim_failed' };
+  if (!link) {
+    const inserted = await supabase.from('student_family_links').insert({
+      student_id: context.participantId,
+      camp_program_code: context.campProgramCode,
+      family_program_code: familyProgram.program_code,
+      parent_email: parentEmail,
+      parent_claimed: true,
+      claimed_at: claimedAt,
+    }).select('id').maybeSingle();
+    if (inserted.error) return { status: 503, code: 'parent_link_claim_failed' };
+  } else {
+    const linkUpdate = await supabase
+      .from('student_family_links')
+      .update({
+        family_program_code: familyProgram.program_code,
+        parent_email: parentEmail,
+        parent_claimed: true,
+        claimed_at: claimedAt,
+      })
+      .eq('id', link.id)
+      .eq('parent_claimed', false)
+      .select('id')
+      .maybeSingle();
+    if (linkUpdate.error || !linkUpdate.data) return { status: 503, code: 'parent_link_claim_failed' };
+  }
 
   const participantUpdate = await supabase
     .from('participants')
@@ -256,6 +309,7 @@ async function completeParentClaim(supabase, result, claimCode, parentEmail) {
     .eq('family_claim_code', claimCode);
   if (participantUpdate.error) return { status: 503, code: 'parent_connection_update_failed' };
 
+  await recordAttempt(supabase, key, true);
   return { familyProgram, matchedStudentIds: [context.participantId] };
 }
 
@@ -368,7 +422,14 @@ exports.handler = async (event) => {
     if (!CLAIM_CODE_RE.test(accessCode) || intent !== 'parent') {
       return json(400, { success: false, code: 'invalid_claim_request' }, id);
     }
-    const claim = await completeParentClaim(supabase, result, accessCode, credential);
+    const claim = await completeParentClaim(
+      supabase,
+      result,
+      accessCode,
+      credential,
+      body.verificationCode,
+      event,
+    );
     if (!claim.familyProgram) {
       return json(claim.status, { success: false, code: claim.code }, id);
     }

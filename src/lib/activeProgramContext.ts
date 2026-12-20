@@ -60,7 +60,7 @@ export function requireActivePilotProgram(): ActivePilotProgram | null {
 export function syncPortalProgramContext(program: ActivePilotProgram): void {
   logActiveProgramContext(program.programCode);
 
-  const activeParticipantId = readActiveChildParticipantId().trim();
+  const activeParticipantId = readActiveChildParticipantId()?.trim() || '';
   if (!activeParticipantId) {
     return;
   }

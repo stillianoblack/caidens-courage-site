@@ -61,6 +61,17 @@ const COURAGE_MISSION_REWARDS: Record<string, CourageMissionReward> = {
     character_discovery_id: 'b4-focus-tip',
     character_discovery_name: 'B-4 Focus Tip',
   },
+  'b4-mood-scanner': {
+    mission_id: 'b4-mood-scanner',
+    character_id: 'b4',
+    mission_title: 'Mood Scanner',
+    character_name: 'B-4',
+    coins_earned: 25,
+    badge_unlocked: 'Mood Scanner',
+    reward_item: 'Feeling Spotter Sticker',
+    character_discovery_id: 'b4-focus-tip',
+    character_discovery_name: 'B-4 Focus Tip',
+  },
 };
 
 const PATH_MISSION_MATCHERS: Array<{ test: (pathname: string) => boolean; missionId: string }> = [
@@ -69,6 +80,7 @@ const PATH_MISSION_MATCHERS: Array<{ test: (pathname: string) => boolean; missio
   { test: (pathname) => /\/zeke\//.test(pathname), missionId: 'zeke-bridge-challenge' },
   { test: (pathname) => /\/charlie\//.test(pathname), missionId: 'charlie-discovery-zone' },
   { test: (pathname) => /\/b4\/check-in/.test(pathname), missionId: 'b4-self-check-in' },
+  { test: (pathname) => /\/b4\/b4-mood-scanner/.test(pathname), missionId: 'b4-mood-scanner' },
 ];
 
 const CHARACTER_PATH_MATCHERS: Array<{ test: (pathname: string) => boolean; character: string }> = [

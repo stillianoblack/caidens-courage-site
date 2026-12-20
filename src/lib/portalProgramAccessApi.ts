@@ -17,7 +17,7 @@ export type PortalProgramAccessResult =
       claimCodeContext?: PortalProgramAccessClaimContext;
       matchedStudentIds?: string[];
     }
-  | { status: 'not_found' | 'invalid_credential' | 'unavailable' | 'error' };
+  | { status: 'not_found' | 'invalid_credential' | 'verification_required' | 'unavailable' | 'error' };
 
 export async function fetchPortalProgramAccess(input: {
   accessCode: string;
@@ -25,6 +25,7 @@ export async function fetchPortalProgramAccess(input: {
   credential?: string;
   rememberDevice?: boolean;
   completeParentClaim?: boolean;
+  verificationCode?: string;
 }): Promise<PortalProgramAccessResult> {
   let response: Response;
   try {
@@ -38,6 +39,7 @@ export async function fetchPortalProgramAccess(input: {
         credential: input.credential,
         rememberDevice: input.rememberDevice,
         completeParentClaim: input.completeParentClaim,
+        verificationCode: input.verificationCode,
       }),
     });
   } catch {
@@ -48,6 +50,15 @@ export async function fetchPortalProgramAccess(input: {
   if (response.status === 404) return { status: 'not_found' };
   if (response.status === 403 && body?.code === 'credential_not_connected') {
     return { status: 'invalid_credential' };
+  }
+  if (response.status === 403 && body?.code === 'verification_required') {
+    return { status: 'verification_required' };
+  }
+  if (response.status === 403 && body?.code === 'account_recovery_required') {
+    return { status: 'invalid_credential' };
+  }
+  if (response.status === 429 && body?.code === 'rate_limited') {
+    return { status: 'error' };
   }
   if (!response.ok) return { status: response.status >= 500 ? 'unavailable' : 'error' };
   if (

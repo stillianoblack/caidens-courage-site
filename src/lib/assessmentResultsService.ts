@@ -6,7 +6,7 @@ import type { AdultAssessmentRecord } from './adultAssessmentStorage';
 import { readActivePilotProgram } from '../config/activePilotProgram';
 import { PORTAL_CONNECTION_ERROR_MESSAGE } from './portalAccessCodes';
 import { DASHBOARD_FETCH_TIMEOUT_MS, withTimeout } from './fetchWithTimeout';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { isSupabaseConfigured } from './supabaseClient';
 import {
   CHILD_BASELINE_ASSESSMENT_TYPE,
   isChildBaselineAssessmentType,
@@ -14,12 +14,10 @@ import {
 import { resolveTrackingProgramCode } from './activeProgramContext';
 import {
   ensureStudentParticipantForSave,
-  findOrCreateParticipant,
   resolveStudentGroupNameForSave,
   saveAssessmentResult,
 } from './pilotTrackingService';
 import {
-  logTrackingSave,
   logTrackingSaveError,
   TRACKING_SAVE_WARNING,
 } from './trackingSaveLog';
@@ -86,42 +84,11 @@ export type StudentAssessmentSaveInput = {
   answersJson?: Record<string, unknown>;
 };
 
-function buildLegacyStudentAssessmentRow(
-  input: StudentAssessmentSaveInput,
-  participantId: string,
-  programCode: string,
-): Omit<AssessmentResultRow, 'id'> {
-  const program = readActivePilotProgram();
-  const payload: Omit<AssessmentResultRow, 'id'> = {
-    nickname: input.nickname,
-    child_nickname: input.nickname,
-    student_id: participantId,
-    assessment_type: input.assessmentType,
-    program_code: programCode,
-    group_name: input.groupName,
-    feelings_score: input.feelingsScore,
-    reading_score: input.readingScore,
-    focus_moves_score: input.focusScore,
-    modules_completed: input.modulesCompleted,
-    completed_at: input.completedAt || new Date().toISOString(),
-    role: 'student',
-  };
-
-  if (program?.programName) {
-    payload.program_name = program.programName;
-  }
-  if (program?.familyAccessCode) {
-    payload.family_code = program.familyAccessCode;
-  }
-
-  return payload;
-}
-
 /** Single participant upsert, then writes to assessment_results_v2 and assessment_results. */
 export async function saveStudentAssessmentToSupabase(
   input: StudentAssessmentSaveInput,
 ): Promise<BaselineSubmitResult> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (!isSupabaseConfigured()) {
     return { success: false, message: TRACKING_SAVE_WARNING };
   }
 
@@ -177,57 +144,18 @@ export async function saveStudentAssessmentToSupabase(
       completed_at: input.completedAt,
     });
 
-    const payload = buildLegacyStudentAssessmentRow(input, participantId, resolvedProgramCode);
-    const { data, error } = await supabase.from('assessment_results').insert(payload).select('id').single();
-
-    if (error) {
-      logTrackingSaveError({
-        table: 'assessment_results',
-        operation: 'insert',
-        participantId,
-        participantName,
-        role: 'student',
-        programCode,
-        assessmentType: input.assessmentType,
-        response: data,
-        error,
-      });
-    } else {
-      logTrackingSave({
-        table: 'assessment_results',
-        operation: 'insert',
-        participantId,
-        participantName,
-        role: 'student',
-        programCode,
-        assessmentType: input.assessmentType,
-        response: data,
-      });
+    const { hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+    if (hasAuthorizedAcademySession()) {
+      if (!v2Result.success) {
+        return { success: false, message: TRACKING_SAVE_WARNING };
+      }
+      return {
+        success: true,
+        message: 'B-4 Check-In saved. Your Weekly Adventures are ready.',
+      };
     }
 
-    if (!v2Result.success) {
-      logTrackingSaveError({
-        table: 'assessment_results_v2',
-        operation: 'insert',
-        participantId,
-        participantName,
-        role: 'student',
-        programCode,
-        assessmentType: input.assessmentType,
-        error: v2Result.message,
-      });
-    }
-
-    if (participantSource === 'local' || error || !v2Result.success) {
-      return { success: false, message: TRACKING_SAVE_WARNING };
-    }
-
-    return {
-      success: true,
-      message: isChildBaselineAssessmentType(input.assessmentType)
-        ? 'B-4 Check-In saved. Your Weekly Adventures are ready.'
-        : 'Growth check saved.',
-    };
+    return { success: false, message: TRACKING_SAVE_WARNING };
   } catch (err) {
     logTrackingSaveError({
       table: 'assessment_results',
@@ -342,7 +270,7 @@ export async function saveAdultAssessmentToSupabase(
   record: AdultAssessmentRecord,
   extras?: { answersJson?: Record<string, unknown> },
 ): Promise<BaselineSubmitResult> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (!isSupabaseConfigured()) {
     return { success: false, message: TRACKING_SAVE_WARNING };
   }
 
@@ -352,115 +280,39 @@ export async function saveAdultAssessmentToSupabase(
   }
 
   const assessmentType = record.phase === 'baseline' ? 'adult_pre' : 'adult_post';
-  const participantName = record.firstName;
 
   try {
-    const { participantId, source: participantSource } = await findOrCreateParticipant({
-      role: 'adult',
-      first_name: record.firstName,
-      email: record.email,
-      adult_role: record.role,
-      program_code: programCode,
-      organization: record.organization,
-      child_age_range: record.childAgeRange,
-      email_opt_in: record.emailOptIn,
-    });
-
-    const v2Result = await saveAssessmentResult({
-      participant_id: participantId,
-      role: 'adult',
-      program_code: programCode,
-      assessment_type: assessmentType,
-      understanding_score: record.understandingScore,
-      support_score: record.supportScore,
-      total_score: record.totalScore,
-      max_score: record.totalQuestions,
-      answers_json: extras?.answersJson,
-      completed_at: record.completedAt,
-    });
-
-    const payload = adultRecordToSupabaseRow(record);
-    const { data, error } = await supabase.from('assessment_results').insert(payload).select('id').single();
-
-    if (error) {
-      logTrackingSaveError({
-        table: 'assessment_results',
-        operation: 'insert',
-        participantId,
-        participantName,
+    const { hasAuthorizedAcademySession, saveAuthorizedAssessment } = await import('./portalAcademyRecordsApi');
+    if (hasAuthorizedAcademySession()) {
+      const saved = await saveAuthorizedAssessment({
         role: 'adult',
-        programCode,
-        assessmentType: record.assessmentType,
-        response: data,
-        error,
+        firstName: record.firstName,
+        email: record.email,
+        adultRole: record.role,
+        assessment: {
+          assessment_type: assessmentType,
+          first_name: record.firstName,
+          email: record.email,
+          total_score: record.totalScore,
+          understanding_score: record.understandingScore,
+          support_score: record.supportScore,
+          max_score: record.totalQuestions,
+          completed_at: record.completedAt,
+          answers_json: extras?.answersJson,
+        },
       });
-      if (!v2Result.success) {
-        return { success: false, message: TRACKING_SAVE_WARNING };
-      }
-    } else {
-      logTrackingSave({
-        table: 'assessment_results',
-        operation: 'insert',
-        participantId,
-        participantName,
-        role: 'adult',
-        programCode,
-        assessmentType: record.assessmentType,
-        response: data,
-      });
-    }
-
-    if (!v2Result.success) {
-      logTrackingSaveError({
-        table: 'assessment_results_v2',
-        operation: 'insert',
-        participantId,
-        participantName,
-        role: 'adult',
-        programCode,
-        assessmentType,
-        error: v2Result.message,
-      });
-      if (error) {
-        return { success: false, message: TRACKING_SAVE_WARNING };
-      }
-    }
-
-    if (participantSource === 'local' || (!v2Result.success && error)) {
-      return { success: false, message: TRACKING_SAVE_WARNING };
-    }
-
-    if (programCode.trim().toUpperCase().startsWith('FAMILY-')) {
-      console.info('[PARENT_ASSESSMENT_SAVE]', {
-        program_code: programCode,
-        participant_id: participantId,
-        assessment_type: assessmentType,
-        parent_email: record.email,
-        parent_first_name: record.firstName,
-        total_score: record.totalScore,
-        completed_at: record.completedAt,
-      });
-    }
-
-    return {
-      success: true,
-      message:
-        record.phase === 'baseline'
+      return {
+        success: true,
+        message: saved.v2Saved
           ? 'Adult baseline saved. Training missions are now unlocked.'
-          : 'Adult growth check saved. Your certificate is ready.',
-    };
-  } catch (err) {
-    logTrackingSaveError({
-      table: 'assessment_results',
-      operation: 'insert',
-      participantName,
-      role: 'adult',
-      programCode,
-      assessmentType: record.assessmentType,
-      error: err,
-    });
+          : 'Adult results were saved. Detailed history will finish syncing.',
+      };
+    }
+  } catch {
     return { success: false, message: TRACKING_SAVE_WARNING };
   }
+
+  return { success: false, message: TRACKING_SAVE_WARNING };
 }
 
 /** @deprecated Use saveAdultAssessmentToSupabase */
@@ -529,36 +381,20 @@ export async function fetchAssessmentResultsFromSupabase(programCode?: string): 
   results: B4BaselineCheckRecord[];
   error?: string;
 }> {
-  if (!isSupabaseConfigured() || !supabase) {
+  if (!isSupabaseConfigured()) {
     return { results: [], error: 'missing_env' };
   }
 
+  const { fetchAuthorizedAssessments, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (!hasAuthorizedAcademySession()) {
+    return { results: [], error: 'authorized_session_required' };
+  }
   try {
-    let query = supabase.from('assessment_results').select('*').order('completed_at', { ascending: false });
-
-    if (programCode?.trim()) {
-      query = query.eq('program_code', programCode.trim());
-    }
-
-    const { data, error } = await query;
-
-    console.log('[DASHBOARD] Supabase query response:', { data, error });
-
-    if (error) {
-      console.warn('[assessment_results] select failed:', error.message);
-      return { results: [], error: error.message };
-    }
-
-    const rows = (data ?? []) as AssessmentResultRow[];
+    const payload = await fetchAuthorizedAssessments();
+    const rows = (payload.legacy ?? []) as AssessmentResultRow[];
     const studentRows = rows.filter(isStudentBaselineRow);
-    const results = studentRows.map(supabaseRowToRecord);
-
-    console.log('[DASHBOARD] Supabase raw row count:', rows.length);
-    console.log('[DASHBOARD] Supabase rows after completedAt filter:', results.length);
-
-    return { results };
-  } catch (err) {
-    console.warn('[assessment_results] select error:', err);
+    return { results: studentRows.map(supabaseRowToRecord) };
+  } catch {
     return { results: [], error: 'fetch_failed' };
   }
 }

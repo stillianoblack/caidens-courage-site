@@ -73,8 +73,17 @@ function ownStudent() {
   return { id: STUDENT_ID, role: 'student', program_code: 'FAM-A', student_pin_enabled: true };
 }
 
+const RUNTIME_HEADERS = {
+  'x-cc-deploy-context': 'production',
+  'x-cc-supabase-project': 'bnopaocdqkknjzmmkaen',
+};
+
 function familyHeaders() {
-  return { 'x-family-program-code': 'FAM-A', 'x-family-access-code': 'CODE-A' };
+  return {
+    'x-family-program-code': 'FAM-A',
+    'x-family-access-code': 'CODE-A',
+    ...RUNTIME_HEADERS,
+  };
 }
 
 function read(file) {
@@ -95,14 +104,22 @@ function progressRow(participantId, missionId) {
 
 describe('academy player records', () => {
   const previousKey = process.env.ACADEMY_CLAIM_CODE_KEY;
+  const previousContext = process.env.CONTEXT;
+  const previousProductionRef = process.env.PRODUCTION_SUPABASE_PROJECT_REF;
 
   beforeEach(() => {
     process.env.ACADEMY_CLAIM_CODE_KEY = ENV.ACADEMY_CLAIM_CODE_KEY;
+    process.env.CONTEXT = 'production';
+    process.env.PRODUCTION_SUPABASE_PROJECT_REF = 'bnopaocdqkknjzmmkaen';
   });
 
   afterEach(() => {
     if (previousKey == null) delete process.env.ACADEMY_CLAIM_CODE_KEY;
     else process.env.ACADEMY_CLAIM_CODE_KEY = previousKey;
+    if (previousContext == null) delete process.env.CONTEXT;
+    else process.env.CONTEXT = previousContext;
+    if (previousProductionRef == null) delete process.env.PRODUCTION_SUPABASE_PROJECT_REF;
+    else process.env.PRODUCTION_SUPABASE_PROJECT_REF = previousProductionRef;
   });
 
   test('prepares a non-destructive player-record migration and keeps the gate off', () => {
@@ -207,7 +224,7 @@ describe('academy player records', () => {
     const cookie = signStudentPlay(STUDENT_ID, ENV, NOW);
     const student = await records.handler({
       httpMethod: 'POST',
-      headers: { cookie: `cc_student_play=${cookie}` },
+      headers: { cookie: `cc_student_play=${cookie}`, ...RUNTIME_HEADERS },
       body: JSON.stringify({
         participantId: STUDENT_ID,
         record: 'progress',
@@ -235,6 +252,7 @@ describe('academy player records', () => {
         'x-camp-program-id': CAMP_ID,
         'x-camp-program-code': 'CAMP-A',
         'x-camp-access-code': 'CAMP-CODE',
+        ...RUNTIME_HEADERS,
       },
       body: JSON.stringify({
         participantId: STUDENT_ID,

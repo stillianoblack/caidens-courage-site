@@ -11,7 +11,6 @@ import {
   type B4BaselineCheckRecord,
 } from './b4BaselineCheckStorage';
 import type { LocalAssessmentV2Record } from './pilotTrackingLocalStorage';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { hasFamilyCompatibilitySession } from './familyPortalChildrenApi';
 import { getFamilyCompatibilityChildSession } from './familyChildSessionApi';
 import { readLocalKidPlaySessionId } from './kidPlaySessionService';
@@ -84,12 +83,13 @@ function archiveRowIsFullyComplete(
 function filterV2BaselineRows(
   participantId: string,
   assessments: LocalAssessmentV2Record[],
-  code?: string,
+  _code?: string,
 ): LocalAssessmentV2Record[] {
   return assessments.filter((row) => {
     if (row.participant_id?.trim() !== participantId) return false;
     if (!isChildBaselineAssessmentType(row.assessment_type)) return false;
-    if (code && normalizeCode(row.program_code) !== normalizeCode(code)) return false;
+    // Participant UUID is authoritative. Family-linked camp assessments keep the camp
+    // program code even when the Family Portal is viewing the family program context.
     return true;
   });
 }
@@ -232,65 +232,47 @@ export function resolveB4CheckInStatusLocal(input: B4CheckInStatusInput = {}): B
 export async function isBaselineAssessmentCompleteRemote(
   input: B4CheckInStatusInput = {},
 ): Promise<boolean> {
-  const code = input.programCode?.trim();
   const participantId = resolveParticipantId(input.participantId);
 
   if (participantId && hasFamilyCompatibilitySession()) {
     const familySessionId = readLocalKidPlaySessionId();
-    if (!familySessionId) return false;
+    if (familySessionId) {
+      try {
+        const session = await getFamilyCompatibilityChildSession(familySessionId);
+        const sessionParticipantId = session.participant_id || session.child_id;
+        if (
+          sessionParticipantId === participantId &&
+          session.resume_payload?.participant_baseline_complete === true
+        ) {
+          return true;
+        }
+      } catch {
+        // Fall through to authorized assessment history.
+      }
+    }
+  }
+
+  const { fetchAuthorizedAssessments, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession() && participantId) {
     try {
-      const session = await getFamilyCompatibilityChildSession(familySessionId);
-      const sessionParticipantId = session.participant_id || session.child_id;
-      return Boolean(
-        sessionParticipantId === participantId &&
-        session.resume_payload?.participant_baseline_complete === true
+      const payload = await fetchAuthorizedAssessments();
+      return payload.results.some(
+        (row) =>
+          row.participant_id === participantId &&
+          row.assessment_type === CHILD_BASELINE_ASSESSMENT_TYPE &&
+          Boolean(row.completed_at?.trim()),
+      ) || payload.legacy.some(
+        (row) =>
+          String(row.student_id || '') === participantId &&
+          String(row.assessment_type || '') === CHILD_BASELINE_ASSESSMENT_TYPE &&
+          Boolean(String(row.completed_at || '').trim()),
       );
     } catch {
       return false;
     }
   }
 
-  if (!isSupabaseConfigured() || !supabase || !code || !participantId) {
-    return false;
-  }
-
-  try {
-    const { data: v2Data, error: v2Error } = await supabase
-      .from('assessment_results_v2')
-      .select('participant_id, program_code, assessment_type, completed_at')
-      .eq('assessment_type', CHILD_BASELINE_ASSESSMENT_TYPE)
-      .eq('program_code', code)
-      .eq('participant_id', participantId)
-      .not('completed_at', 'is', null)
-      .order('completed_at', { ascending: false })
-      .limit(1);
-
-    if (!v2Error && v2Data?.length) {
-      const row = v2Data[0] as { completed_at?: string | null };
-      if (row.completed_at?.trim()) {
-        return true;
-      }
-    }
-
-    const { data, error } = await supabase
-      .from('assessment_results')
-      .select('student_id, completed_at')
-      .eq('assessment_type', CHILD_BASELINE_ASSESSMENT_TYPE)
-      .eq('program_code', code)
-      .eq('student_id', participantId)
-      .not('completed_at', 'is', null)
-      .order('completed_at', { ascending: false })
-      .limit(1);
-
-    if (error || !data?.length) {
-      return false;
-    }
-
-    const row = data[0] as { completed_at?: string | null };
-    return Boolean(row.completed_at?.trim());
-  } catch {
-    return false;
-  }
+  return false;
 }
 
 export async function getB4CheckInStatus(input: B4CheckInStatusInput = {}): Promise<B4CheckInStatusResult> {

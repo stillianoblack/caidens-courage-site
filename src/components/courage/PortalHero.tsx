@@ -7,6 +7,8 @@ type PortalHeroProps = {
   audience: PortalAudienceTab | null;
   accessCode: string;
   parentEmail?: string;
+  claimVerificationCode?: string;
+  claimVerificationRequired?: boolean;
   parentLastName?: string;
   needsLastNameConfirm?: boolean;
   portalIntent?: PortalLoginIntent;
@@ -18,6 +20,7 @@ type PortalHeroProps = {
   onAccessCodeChange: (value: string) => void;
   onPortalIntentChange?: (intent: PortalLoginIntent) => void;
   onParentEmailChange?: (value: string) => void;
+  onClaimVerificationCodeChange?: (value: string) => void;
   onParentLastNameChange?: (value: string) => void;
   onRememberDeviceChange?: (value: boolean) => void;
   onSubmit: (event: React.FormEvent<HTMLFormElement>) => void;
@@ -28,6 +31,8 @@ export default function PortalHero({
   audience,
   accessCode,
   parentEmail,
+  claimVerificationCode,
+  claimVerificationRequired,
   parentLastName,
   needsLastNameConfirm,
   portalIntent,
@@ -39,6 +44,7 @@ export default function PortalHero({
   onAccessCodeChange,
   onPortalIntentChange,
   onParentEmailChange,
+  onClaimVerificationCodeChange,
   onParentLastNameChange,
   onRememberDeviceChange,
   onSubmit,
@@ -75,6 +81,8 @@ export default function PortalHero({
               cardAudienceLabel={identity.cardAudienceLabel}
               accessCode={accessCode}
               parentEmail={parentEmail}
+              claimVerificationCode={claimVerificationCode}
+              claimVerificationRequired={claimVerificationRequired}
               parentLastName={parentLastName}
               needsLastNameConfirm={needsLastNameConfirm}
               portalIntent={portalIntent}
@@ -86,6 +94,7 @@ export default function PortalHero({
               onAccessCodeChange={onAccessCodeChange}
               onPortalIntentChange={onPortalIntentChange}
               onParentEmailChange={onParentEmailChange}
+              onClaimVerificationCodeChange={onClaimVerificationCodeChange}
               onParentLastNameChange={onParentLastNameChange}
               onRememberDeviceChange={onRememberDeviceChange}
               onSubmit={onSubmit}

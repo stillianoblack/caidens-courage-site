@@ -3,6 +3,7 @@ import { PILOT_WEEKLY_JOURNEY } from '../data/pilotDashboardContent';
 import type { ActivityAsset } from '../data/pilotDashboardContent';
 import type { AdventureModuleRecord, WeeklyRewardType } from '../types/adventureModule';
 import type { Week1ExtrasPaths } from '../components/courage-in-the-dark/Week1ExtrasCards';
+import { deliverAdventureAssetUrl } from './adventureAssetDelivery';
 
 export type WeeklyQuestRewardConfig = {
   rewardName: string;
@@ -24,12 +25,12 @@ export function resolveWeekExtrasPaths(
   base: Pick<Week1ExtrasPaths, 'downloadsPath' | 'certificatesPath'>,
 ): Week1ExtrasPaths {
   const week = module?.week_number ?? 1;
-  const modulePdf = module?.weekly_module_pdf_url?.trim() || null;
-  const coloringHref = module?.coloring_page_pdf_url?.trim() || null;
-  const comicPdfHref = module?.comic_pdf_url?.trim() || null;
+  const modulePdf = deliverAdventureAssetUrl(module?.weekly_module_pdf_url) || null;
+  const coloringHref = deliverAdventureAssetUrl(module?.coloring_page_pdf_url) || null;
+  const comicPdfHref = deliverAdventureAssetUrl(module?.comic_pdf_url) || null;
   const certificateHref =
-    module?.certificate_pdf_or_image_url?.trim() ||
-    module?.certificate_url?.trim() ||
+    deliverAdventureAssetUrl(module?.certificate_pdf_or_image_url) ||
+    deliverAdventureAssetUrl(module?.certificate_url) ||
     (week === 1 ? WEEK1_FALLBACK_CERTIFICATE : null);
 
   const discussionHref =
@@ -63,7 +64,7 @@ export function resolveWeeklyQuestReward(
   return {
     rewardName: module.weekly_reward_name.trim(),
     rewardKind,
-    rewardImageUrl: module.weekly_reward_image_url?.trim() || null,
+    rewardImageUrl: deliverAdventureAssetUrl(module.weekly_reward_image_url) || null,
     rewardSvgUrl: module.weekly_reward_svg_url?.trim() || null,
     coinsAwarded: coins > 0 ? coins : undefined,
     rewardType,
@@ -102,7 +103,7 @@ export function buildCmsActivityAssets(modules: AdventureModuleRecord[]): Activi
         id: `cms-coloring-${module.week_number}`,
         title: `${weekLabel} Coloring Page`,
         status: locked ? 'locked' : 'available',
-        href: module.coloring_page_pdf_url.trim(),
+        href: deliverAdventureAssetUrl(module.coloring_page_pdf_url) || module.coloring_page_pdf_url.trim(),
       });
     }
     if (module.comic_pdf_url?.trim()) {
@@ -110,7 +111,7 @@ export function buildCmsActivityAssets(modules: AdventureModuleRecord[]): Activi
         id: `cms-comic-${module.week_number}`,
         title: `${weekLabel} Comic`,
         status: locked ? 'locked' : 'available',
-        href: module.comic_pdf_url.trim(),
+        href: deliverAdventureAssetUrl(module.comic_pdf_url) || module.comic_pdf_url.trim(),
       });
     }
     if (module.weekly_module_pdf_url?.trim()) {
@@ -118,7 +119,7 @@ export function buildCmsActivityAssets(modules: AdventureModuleRecord[]): Activi
         id: `cms-module-${module.week_number}`,
         title: `${weekLabel} Activity Module`,
         status: locked ? 'locked' : 'available',
-        href: module.weekly_module_pdf_url.trim(),
+        href: deliverAdventureAssetUrl(module.weekly_module_pdf_url) || module.weekly_module_pdf_url.trim(),
       });
     }
     if (module.certificate_pdf_or_image_url?.trim()) {
@@ -126,7 +127,7 @@ export function buildCmsActivityAssets(modules: AdventureModuleRecord[]): Activi
         id: `cms-cert-${module.week_number}`,
         title: `${weekLabel} Certificate`,
         status: locked ? 'locked' : 'available',
-        href: module.certificate_pdf_or_image_url.trim(),
+        href: deliverAdventureAssetUrl(module.certificate_pdf_or_image_url) || module.certificate_pdf_or_image_url.trim(),
       });
     }
   }

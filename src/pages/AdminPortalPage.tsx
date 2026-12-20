@@ -7,6 +7,7 @@ import AdminPilotProgramsTab from '../components/admin/tabs/AdminPilotProgramsTa
 import AdminPilotOutcomesTab from '../components/admin/tabs/AdminPilotOutcomesTab';
 import AdminDataCleanupTab from '../components/admin/tabs/AdminDataCleanupTab';
 import AdminAdventuresTab from '../components/admin/tabs/AdminAdventuresTab';
+import AdminEngagementTab from '../components/admin/tabs/AdminEngagementTab';
 import AdminCommerceTab, {
   resolveAdminCommerceSubtab,
   type AdminCommerceSubtab,
@@ -178,6 +179,8 @@ export default function AdminPortalPage() {
         return adminAccessToken ? <AdminPilotOutcomesTab token={adminAccessToken} /> : null;
       case 'adventures':
         return <AdminAdventuresTab onCopied={handleCopied} />;
+      case 'engagement':
+        return <AdminEngagementTab />;
       case 'data-cleanup':
         return <AdminDataCleanupTab programs={directoryPrograms} onChanged={() => void loadPrograms()} />;
       case 'commerce':

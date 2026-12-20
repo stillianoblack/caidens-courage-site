@@ -1,12 +1,19 @@
 import React, { useState } from 'react';
 import { applyProgramPortalUnlock } from '../../config/portalContext';
-import { PROGRAM_DASHBOARD_PATH } from '../../config/courageRoutes';
 import { resolveFamilyKidDefaultLandingPath } from '../../lib/familyKidLanding';
+import { facilitatorReturnSessionPath } from '../../lib/kidPlayReturnSessionRoute';
 import { activateIndependentFamilyPortalSession } from '../../lib/independentFamilyPortalSignup';
+import { activateSecureFacilitatorSession } from '../../lib/facilitatorSessionClient';
+import { fetchPortalProgramAccess } from '../../lib/portalProgramAccessApi';
 import { writeLastPilotProgram } from '../../config/lastPilotProgram';
 import type { ActivePilotProgram } from '../../types/pilotProgram';
 import { isIndependentFamilyProgram } from '../../lib/independentFamilyProgram';
-import { lookupPilotProgramByAdmin } from '../../lib/pilotProgramService';
+import {
+  confirmPilotProgramRecovery,
+  PORTAL_RECOVERY_CODE_FAILURE,
+  PORTAL_RECOVERY_REQUEST_MESSAGE,
+  requestPilotProgramRecovery,
+} from '../../lib/pilotProgramService';
 import { replaceWithPortalRoute } from '../../lib/portalHardNavigation';
 import { useCopyToast } from '../shared/useCopyToast';
 
@@ -14,32 +21,41 @@ type PortalCodeRecoveryProps = {
   onClose: () => void;
 };
 
+type RecoveryPhase = 'request' | 'confirm' | 'verified';
+
 export default function PortalCodeRecovery({ onClose }: PortalCodeRecoveryProps) {
   const { copyWithToast, toast } = useCopyToast();
   const [programName, setProgramName] = useState('');
   const [adminEmail, setAdminEmail] = useState('');
+  const [code, setCode] = useState('');
   const [loading, setLoading] = useState(false);
+  const [phase, setPhase] = useState<RecoveryPhase>('request');
+  const [message, setMessage] = useState('');
   const [program, setProgram] = useState<ActivePilotProgram | null>(null);
   const [matchedName, setMatchedName] = useState<string | null>(null);
-  const [notFound, setNotFound] = useState(false);
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
     setLoading(true);
-    setNotFound(false);
-    setProgram(null);
-    setMatchedName(null);
+    setMessage('');
 
-    const match = await lookupPilotProgramByAdmin(programName, adminEmail);
-    setLoading(false);
-
-    if (!match) {
-      setNotFound(true);
+    if (phase === 'confirm') {
+      const match = await confirmPilotProgramRecovery(programName, adminEmail, code);
+      setLoading(false);
+      if (!match) {
+        setMessage(PORTAL_RECOVERY_CODE_FAILURE);
+        return;
+      }
+      setMatchedName(match.program_name);
+      setProgram(match.program);
+      setPhase('verified');
       return;
     }
 
-    setMatchedName(match.program_name);
-    setProgram(match.program);
+    const requested = await requestPilotProgramRecovery(programName, adminEmail);
+    setLoading(false);
+    setMessage(requested.message || PORTAL_RECOVERY_REQUEST_MESSAGE);
+    if (requested.accepted) setPhase('confirm');
   };
 
   const isIndependentFamily = isIndependentFamilyProgram(program);
@@ -69,34 +85,50 @@ export default function PortalCodeRecovery({ onClose }: PortalCodeRecoveryProps)
         </button>
       </div>
 
-      <form className="portal-recoveryForm" onSubmit={(event) => void handleSubmit(event)}>
-        <label className="portal-recoveryField">
-          <span>Organization / Program Name</span>
-          <input
-            type="text"
-            value={programName}
-            onChange={(event) => setProgramName(event.target.value)}
-            required
-          />
-        </label>
-        <label className="portal-recoveryField">
-          <span>{isIndependentFamily ? 'Parent / Guardian Email' : 'Admin Email'}</span>
-          <input
-            type="email"
-            value={adminEmail}
-            onChange={(event) => setAdminEmail(event.target.value)}
-            required
-          />
-        </label>
-        <button type="submit" className="portal-recoverySubmit" disabled={loading}>
-          {loading ? 'Searching…' : 'Look Up Codes'}
-        </button>
-      </form>
+      {phase !== 'verified' ? (
+        <form className="portal-recoveryForm" onSubmit={(event) => void handleSubmit(event)}>
+          <label className="portal-recoveryField">
+            <span>Organization / Program Name</span>
+            <input
+              type="text"
+              value={programName}
+              onChange={(event) => setProgramName(event.target.value)}
+              required
+              disabled={phase === 'confirm'}
+            />
+          </label>
+          <label className="portal-recoveryField">
+            <span>{isIndependentFamily ? 'Parent / Guardian Email' : 'Admin Email'}</span>
+            <input
+              type="email"
+              value={adminEmail}
+              onChange={(event) => setAdminEmail(event.target.value)}
+              required
+              disabled={phase === 'confirm'}
+            />
+          </label>
+          {phase === 'confirm' ? (
+            <label className="portal-recoveryField">
+              <span>Verification Code</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                autoComplete="one-time-code"
+                value={code}
+                onChange={(event) => setCode(event.target.value)}
+                required
+              />
+            </label>
+          ) : null}
+          <button type="submit" className="portal-recoverySubmit" disabled={loading}>
+            {loading ? 'Sending…' : phase === 'confirm' ? 'Verify Code' : 'Send Verification Code'}
+          </button>
+        </form>
+      ) : null}
 
-      {notFound ? (
-        <p className="portal-recoveryNote" role="alert">
-          We couldn&apos;t find a matching program. Check your spelling or contact the Caiden&apos;s Courage
-          team.
+      {message ? (
+        <p className="portal-recoveryNote" role="status">
+          {message}
         </p>
       ) : null}
 
@@ -143,7 +175,6 @@ export default function PortalCodeRecovery({ onClose }: PortalCodeRecoveryProps)
           <p className="portal-recoveryNote">
             Copy your codes or continue into your portal.
           </p>
-          {/* TODO: Email recovery link when admin requests forgotten codes via Supabase Edge Function or external email service. */}
 
           <div className="portal-recoveryActions">
             {isIndependentFamily ? (
@@ -156,15 +187,26 @@ export default function PortalCodeRecovery({ onClose }: PortalCodeRecoveryProps)
                   type="button"
                   className="portal-recoveryContinueBtn"
                   onClick={() => {
-                    if (!program?.facilitatorAccessCode) return;
-                    applyProgramPortalUnlock(program, 'facilitator', program.facilitatorAccessCode);
-                    writeLastPilotProgram(
-                      program,
-                      'facilitator',
-                      adminEmail.trim(),
-                      program.facilitatorAccessCode,
-                    );
-                    replaceWithPortalRoute(PROGRAM_DASHBOARD_PATH);
+                    void (async () => {
+                      if (!program?.facilitatorAccessCode) return;
+                      const access = await fetchPortalProgramAccess({
+                        accessCode: program.facilitatorAccessCode,
+                        intent: 'facilitator',
+                        credential: adminEmail.trim(),
+                      });
+                      if (access.status !== 'found' || access.role !== 'facilitator') {
+                        setMessage('We could not open the facilitator portal. Try again.');
+                        return;
+                      }
+                      activateSecureFacilitatorSession(access.program);
+                      writeLastPilotProgram(
+                        access.program,
+                        'facilitator',
+                        adminEmail.trim(),
+                        program.facilitatorAccessCode,
+                      );
+                      replaceWithPortalRoute(facilitatorReturnSessionPath());
+                    })();
                   }}
                 >
                   Continue as Facilitator

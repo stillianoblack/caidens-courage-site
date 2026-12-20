@@ -157,7 +157,7 @@ describe('membership stays out of other roles', () => {
         </MemoryRouter>
       </ToastProvider>,
     );
-    expect(await screen.findByText(/taking longer than expected/i)).toBeInTheDocument();
+    expect(await screen.findByText(/taking longer than expected/i, {}, { timeout: 3000 })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Membership details' })).not.toBeInTheDocument();
     expect(screen.queryByText('$12.99/month')).not.toBeInTheDocument();
   });

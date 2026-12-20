@@ -1,6 +1,5 @@
 const { correlationId, getServerSupabase, json } = require('./_lib/crmAuth');
 const { authorizeAcademyActor, enforcePremiumAccess } = require('./_lib/academyAccess');
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const STATUSES = new Set(['draft', 'scheduled', 'active', 'archived']);
 const PUBLISHED = new Set(['active', 'scheduled']);
@@ -78,12 +77,22 @@ function sortAdventures(rows) {
   });
 }
 
-async function readAdventures(client, { publishedOnly }) {
+function publicAdventure(row, { includeFacilitatorKit }) {
+  if (includeFacilitatorKit) return row;
+  const { facilitator_kit_pdf_url: _kit, ...rest } = row;
+  return rest;
+}
+
+async function readAdventures(client, { publishedOnly, includeFacilitatorKit = false }) {
   const result = await client.from('adventures').select('*');
   if (result?.error) return { status: 503, code: 'adventure_lookup_failed' };
   const rows = Array.isArray(result?.data) ? result.data : [];
-  const visible = publishedOnly ? rows.filter((row) => PUBLISHED.has(row.status)) : rows;
-  return { modules: sortAdventures(visible) };
+  const visible = publishedOnly
+    ? rows.filter((row) => PUBLISHED.has(row.status) && row.is_admin_preview !== true)
+    : rows;
+  return {
+    modules: sortAdventures(visible).map((row) => publicAdventure(row, { includeFacilitatorKit })),
+  };
 }
 
 async function adminContext(event, client, requireAdmin) {
@@ -157,7 +166,10 @@ exports.handler = async (event, _context, deps = {}) => {
       }, id);
     }
     const publishedOnly = !(scope === 'all' && actor.actor === 'program');
-    const read = await readAdventures(client, { publishedOnly });
+    const read = await readAdventures(client, {
+      publishedOnly,
+      includeFacilitatorKit: actor.actor === 'program',
+    });
     if (!read.modules) return json(read.status, { success: false, code: read.code, progressRetained: true }, id);
     return json(200, { success: true, modules: read.modules }, id);
   }
@@ -165,7 +177,7 @@ exports.handler = async (event, _context, deps = {}) => {
   if (scope === 'all') {
     const admin = await adminContext(event, client, requireAdmin);
     if (admin) {
-      const read = await readAdventures(client, { publishedOnly: false });
+      const read = await readAdventures(client, { publishedOnly: false, includeFacilitatorKit: true });
       if (!read.modules) return json(read.status, { success: false, code: read.code }, id);
       return json(200, { success: true, modules: read.modules }, id);
     }

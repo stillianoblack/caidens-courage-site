@@ -1,5 +1,6 @@
 import type { AdventureModuleRecord } from '../types/adventureModule';
 import { resolveAdventureComicThumbnailUrl } from './adventureThumbnail';
+import { deliverAdventureAssetUrl } from './adventureAssetDelivery';
 import { resolveAdventureHeroMapSrc, resolveAdventureImageUrl } from './adventureMapMissions';
 
 export type WeeklyAdventureThumbnailSource =
@@ -23,8 +24,8 @@ function firstMissionImageUrl(module: AdventureModuleRecord | null | undefined):
   if (!module?.hotspots?.length) return null;
   for (const spot of module.hotspots) {
     const image =
-      spot.character_image_url?.trim() ||
-      spot.reward_image_url?.trim() ||
+      deliverAdventureAssetUrl(spot.character_image_url) ||
+      deliverAdventureAssetUrl(spot.reward_image_url) ||
       null;
     if (image) return image;
   }
@@ -76,7 +77,7 @@ export function resolveWeeklyAdventureThumbnail(input: {
     null;
   if (weekHero) {
     return {
-      url: weekHero,
+      url: deliverAdventureAssetUrl(weekHero) || weekHero,
       source: 'week_hero_map',
       fallbackReason: 'No comic thumbnail — using weekly map/hero image.',
     };

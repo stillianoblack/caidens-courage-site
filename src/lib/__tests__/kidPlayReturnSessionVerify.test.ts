@@ -1,60 +1,29 @@
-import { supabase, isSupabaseConfigured } from '../supabaseClient';
 import {
   detectReturnSessionParentEmailMatch,
   verifyReturnSessionParentEmailMatch,
 } from '../kidPlayReturnSessionVerify';
 import { writeStudentPinSession } from '../studentPinSession';
 
-jest.mock('../fetchWithTimeout', () => ({
-  withTimeout: <T,>(promise: PromiseLike<T>) => Promise.resolve(promise),
-  DASHBOARD_FETCH_TIMEOUT_MS: 5000,
+jest.mock('../familyPortalChildrenApi', () => ({
+  hasFamilyCompatibilitySession: () => true,
 }));
 
-jest.mock('../supabaseClient', () => ({
-  isSupabaseConfigured: jest.fn(() => true),
-  supabase: {
-    from: jest.fn(),
-  },
+jest.mock('../campChildSessionApi', () => ({
+  hasCampCompatibilitySession: () => false,
 }));
 
-const mockedFrom = supabase!.from as jest.Mock;
+jest.mock('../portalAcademyRecordsApi', () => ({
+  fetchAuthorizedFamilyLinks: jest.fn(),
+}));
 
-function mockStudentLinkLookup(rows: Array<{ parent_email?: string | null }>, guardianEmail = '') {
-  mockedFrom.mockImplementation((table: string) => {
-    if (table === 'student_family_links') {
-      return {
-        select: () => ({
-          eq: async () => ({ data: rows, error: null }),
-        }),
-      };
-    }
-    if (table === 'participants') {
-      return {
-        select: () => ({
-          eq: () => ({
-            eq: () => ({
-              maybeSingle: async () => ({
-                data: { guardian_email: guardianEmail },
-                error: null,
-              }),
-            }),
-          }),
-        }),
-      };
-    }
-    return {
-      select: () => ({
-        eq: async () => ({ data: [], error: null }),
-      }),
-    };
-  });
-}
+const { fetchAuthorizedFamilyLinks } = jest.requireMock('../portalAcademyRecordsApi') as {
+  fetchAuthorizedFamilyLinks: jest.Mock;
+};
 
 describe('verifyReturnSessionParentEmailMatch', () => {
   beforeEach(() => {
     window.localStorage.clear();
     jest.clearAllMocks();
-    (isSupabaseConfigured as jest.Mock).mockReturnValue(true);
   });
 
   test('linked parent email on active student passes without cached parent session', async () => {
@@ -64,23 +33,27 @@ describe('verifyReturnSessionParentEmailMatch', () => {
       displayName: 'Caiden',
       verifiedAt: new Date().toISOString(),
     });
-    mockStudentLinkLookup([{ parent_email: 'v.maddox2015@gmail.com' }]);
+    fetchAuthorizedFamilyLinks.mockResolvedValue([
+      { student_id: 'child-caiden', parent_email: 'guardian.return@example.test' },
+    ]);
 
     await expect(
       verifyReturnSessionParentEmailMatch({
-        email: 'v.maddox2015@gmail.com',
+        email: 'guardian.return@example.test',
         activeStudentId: 'child-caiden',
       }),
     ).resolves.toBe(true);
-    expect(detectReturnSessionParentEmailMatch('v.maddox2015@gmail.com')).toBe(false);
+    expect(detectReturnSessionParentEmailMatch('guardian.return@example.test')).toBe(false);
   });
 
   test('wrong parent email is rejected when active student is known', async () => {
-    mockStudentLinkLookup([{ parent_email: 'v.maddox2015@gmail.com' }]);
+    fetchAuthorizedFamilyLinks.mockResolvedValue([
+      { student_id: 'child-caiden', parent_email: 'guardian.return@example.test' },
+    ]);
 
     await expect(
       verifyReturnSessionParentEmailMatch({
-        email: 'other.parent@example.com',
+        email: 'other.parent@example.test',
         activeStudentId: 'child-caiden',
       }),
     ).resolves.toBe(false);

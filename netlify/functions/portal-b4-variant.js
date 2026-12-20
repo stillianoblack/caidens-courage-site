@@ -8,6 +8,7 @@ const {
   participantForCamp,
   sessionForCamp,
 } = require('./_lib/campCompatibilityAuth');
+const { authorizeStudentPlay } = require('./_lib/academyAccess');
 
 const ALLOWED_VARIANTS = new Set(['courage', 'pattern', 'shield', 'anchor', 'fusion']);
 
@@ -67,6 +68,11 @@ exports.handler = async (event) => {
       familySession.program.program_code,
     );
     if (authorized) authorizationMode = 'family_compatibility';
+  }
+  if (!authorized) {
+    const student = await authorizeStudentPlay(event, supabase);
+    authorized = student.participant?.id === participantId;
+    if (authorized) authorizationMode = 'student_play_cookie';
   }
   if (!authorized) {
     const campSession = await authorizeCampKidSession(event, supabase, participantId);

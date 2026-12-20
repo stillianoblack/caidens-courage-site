@@ -1,4 +1,3 @@
-import { isSupabaseConfigured, supabase } from './supabaseClient.js';
 import { normalizeAccessCodeForIdentity } from './portalCodeIdentity';
 import { syncLocalProgramDisplayName } from './familyProgramDisplayNameService';
 import {
@@ -93,12 +92,6 @@ function normalizeOptionalCode(value?: string | null): string | null {
 
 function parseReport(value: unknown): ProgramCodeUpdateReport {
   return value as ProgramCodeUpdateReport;
-}
-
-function resolveRpcClient(): RenameProgramRpcClient | null {
-  if (rpcClientOverride) return rpcClientOverride;
-  if (!isSupabaseConfigured() || !supabase) return null;
-  return supabase as unknown as RenameProgramRpcClient;
 }
 
 function programWithRenamedCodes(
@@ -255,19 +248,43 @@ export async function renamePilotProgramTransaction(
     return { success: false, message: 'Old and new program codes are required.' };
   }
 
-  const client = resolveRpcClient();
-  if (!client) {
-    return { success: false, message: 'Supabase is not configured.' };
+  let data: unknown = null;
+  let error: { message: string } | null = null;
+  if (rpcClientOverride) {
+    const rpcResult = await rpcClientOverride.rpc('rename_pilot_program_transaction', {
+      old_program_code_input: oldCode,
+      new_program_code_input: newCode,
+      new_program_name_input: input.programName?.trim() || null,
+      new_group_name_input: input.groupName === undefined ? null : input.groupName.trim(),
+      new_family_access_code_input: normalizeOptionalCode(input.familyAccessCode),
+      new_facilitator_access_code_input: normalizeOptionalCode(input.facilitatorAccessCode),
+    });
+    data = rpcResult.data;
+    error = rpcResult.error;
+  } else {
+    const { campCompatibilityHeaders, hasCampCompatibilitySession } = await import('./campChildSessionApi');
+    const headers = hasCampCompatibilitySession()
+      ? campCompatibilityHeaders()
+      : { 'Content-Type': 'application/json' };
+    const response = await fetch('/.netlify/functions/facilitator-rename-program', {
+      method: 'POST',
+      credentials: 'include',
+      headers,
+      body: JSON.stringify({
+        oldProgramCode: oldCode,
+        newProgramCode: newCode,
+        programName: input.programName?.trim() || null,
+        groupName: input.groupName === undefined ? null : input.groupName.trim(),
+        familyAccessCode: normalizeOptionalCode(input.familyAccessCode),
+        facilitatorAccessCode: normalizeOptionalCode(input.facilitatorAccessCode),
+      }),
+    });
+    const payload = await response.json().catch(() => null);
+    data = payload?.report ?? null;
+    error = !response.ok || !payload?.success
+      ? { message: payload?.message || payload?.code || 'Program code update failed.' }
+      : null;
   }
-
-  const { data, error } = await client.rpc('rename_pilot_program_transaction', {
-    old_program_code_input: oldCode,
-    new_program_code_input: newCode,
-    new_program_name_input: input.programName?.trim() || null,
-    new_group_name_input: input.groupName === undefined ? null : input.groupName.trim(),
-    new_family_access_code_input: normalizeOptionalCode(input.familyAccessCode),
-    new_facilitator_access_code_input: normalizeOptionalCode(input.facilitatorAccessCode),
-  });
 
   if (error) {
     return { success: false, message: error.message };

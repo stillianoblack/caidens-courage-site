@@ -181,8 +181,10 @@ export function launchWeeklyMission(input: LaunchWeeklyMissionInput): boolean {
     return false;
   }
 
+  const launchingCheckIn =
+    missionId === 'b4-self-check-in' || /\/b4\/check-in/.test(route);
   const finalRoute =
-    baselineLocked && input.mission.id === 'b4'
+    launchingCheckIn
       ? appendBaselineCheckInSource(route, BASELINE_CHECKIN_SOURCE_WEEKLY)
       : route;
 

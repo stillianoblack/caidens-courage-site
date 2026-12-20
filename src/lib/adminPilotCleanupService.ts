@@ -1,14 +1,7 @@
-import { getConfiguredAdminEmail } from '../config/adminAccess';
 import type { PilotProgramRecord } from '../types/pilotProgram';
 import { updateProgramDisplayNameByCode } from './familyProgramDisplayNameService';
 import { renamePilotProgramTransaction } from './renamePilotProgramTransaction';
-import {
-  getPilotProgramProtectionDecision,
-  normalizePilotProgramProtectionLevel,
-  PROTECTION_ACTION_BLOCKED_MESSAGE,
-  resolvePilotProgramProtectionLevel,
-} from './pilotProgramProtection';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { postAdminFunction } from './adminAuthorizedApi';
 
 export type PilotCleanupTableCount = {
   table: string;
@@ -35,85 +28,20 @@ export type PilotArchiveResult = {
   message: string;
 };
 
-const CLEANUP_TABLES: Array<{
-  table: string;
-  countByProgram: (programCode: string) => Promise<number>;
-}> = [
-  {
-    table: 'pilot_programs',
-    countByProgram: async (programCode) => {
-      if (!supabase) return 0;
-      const { count, error } = await supabase
-        .from('pilot_programs')
-        .select('id', { count: 'exact', head: true })
-        .eq('program_code', programCode);
-      if (error) throw new Error(error.message);
-      return count ?? 0;
-    },
-  },
-  {
-    table: 'participants',
-    countByProgram: async (programCode) => countEq('participants', 'program_code', programCode),
-  },
-  {
-    table: 'assessment_results_v2',
-    countByProgram: async (programCode) => countEq('assessment_results_v2', 'program_code', programCode),
-  },
-  {
-    table: 'assessment_results',
-    countByProgram: async (programCode) => countEq('assessment_results', 'program_code', programCode),
-  },
-  {
-    table: 'module_results',
-    countByProgram: async (programCode) => countEq('module_results', 'program_code', programCode),
-  },
-  {
-    table: 'student_gallery_items',
-    countByProgram: async (programCode) => countEq('student_gallery_items', 'program_code', programCode),
-  },
-  {
-    table: 'student_family_links',
-    countByProgram: async (programCode) => {
-      if (!supabase) return 0;
-      const { count, error } = await supabase
-        .from('student_family_links')
-        .select('id', { count: 'exact', head: true })
-        .or(`camp_program_code.eq.${programCode},family_program_code.eq.${programCode}`);
-      if (error) throw new Error(error.message);
-      return count ?? 0;
-    },
-  },
-  {
-    table: 'family_child_goals',
-    countByProgram: async (programCode) => countEq('family_child_goals', 'family_program_code', programCode),
-  },
-  {
-    table: 'program_goals',
-    countByProgram: async (programCode) => countEq('program_goals', 'program_code', programCode),
-  },
-];
-
-async function countEq(table: string, column: string, value: string): Promise<number> {
-  if (!supabase) return 0;
-  const { count, error } = await supabase
-    .from(table)
-    .select('id', { count: 'exact', head: true })
-    .eq(column, value);
-  if (error) {
-    if (/relation|does not exist/i.test(error.message)) return 0;
-    throw new Error(error.message);
-  }
-  return count ?? 0;
-}
-
-async function detectArchiveColumns(): Promise<boolean> {
-  if (!supabase) return false;
-  const { data, error } = await supabase.from('pilot_programs').select('archived_at, archived_by').limit(1);
-  if (error) {
-    if (/archived_at|column/i.test(error.message)) return false;
-    return false;
-  }
-  return Array.isArray(data);
+function emptyPreview(programCode: string, error: string): PilotCleanupPreview {
+  return {
+    programCode,
+    programName: '',
+    pilotStatus: '',
+    canArchive: false,
+    canDelete: false,
+    canRegenerateCodes: false,
+    canChangePortalType: false,
+    protectionLevel: 'testing',
+    archiveColumnsAvailable: false,
+    tables: [],
+    error,
+  };
 }
 
 export async function fetchPilotProgramAdminStats(programCode: string): Promise<PilotCleanupTableCount[]> {
@@ -123,216 +51,40 @@ export async function fetchPilotProgramAdminStats(programCode: string): Promise<
 
 export async function previewPilotCleanup(programCode: string): Promise<PilotCleanupPreview> {
   const code = programCode.trim().toUpperCase();
-  if (!code) {
-    return {
-      programCode: '',
-      programName: '',
-        pilotStatus: '',
-        canArchive: false,
-        canDelete: false,
-        canRegenerateCodes: false,
-        canChangePortalType: false,
-        protectionLevel: 'testing',
-      archiveColumnsAvailable: false,
-      tables: [],
-      error: 'Program code is required.',
-    };
-  }
-
-  if (!isSupabaseConfigured() || !supabase) {
-    return {
-      programCode: code,
-      programName: '',
-      pilotStatus: '',
-      canArchive: false,
-      canDelete: false,
-      canRegenerateCodes: false,
-      canChangePortalType: false,
-      protectionLevel: 'testing',
-      archiveColumnsAvailable: false,
-      tables: [],
-      error: 'Supabase is not configured.',
-    };
-  }
-
-  const archiveColumnsAvailable = await detectArchiveColumns();
-
-  const { data: programRow, error: programError } = await supabase
-    .from('pilot_programs')
-    .select('program_name, pilot_status, protection_level')
-    .eq('program_code', code)
-    .maybeSingle();
-
-  if (programError) {
-    return {
-      programCode: code,
-      programName: '',
-      pilotStatus: '',
-      canArchive: false,
-      canDelete: false,
-      canRegenerateCodes: false,
-      canChangePortalType: false,
-      protectionLevel: 'testing',
-      archiveColumnsAvailable,
-      tables: [],
-      error: programError.message,
-    };
-  }
-
-  if (!programRow) {
-    return {
-      programCode: code,
-      programName: '',
-      pilotStatus: '',
-      canArchive: false,
-      canDelete: false,
-      canRegenerateCodes: false,
-      canChangePortalType: false,
-      protectionLevel: 'testing',
-      archiveColumnsAvailable,
-      tables: [],
-      error: 'Pilot program not found.',
-    };
-  }
-
-  const tables: PilotCleanupTableCount[] = [];
-  for (const entry of CLEANUP_TABLES) {
-    try {
-      const count = await entry.countByProgram(code);
-      tables.push({ table: entry.table, count });
-    } catch (err) {
-      tables.push({
-        table: entry.table,
-        count: 0,
-        note: err instanceof Error ? err.message : 'Count unavailable',
-      });
-    }
-  }
-
-  const protectionProgram = programRow as Pick<PilotProgramRecord, 'protection_level' | 'pilot_status'>;
-  const archiveDecision = getPilotProgramProtectionDecision(protectionProgram, 'archive');
-  const deleteDecision = getPilotProgramProtectionDecision(protectionProgram, 'delete');
-  const regenerateDecision = getPilotProgramProtectionDecision(protectionProgram, 'regenerate_codes');
-  const portalTypeDecision = getPilotProgramProtectionDecision(protectionProgram, 'change_portal_type');
-
-  return {
+  if (!code) return emptyPreview('', 'Program code is required.');
+  const result = await postAdminFunction<PilotCleanupPreview>('/.netlify/functions/admin-pilot-cleanup', {
+    action: 'preview',
     programCode: code,
-    programName: programRow.program_name ?? '',
-    pilotStatus: programRow.pilot_status ?? '',
-    canArchive: archiveDecision.allowed,
-    canDelete: deleteDecision.allowed,
-    canRegenerateCodes: regenerateDecision.allowed,
-    canChangePortalType: portalTypeDecision.allowed,
-    protectionLevel: resolvePilotProgramProtectionLevel(protectionProgram),
-    archiveColumnsAvailable,
-    tables,
+  });
+  if (!result.payload) return emptyPreview(code, 'Admin cleanup is unavailable.');
+  return result.payload;
+}
+
+async function mutateCleanup(action: string, programCode: string, extra: Record<string, unknown> = {}): Promise<PilotArchiveResult> {
+  const code = programCode.trim().toUpperCase();
+  if (!code) return { success: false, message: 'Program code is required.' };
+  const result = await postAdminFunction<PilotArchiveResult>('/.netlify/functions/admin-pilot-cleanup', {
+    action,
+    programCode: code,
+    ...extra,
+  });
+  if (!result.payload) return { success: false, message: 'Admin cleanup is unavailable.' };
+  return {
+    success: Boolean(result.payload.success),
+    message: result.payload.message || (result.ok ? 'Updated.' : 'Admin cleanup failed.'),
   };
 }
 
 export async function archivePilotProgram(programCode: string): Promise<PilotArchiveResult> {
-  const code = programCode.trim().toUpperCase();
-
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, message: 'Supabase is not configured.' };
-  }
-
-  const { data: programRow, error: programError } = await supabase
-    .from('pilot_programs')
-    .select('pilot_status, protection_level')
-    .eq('program_code', code)
-    .maybeSingle();
-  if (programError) return { success: false, message: programError.message };
-  if (!programRow) return { success: false, message: 'Pilot program not found.' };
-  const archiveDecision = getPilotProgramProtectionDecision(
-    programRow as Pick<PilotProgramRecord, 'protection_level' | 'pilot_status'>,
-    'archive',
-  );
-  if (!archiveDecision.allowed) {
-    return { success: false, message: archiveDecision.message ?? PROTECTION_ACTION_BLOCKED_MESSAGE };
-  }
-
-  const archiveColumnsAvailable = await detectArchiveColumns();
-  if (!archiveColumnsAvailable) {
-    return {
-      success: false,
-      message: 'Archive columns are missing. Run supabase/pilot_programs_archive.sql first.',
-    };
-  }
-
-  const archivedBy = getConfiguredAdminEmail() ?? 'admin';
-  const { error } = await supabase
-    .from('pilot_programs')
-    .update({
-      pilot_status: 'archived',
-      archived_at: new Date().toISOString(),
-      archived_by: archivedBy,
-    })
-    .eq('program_code', code);
-
-  if (error) {
-    return { success: false, message: error.message };
-  }
-
-  return {
-    success: true,
-    message: 'Pilot archived. Active portals will no longer unlock this program.',
-  };
+  return mutateCleanup('archive', programCode);
 }
 
 export async function restorePilotProgram(programCode: string): Promise<PilotArchiveResult> {
-  const code = programCode.trim().toUpperCase();
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, message: 'Supabase is not configured.' };
-  }
-
-  const { error } = await supabase
-    .from('pilot_programs')
-    .update({
-      pilot_status: 'active',
-      archived_at: null,
-      archived_by: null,
-    })
-    .eq('program_code', code);
-
-  if (error) {
-    return { success: false, message: error.message };
-  }
-
-  return { success: true, message: 'Pilot restored to active status.' };
+  return mutateCleanup('restore', programCode);
 }
 
 export async function deletePilotProgramPermanently(programCode: string): Promise<PilotArchiveResult> {
-  const code = programCode.trim().toUpperCase();
-
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, message: 'Supabase is not configured.' };
-  }
-
-  const { data: programRow, error: programError } = await supabase
-    .from('pilot_programs')
-    .select('pilot_status, protection_level')
-    .eq('program_code', code)
-    .maybeSingle();
-  if (programError) return { success: false, message: programError.message };
-  if (!programRow) return { success: false, message: 'Pilot program not found.' };
-  const deleteDecision = getPilotProgramProtectionDecision(
-    programRow as Pick<PilotProgramRecord, 'protection_level' | 'pilot_status'>,
-    'delete',
-  );
-  if (!deleteDecision.allowed) {
-    return { success: false, message: deleteDecision.message ?? PROTECTION_ACTION_BLOCKED_MESSAGE };
-  }
-
-  const { error } = await supabase.from('pilot_programs').delete().eq('program_code', code);
-
-  if (error) {
-    return { success: false, message: error.message };
-  }
-
-  return {
-    success: true,
-    message: 'Pilot program row deleted. Related records were not hard-deleted.',
-  };
+  return mutateCleanup('delete', programCode);
 }
 
 export async function updatePilotProgramDisplayName(
@@ -379,47 +131,14 @@ export async function updatePilotProgramEstimatedRange(
   programCode: string,
   estimatedStudentCountRange: string | null,
 ): Promise<PilotArchiveResult> {
-  const code = programCode.trim().toUpperCase();
-  if (!code) {
-    return { success: false, message: 'Program code is required.' };
-  }
-
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, message: 'Supabase is not configured.' };
-  }
-
-  const range = estimatedStudentCountRange?.trim() || null;
-
-  const { error } = await supabase
-    .from('pilot_programs')
-    .update({ estimated_student_count_range: range })
-    .eq('program_code', code);
-
-  if (error) {
-    return { success: false, message: error.message };
-  }
-
-  return { success: true, message: 'Estimated student range updated.' };
+  return mutateCleanup('estimated_range', programCode, { estimatedStudentCountRange });
 }
 
 export async function updatePilotProgramProtectionLevel(
   programCode: string,
   protectionLevel: string,
 ): Promise<PilotArchiveResult> {
-  const code = programCode.trim().toUpperCase();
-  const level = normalizePilotProgramProtectionLevel(protectionLevel);
-  if (!code) return { success: false, message: 'Program code is required.' };
-  if (!isSupabaseConfigured() || !supabase) {
-    return { success: false, message: 'Supabase is not configured.' };
-  }
-
-  const { error } = await supabase
-    .from('pilot_programs')
-    .update({ protection_level: level })
-    .eq('program_code', code);
-
-  if (error) return { success: false, message: error.message };
-  return { success: true, message: `Protection level updated to ${level}.` };
+  return mutateCleanup('protection_level', programCode, { protectionLevel });
 }
 
 export function filterProgramsForSearch(

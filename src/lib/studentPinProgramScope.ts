@@ -2,7 +2,6 @@ import { readActivePilotProgram } from '../config/activePilotProgram';
 import { readActiveAccessCode } from '../config/portalContext';
 import { readParentClaimContext } from '../config/parentClaimContext';
 import { isIndependentFamilyProgram, inferProgramTypeFromCode, INDEPENDENT_FAMILY_PROGRAM_TYPE } from './independentFamilyProgram';
-import { lookupStudentByFamilyClaimCode } from './familyClaimByCodeService';
 import { isFamilyClaimCode } from './familyClaimCode';
 import { lookupPortalProgramByAccessCodeDetailed } from './portalAccessResolve';
 import {
@@ -20,9 +19,9 @@ async function addCampCodesFromAccessCode(accessCode: string, codes: Set<string>
   if (!trimmed) return;
 
   if (isFamilyClaimCode(trimmed)) {
-    const claimLookup = await lookupStudentByFamilyClaimCode(trimmed);
-    if (claimLookup.student?.programCode?.trim()) {
-      codes.add(claimLookup.student.programCode.trim());
+    const lookup = await lookupPortalProgramByAccessCodeDetailed(trimmed);
+    if (lookup.claimCodeContext?.campProgramCode?.trim()) {
+      codes.add(lookup.claimCodeContext.campProgramCode.trim());
     }
     return;
   }

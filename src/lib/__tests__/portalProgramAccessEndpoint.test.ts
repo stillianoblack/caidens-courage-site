@@ -2,7 +2,7 @@ const mockFrom = jest.fn();
 
 jest.mock('../../../netlify/functions/_lib/crmAuth', () => ({
   correlationId: () => 'portal-program-test',
-  getServerSupabase: () => ({ from: mockFrom }),
+  getServerSupabase: () => ({ from: mockFrom, rpc: jest.fn().mockResolvedValue({ data: true, error: null }) }),
   json: (statusCode: number, body: Record<string, unknown>) => ({
     statusCode,
     body: JSON.stringify({ ...body, correlationId: 'portal-program-test' }),
@@ -64,7 +64,7 @@ const runtimeHeaders = {
 
 function chain(result: Record<string, unknown>) {
   const value: Record<string, jest.Mock> = {};
-  ['select', 'or', 'eq', 'limit', 'update', 'insert'].forEach((method) => {
+  ['select', 'or', 'eq', 'neq', 'is', 'gte', 'limit', 'order', 'update', 'insert'].forEach((method) => {
     value[method] = jest.fn(() => value);
   });
   value.maybeSingle = jest.fn().mockResolvedValue(result);
@@ -114,6 +114,7 @@ describe('server-mediated portal program access', () => {
       ...originalEnv,
       CONTEXT: 'production',
       PRODUCTION_SUPABASE_PROJECT_REF: 'bnopaocdqkknjzmmkaen',
+      FAMILY_CLAIM_CODE_KEY: 'test-family-claim-key',
     };
     jest.clearAllMocks();
     mockFrom.mockImplementation((table: string) => {
@@ -161,6 +162,10 @@ describe('server-mediated portal program access', () => {
       nickname: 'Nova Test',
       program_code: facilitatorProgram.program_code,
       guardian_email: 'parent@example.com',
+      family_claim_code: 'CLAIM-NDQNQ-MBG8J',
+      family_claim_code_used_at: null,
+      family_claim_code_expires_at: null,
+      family_claim_code_revoked_at: null,
     };
     const familyProgram = {
       ...program,
@@ -178,12 +183,10 @@ describe('server-mediated portal program access', () => {
       parent_last_name: 'Family',
     };
     let pilotProgramCalls = 0;
-    let participantCalls = 0;
     let familyLinkCalls = 0;
     mockFrom.mockImplementation((table: string) => {
       if (table === 'participants') {
-        participantCalls += 1;
-        return chain(participantCalls === 1 ? { data: participant, error: null } : { data: null, error: null });
+        return chain({ data: participant, error: null });
       }
       if (table === 'pilot_programs') {
         pilotProgramCalls += 1;
@@ -197,6 +200,9 @@ describe('server-mediated portal program access', () => {
         familyLinkCalls += 1;
         return chain(familyLinkCalls === 1 ? { data: [link], error: null } : { data: null, error: null });
       }
+      if (table === 'family_claim_attempts' || table === 'family_claim_verifications' || table === 'family_claim_email_sink') {
+        return chain({ data: [], error: null });
+      }
       throw new Error(`Unexpected table: ${table}`);
     });
 
@@ -207,11 +213,9 @@ describe('server-mediated portal program access', () => {
       completeParentClaim: true,
     });
     const body = JSON.parse(response.body);
-    expect(response.statusCode).toBe(200);
-    expect(body.role).toBe('family');
-    expect(body.program.programCode).toBe(familyProgram.program_code);
-    expect(body.program.familyAccessCode).toBe(familyProgram.family_access_code);
-    expect(body.matchedStudentIds).toEqual([participant.id]);
+    expect(response.statusCode).toBe(403);
+    expect(body.code).toBe('verification_required');
+    expect(body).not.toHaveProperty('program');
   });
 
   test('does not exchange a public program code for the private family access code', async () => {

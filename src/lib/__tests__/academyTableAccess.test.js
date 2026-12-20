@@ -94,12 +94,18 @@ function activeEntitlement() {
   return [{ kind: 'bundle_included', status: 'active', ends_at: '2027-02-08T04:04:02.027Z', promise_source: null }];
 }
 
+const RUNTIME_HEADERS = {
+  'x-cc-deploy-context': 'production',
+  'x-cc-supabase-project': 'bnopaocdqkknjzmmkaen',
+};
+
 function familyEvent(method = 'GET') {
   return {
     httpMethod: method,
     headers: {
       'x-family-program-code': 'FAM-A',
       'x-family-access-code': 'CODE-A',
+      ...RUNTIME_HEADERS,
     },
     rawQuery: 'scope=family',
     body: method === 'GET' ? undefined : JSON.stringify({ action: 'create', module: { title: 'Injected', week_number: 1, status: 'active' } }),
@@ -116,9 +122,13 @@ function readMigration() {
 describe('anonymous academy table access', () => {
   const previousKey = process.env.ACADEMY_CLAIM_CODE_KEY;
   const previousGate = process.env.ACADEMY_MEMBERSHIP_GATE_ENABLED;
+  const previousContext = process.env.CONTEXT;
+  const previousProductionRef = process.env.PRODUCTION_SUPABASE_PROJECT_REF;
 
   beforeEach(() => {
     process.env.ACADEMY_CLAIM_CODE_KEY = ENV.ACADEMY_CLAIM_CODE_KEY;
+    process.env.CONTEXT = 'production';
+    process.env.PRODUCTION_SUPABASE_PROJECT_REF = 'bnopaocdqkknjzmmkaen';
   });
 
   afterEach(() => {
@@ -126,6 +136,10 @@ describe('anonymous academy table access', () => {
     else process.env.ACADEMY_CLAIM_CODE_KEY = previousKey;
     if (previousGate == null) delete process.env.ACADEMY_MEMBERSHIP_GATE_ENABLED;
     else process.env.ACADEMY_MEMBERSHIP_GATE_ENABLED = previousGate;
+    if (previousContext == null) delete process.env.CONTEXT;
+    else process.env.CONTEXT = previousContext;
+    if (previousProductionRef == null) delete process.env.PRODUCTION_SUPABASE_PROJECT_REF;
+    else process.env.PRODUCTION_SUPABASE_PROJECT_REF = previousProductionRef;
   });
 
   test('prepares a migration that removes anonymous adventure and play-session privileges', () => {
@@ -216,6 +230,7 @@ describe('anonymous academy table access', () => {
         'x-camp-program-id': CAMP_ID,
         'x-camp-program-code': 'CAMP-A',
         'x-camp-access-code': 'CAMP-CODE',
+        ...RUNTIME_HEADERS,
       },
       rawQuery: 'scope=all',
     }, {}, {
@@ -268,7 +283,7 @@ describe('anonymous academy table access', () => {
     };
     const read = await sessions.handler({
       httpMethod: 'GET',
-      headers: { cookie: `cc_student_play=${token}` },
+      headers: { cookie: `cc_student_play=${token}`, ...RUNTIME_HEADERS },
       rawQuery: `sessionId=${SESSION_ID}`,
     }, {}, {
       client: database({ program: campProgram(), participant, session: owned }),
@@ -279,7 +294,7 @@ describe('anonymous academy table access', () => {
 
     const denied = await sessions.handler({
       httpMethod: 'GET',
-      headers: { cookie: `cc_student_play=${token}` },
+      headers: { cookie: `cc_student_play=${token}`, ...RUNTIME_HEADERS },
       rawQuery: `sessionId=${SESSION_ID}`,
     }, {}, {
       client: database({
@@ -295,7 +310,7 @@ describe('anonymous academy table access', () => {
     const client = database({ program: campProgram(), participant, session: owned });
     const update = await sessions.handler({
       httpMethod: 'PATCH',
-      headers: { cookie: `cc_student_play=${token}` },
+      headers: { cookie: `cc_student_play=${token}`, ...RUNTIME_HEADERS },
       rawQuery: `sessionId=${SESSION_ID}`,
       body: JSON.stringify({ action: 'activity', resumePayload: { route: '/play/next' } }),
     }, {}, { client, now: NOW });
@@ -308,15 +323,15 @@ describe('anonymous academy table access', () => {
       program: familyProgram(),
       session: { id: SESSION_ID, resume_payload: { route: 'hidden-session' } },
     });
-    const read = await sessions.handler({ httpMethod: 'GET', headers: {}, rawQuery: `sessionId=${SESSION_ID}` }, {}, { client });
+    const read = await sessions.handler({ httpMethod: 'GET', headers: { ...RUNTIME_HEADERS }, rawQuery: `sessionId=${SESSION_ID}` }, {}, { client });
     const write = await sessions.handler({
       httpMethod: 'POST',
-      headers: {},
+      headers: { ...RUNTIME_HEADERS },
       body: JSON.stringify({ action: 'student_launch', participantId: STUDENT_ID }),
     }, {}, { client });
     const update = await sessions.handler({
       httpMethod: 'PATCH',
-      headers: {},
+      headers: { ...RUNTIME_HEADERS },
       rawQuery: `sessionId=${SESSION_ID}`,
       body: JSON.stringify({ action: 'activity' }),
     }, {}, { client });

@@ -270,7 +270,7 @@ describe('bookstore release offers', () => {
       key: 'courage_adventure_paperback_bundle',
       displayPriceCents: 5999,
       currency: 'usd',
-      isActive: false,
+      isActive: true,
       availability: 'preorder',
       paymentLinkUrl: HISTORICAL_HARDCOVER_PAYMENT_LINK,
       fulfillmentType: 'bundle',
@@ -278,6 +278,18 @@ describe('bookstore release offers', () => {
     expect(approvedPaperbackBundle.canCheckout).toBe(true);
     expect(approvedPaperbackBundle.checkoutMode).toBe('payment_link');
     expect(approvedPaperbackBundle.paymentLink).toBe(VERIFIED_PAPERBACK_BUNDLE_PAYMENT_LINK);
+
+    const inactivePaperbackBundle = resolveBookstoreOffer(paperbackBundle, serverProduct({
+      key: 'courage_adventure_paperback_bundle',
+      displayPriceCents: 5999,
+      currency: 'usd',
+      isActive: false,
+      availability: 'preorder',
+      paymentLinkUrl: HISTORICAL_HARDCOVER_PAYMENT_LINK,
+      fulfillmentType: 'bundle',
+    }));
+    expect(inactivePaperbackBundle.canCheckout).toBe(false);
+    expect(inactivePaperbackBundle.availability).toBe('unavailable');
 
     const hardcoverBundle = BOOKSTORE_PRODUCTS.find((product) => product.key === 'courage_adventure_bundle')!;
     const approvedHardcoverBundle = resolveBookstoreOffer(hardcoverBundle, null);

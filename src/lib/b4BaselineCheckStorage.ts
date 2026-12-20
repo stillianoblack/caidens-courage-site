@@ -252,9 +252,9 @@ export function saveB4BaselineStudentProfile(
     anonymousStudentId: current.profile?.anonymousStudentId ?? generateAnonymousStudentId(),
     participantId: input.participantId?.trim() || current.profile?.participantId,
     firstName: input.firstName?.trim() || current.profile?.firstName,
-    nickname: input.nickname.trim(),
-    programCode: input.programCode.trim(),
-    groupName: input.groupName.trim(),
+    nickname: String(input.nickname || '').trim(),
+    programCode: String(input.programCode || '').trim(),
+    groupName: String(input.groupName || '').trim(),
   };
   const next: B4BaselinePersistedState = { ...current, profile };
   saveB4BaselineState(next, profile.participantId);

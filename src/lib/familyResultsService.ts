@@ -1,7 +1,6 @@
 import type { AssessmentResultRow } from './assessmentResultsService';
 import { resolveTrackingProgramCode } from './activeProgramContext';
-import { DASHBOARD_FETCH_TIMEOUT_MS, withTimeout } from './fetchWithTimeout';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { isSupabaseConfigured } from './supabaseClient';
 import type { LocalAssessmentV2Record } from './pilotTrackingLocalStorage';
 import {
   fetchAssessmentV2ForParticipants,
@@ -104,49 +103,30 @@ function buildProgressSummary(role: 'student' | 'adult', pct: number | null): st
 }
 
 async function fetchLegacyRows(programCode: string): Promise<AssessmentResultRow[]> {
-  if (!supabase) return [];
-  const { data, error } = await withTimeout(
-    supabase
-      .from('assessment_results')
-      .select('*')
-      .eq('program_code', programCode)
-      .order('completed_at', { ascending: false }),
-    DASHBOARD_FETCH_TIMEOUT_MS,
-    'family_assessment_results',
-  );
-  if (error) throw error;
-  return (data ?? []) as AssessmentResultRow[];
+  const { fetchAuthorizedAssessments, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    const payload = await fetchAuthorizedAssessments();
+    return payload.legacy as AssessmentResultRow[];
+  }
+  return [];
 }
 
 async function fetchV2Rows(programCode: string): Promise<LocalAssessmentV2Record[]> {
-  if (!supabase) return [];
-  const { data, error } = await withTimeout(
-    supabase
-      .from('assessment_results_v2')
-      .select('*')
-      .eq('program_code', programCode)
-      .order('completed_at', { ascending: false }),
-    DASHBOARD_FETCH_TIMEOUT_MS,
-    'family_assessment_results_v2',
-  );
-  if (error) throw error;
-  return (data ?? []) as LocalAssessmentV2Record[];
+  const { fetchAuthorizedAssessments, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    const payload = await fetchAuthorizedAssessments();
+    return payload.results;
+  }
+  return [];
 }
 
 async function fetchAdultParticipants(programCode: string): Promise<StudentParticipantRecord[]> {
-  if (!supabase) return [];
-  const { data, error } = await withTimeout(
-    supabase
-      .from('participants')
-      .select('id, nickname, first_name, role, program_code, created_at')
-      .eq('program_code', programCode)
-      .eq('role', 'adult')
-      .order('created_at', { ascending: true }),
-    DASHBOARD_FETCH_TIMEOUT_MS,
-    'family_adult_participants',
-  );
-  if (error) throw error;
-  return (data ?? []) as StudentParticipantRecord[];
+  const { fetchAuthorizedAdults, hasAuthorizedAcademySession } = await import('./portalAcademyRecordsApi');
+  if (hasAuthorizedAcademySession()) {
+    const adults = await fetchAuthorizedAdults();
+    return adults.filter((row) => row.program_code === programCode);
+  }
+  return [];
 }
 
 function isAdultLegacyRow(row: AssessmentResultRow): boolean {
@@ -176,7 +156,7 @@ export async function loadFamilyResults(programCode?: string): Promise<FamilyRes
     return { children: [], adults: [], error: 'Missing active program context.' };
   }
 
-  if (!isSupabaseConfigured() || !supabase) {
+  if (!isSupabaseConfigured()) {
     return { children: [], adults: [], error: 'Supabase is not configured.' };
   }
 

@@ -18,6 +18,7 @@ import {
   isVisibleOnLiveSite,
   type AdventureVisibilityContext,
 } from '../../lib/adventureVisibility';
+import { deliverAdventureAssetUrl } from '../../lib/adventureAssetDelivery';
 
 type AdminAdventureMonthAccordionProps = {
   months: AdventureMonthRecord[];
@@ -140,7 +141,7 @@ export default function AdminAdventureMonthAccordion({
                 <div className="adminAdventureMonthSummary">
                   <div className="adminAdventureMonthHeroPreview">
                     {month.month_hero_image_url ? (
-                      <img src={month.month_hero_image_url} alt="" loading="lazy" decoding="async" />
+                      <img src={deliverAdventureAssetUrl(month.month_hero_image_url) || month.month_hero_image_url} alt="" loading="lazy" decoding="async" />
                     ) : (
                       <span className="adminAdventureMonthHeroPlaceholder">Month hero image</span>
                     )}
@@ -388,7 +389,7 @@ export default function AdminAdventureMonthAccordion({
                         <div className="adminAdventureMonthWeekMain">
                           {module.thumbnail_image_url ? (
                             <img
-                              src={module.thumbnail_image_url}
+                              src={deliverAdventureAssetUrl(module.thumbnail_image_url) || module.thumbnail_image_url}
                               alt=""
                               className="adminAdventureThumb"
                               loading="lazy"

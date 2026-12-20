@@ -547,7 +547,13 @@ exports.handler = async (event, _context, deps = {}) => {
   );
   const studentCookie = String(requestHeaders.cookie || '').includes('cc_student_play=');
   const studentLaunch = event.httpMethod === 'POST' && body?.action === 'student_launch';
-  if (studentCookie || studentLaunch) {
+  const campOrFamilyRequested = Boolean(
+    requestHeaders['x-camp-program-id']
+    || requestHeaders['x-camp-program-code']
+    || requestHeaders['x-family-program-code']
+    || requestHeaders['x-family-access-code'],
+  );
+  if (studentLaunch || (studentCookie && !campOrFamilyRequested)) {
     if (studentLaunch) {
       const student = await authorizeStudentPlay(event, supabase, process.env, now);
       if (!student.program || !student.participant) {
@@ -747,34 +753,44 @@ exports.handler = async (event, _context, deps = {}) => {
       return json(503, { success: false, code: 'baseline_lookup_failed' }, id);
     }
 
-    if (!existingRows?.length) {
-      const totalScore = scores.reduce((sum, score) => sum + score, 0);
-      const { error: insertError } = await supabase.from('assessment_results_v2').insert({
-        participant_id: participantId,
-        role: 'student',
-        program_code: lookup.participant.program_code,
-        group_name: null,
-        assessment_type: 'baseline',
-        reading_score: record.readingScore,
-        focus_score: record.focusMovesScore,
-        confidence_score: record.feelingsScore,
-        total_score: totalScore,
-        max_score: 60,
-        percent_score: Math.min(100, Math.round((totalScore / 60) * 100)),
-        answers_json: { completedModules },
-        completed_at: new Date(completedDate).toISOString(),
+    const totalScore = scores.reduce((sum, score) => sum + score, 0);
+    const { error: insertError } = await supabase.from('assessment_results_v2').insert({
+      participant_id: participantId,
+      role: 'student',
+      program_code: lookup.participant.program_code,
+      group_name: null,
+      assessment_type: 'baseline',
+      reading_score: record.readingScore,
+      focus_score: record.focusMovesScore,
+      confidence_score: record.feelingsScore,
+      total_score: totalScore,
+      max_score: 60,
+      percent_score: Math.min(100, Math.round((totalScore / 60) * 100)),
+      answers_json: { completedModules, retake: Boolean(existingRows?.length) },
+      completed_at: new Date(completedDate).toISOString(),
+    });
+    if (insertError) {
+      console.warn('[FAMILY_CHILD_SESSION]', {
+        correlationId: id,
+        action: 'save_baseline',
+        result: 'failed',
+        participantId: suffix(participantId),
+        databaseCode: insertError.code || null,
       });
-      if (insertError) {
-        console.warn('[FAMILY_CHILD_SESSION]', {
-          correlationId: id,
-          action: 'save_baseline',
-          result: 'failed',
-          participantId: suffix(participantId),
-          databaseCode: insertError.code || null,
-        });
-        return json(503, { success: false, code: 'baseline_save_failed' }, id);
-      }
+      return json(503, { success: false, code: 'baseline_save_failed' }, id);
     }
+    await supabase.from('assessment_results').insert({
+      student_id: participantId,
+      role: 'student',
+      program_code: lookup.participant.program_code,
+      assessment_type: 'baseline',
+      feelings_score: record.feelingsScore,
+      reading_score: record.readingScore,
+      focus_moves_score: record.focusMovesScore,
+      total_score: totalScore,
+      total_questions: 60,
+      completed_at: new Date(completedDate).toISOString(),
+    });
 
     const timestamp = new Date().toISOString();
     const { data: updatedSession, error: sessionError } = await supabase

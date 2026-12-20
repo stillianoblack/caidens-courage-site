@@ -1,5 +1,10 @@
 const { getServiceSupabase } = require('./_lib/pushSender');
 const { isMissingRevealColumnError } = require('./_lib/studentPinPersistence');
+const { authorizeStudentPinAccess } = require('./_lib/studentPinAuth');
+const { authorizeFamilyCompatibilitySession } = require('./_lib/familyCompatibilityAuth');
+const { authorizeCampProgram } = require('./_lib/campCompatibilityAuth');
+const { validateClientRuntime } = require('./_lib/supabaseRuntime');
+const { originIsSameHost } = require('./_lib/facilitatorSession');
 
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -16,6 +21,12 @@ exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return jsonResponse({ error: 'Method not allowed' }, 405);
   }
+  if (!validateClientRuntime(event)) {
+    return jsonResponse({ error: 'Runtime context mismatch.' }, 503);
+  }
+  if (!originIsSameHost(event)) {
+    return jsonResponse({ error: 'Invalid request origin.' }, 403);
+  }
 
   let body;
   try {
@@ -26,9 +37,6 @@ exports.handler = async (event) => {
 
   const participantId = String(body.participantId || '').trim();
   const requestedProgramCode = String(body.programCode || '').trim();
-  const parentEmail = String(body.parentEmail || '').trim().toLowerCase();
-  const actorRole = String(body.actorRole || 'facilitator').trim();
-
   if (!UUID_RE.test(participantId)) {
     console.warn('[REVEAL_STUDENT_PIN]', { reason: 'missing_participant_id', participantId });
     return jsonResponse({ error: 'Missing participant or program.' }, 400);
@@ -37,6 +45,12 @@ exports.handler = async (event) => {
   const supabase = getServiceSupabase();
   if (!supabase) {
     return jsonResponse({ error: 'Service unavailable.' }, 503);
+  }
+
+  const familySession = await authorizeFamilyCompatibilitySession(event, supabase);
+  const campSession = familySession.program ? { program: null } : await authorizeCampProgram(event, supabase);
+  if (!familySession.program && !campSession.program) {
+    return jsonResponse({ error: 'You do not have access to this student PIN.' }, 401);
   }
 
   const { data: participantMeta, error: metaError } = await supabase
@@ -55,38 +69,9 @@ exports.handler = async (event) => {
     return jsonResponse({ error: 'Missing participant or program.' }, 400);
   }
 
-  if (requestedProgramCode && requestedProgramCode !== programCode) {
-    console.info('[REVEAL_STUDENT_PIN]', {
-      reason: 'program_code_resolved_from_participant',
-      participantId,
-      requestedProgramCode,
-      resolvedProgramCode: programCode,
-    });
-  }
-
-  if (actorRole === 'parent') {
-    if (!parentEmail) {
-      return jsonResponse({ error: 'Parent email is required.' }, 403);
-    }
-
-    const guardianEmail = String(participantMeta.guardian_email || '').trim().toLowerCase();
-    let authorized = guardianEmail && guardianEmail === parentEmail;
-
-    if (!authorized) {
-      const { data: links } = await supabase
-        .from('student_family_links')
-        .select('id, parent_email, parent_claimed')
-        .eq('student_id', participantId)
-        .limit(20);
-
-      authorized = (links || []).some(
-        (link) => String(link.parent_email || '').trim().toLowerCase() === parentEmail,
-      );
-    }
-
-    if (!authorized) {
-      return jsonResponse({ error: 'You do not have access to this student PIN.' }, 403);
-    }
+  const authorization = await authorizeStudentPinAccess(event, supabase, participantMeta);
+  if (!authorization.actor) {
+    return jsonResponse({ error: 'You do not have access to this student PIN.' }, authorization.status || 403);
   }
 
   let { data, error } = await supabase
@@ -146,7 +131,7 @@ exports.handler = async (event) => {
     event: 'pin_revealed',
     participantId,
     programCode,
-    actorRole,
+    actorRole: authorization.actor,
   });
 
   return jsonResponse({

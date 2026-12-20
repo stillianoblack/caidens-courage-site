@@ -38,7 +38,9 @@ describe('Season of Courage landing page', () => {
     expect(screen.queryByText(/Does this page start Academy access/)).not.toBeInTheDocument();
     expect(screen.queryByText(/verified checkout|\$59\.00/)).not.toBeInTheDocument();
     expect(screen.queryByText('Bundle checkout is not open.')).not.toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Order the Holiday Adventure Bundle' })).toHaveAttribute('href', PAPERBACK_BUNDLE_PAYMENT_LINK);
+    expect(screen.queryByRole('link', { name: 'Order the Holiday Adventure Bundle' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Order the Holiday Adventure Bundle' })).toBeDisabled();
+    expect(screen.queryByText(PAPERBACK_BUNDLE_PAYMENT_LINK)).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Order the Holiday Signature Bundle' })).toBeDisabled();
     expect(screen.getByText('This bundle is not open yet.')).toBeInTheDocument();
     expect(screen.getByText(/Academy activation instructions come separately/)).toBeInTheDocument();
@@ -60,7 +62,8 @@ describe('Season of Courage landing page', () => {
     global.fetch = fetchMock as typeof fetch;
     renderPage();
 
-    expect(screen.getByRole('link', { name: 'Order the Holiday Adventure Bundle' })).toHaveAttribute('href', PAPERBACK_BUNDLE_PAYMENT_LINK);
+    expect(screen.queryByRole('link', { name: 'Order the Holiday Adventure Bundle' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Order the Holiday Adventure Bundle' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Order the Holiday Signature Bundle' })).toBeDisabled();
     expect(fetchMock).not.toHaveBeenCalled();
     global.fetch = originalFetch;

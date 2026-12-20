@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { deliverAdventureAssetUrl } from '../../lib/adventureAssetDelivery';
 
 type AdminImageFieldProps = {
   label: string;
@@ -55,7 +56,7 @@ export default function AdminImageField({
           <span className="adminImagePreviewLabel">{previewLabel}</span>
           {!broken ? (
             <img
-              src={value}
+              src={deliverAdventureAssetUrl(value) || value}
               alt=""
               className="adminImagePreviewImg"
               onLoad={() => setBroken(false)}

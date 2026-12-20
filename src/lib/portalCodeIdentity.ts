@@ -18,13 +18,11 @@ export function programCodesEquivalent(left?: string | null, right?: string | nu
 
 function randomCodeSuffix(length = 4): string {
   const bytes = new Uint8Array(length);
-  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
-    crypto.getRandomValues(bytes);
-  } else {
-    for (let index = 0; index < bytes.length; index += 1) {
-      bytes[index] = Math.floor(Math.random() * 256);
-    }
+  const webCrypto = typeof globalThis !== 'undefined' ? globalThis.crypto : undefined;
+  if (!webCrypto || typeof webCrypto.getRandomValues !== 'function') {
+    throw new Error('Secure claim-code generation is unavailable.');
   }
+  webCrypto.getRandomValues(bytes);
   return Array.from(bytes)
     .map((byte) => CODE_SUFFIX_ALPHABET[byte % CODE_SUFFIX_ALPHABET.length])
     .join('');

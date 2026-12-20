@@ -395,5 +395,6 @@ module.exports = {
   sendFamilyAccessInstructionsEmail,
   familyAccessVerificationEmailText,
   familyAccessInstructionsEmailText,
+  sendResendEmail,
   resendConfigured,
 };

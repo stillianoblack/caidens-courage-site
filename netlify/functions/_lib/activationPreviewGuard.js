@@ -48,6 +48,17 @@ function resolveActivationSupabase(env = process.env) {
   ) {
     return { ok: false, reason: 'production_identity_refused' };
   }
+  if (env.LOCAL_SUPABASE_ISOLATED === 'true') {
+    try {
+      const parsed = new URL(url);
+      const loopback = parsed.protocol === 'http:' && (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost');
+      if (loopback && String(env.REACT_APP_SUPABASE_EXPECTED_PROJECT_REF || '').trim() === 'local-cc-adult-claim-hotfix') {
+        return { ok: true, url, key };
+      }
+    } catch {
+      return { ok: false, reason: 'mismatched_credentials' };
+    }
+  }
   if (!urlRef || !keyRef || urlRef !== keyRef || urlRef !== ACTIVATION_STAGING_PROJECT_REF) {
     return { ok: false, reason: 'mismatched_credentials' };
   }

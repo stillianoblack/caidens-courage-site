@@ -43,6 +43,8 @@ const Portal: React.FC = () => {
   const {
     accessCode,
     parentEmail,
+    claimVerificationCode,
+    claimVerificationRequired,
     parentLastName,
     parentFirstName,
     parentPhone,
@@ -62,6 +64,7 @@ const Portal: React.FC = () => {
     onAccessCodeChange,
     onPortalIntentChange,
     onParentEmailChange,
+    onClaimVerificationCodeChange,
     onParentFirstNameChange,
     onParentLastNameChange,
     onParentPhoneChange,
@@ -109,6 +112,8 @@ const Portal: React.FC = () => {
         audience={audience}
         accessCode={accessCode}
         parentEmail={parentEmail}
+        claimVerificationCode={claimVerificationCode}
+        claimVerificationRequired={claimVerificationRequired}
         parentLastName={parentLastName}
         needsLastNameConfirm={needsLastNameConfirm}
         portalIntent={portalIntent}
@@ -120,6 +125,7 @@ const Portal: React.FC = () => {
         onAccessCodeChange={onAccessCodeChange}
         onPortalIntentChange={onPortalIntentChange}
         onParentEmailChange={onParentEmailChange}
+        onClaimVerificationCodeChange={onClaimVerificationCodeChange}
         onParentLastNameChange={onParentLastNameChange}
         onRememberDeviceChange={onRememberDeviceChange}
         onSubmit={handleSubmit}

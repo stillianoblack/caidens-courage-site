@@ -19,6 +19,9 @@ describe('changed narrow-release data-path safety', () => {
     const lookupEnd = programService.indexOf('export type PilotProgramRecoveryResult');
     expect(programService.slice(lookupStart, lookupEnd)).toContain('fetchPortalProgramAccess');
     expect(programService.slice(lookupStart, lookupEnd)).not.toContain(".from('pilot_programs')");
+    expect(programService).toContain("action: 'request'");
+    expect(programService).toContain("action: 'confirm'");
+    expect(programService).not.toContain('lookupPilotProgramByAdmin');
 
     const portalResolve = read('src/lib/portalAccessResolve.ts');
     expect(portalResolve).not.toContain('supabaseClient');

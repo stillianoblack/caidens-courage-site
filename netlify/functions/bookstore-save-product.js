@@ -126,5 +126,6 @@ exports.handler = async function bookstoreSaveProduct(event) {
     console.error('[bookstore] Product save failed.');
     return jsonResponse(500, { error: 'save_failed', message: 'The product was not saved.' });
   }
-  return jsonResponse(200, { ok: true });
+  const saved = await client.from('commerce_products').select('*').eq('key', key).maybeSingle();
+  return jsonResponse(200, { ok: true, product: saved.data || payload });
 };

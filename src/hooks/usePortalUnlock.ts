@@ -6,7 +6,8 @@ import {
 } from '../config/courageRoutes';
 import { resolveFamilyKidDefaultLandingPath, resolveFamilyPortalOverviewPath } from '../lib/familyKidLanding';
 import { writeBlueRibbonUnlock } from '../config/blueRibbonPortalAccess';
-import { writeActivePortalRole } from '../config/portalContext';
+import { writeActiveAccessCode, writeActiveFamilyContext, writeActivePortalRole } from '../config/portalContext';
+import { writeActivePilotProgram } from '../config/activePilotProgram';
 import { writeFamilyPortalSession } from '../config/familyPortalAccess';
 import { writeLastPilotProgram } from '../config/lastPilotProgram';
 import {
@@ -14,7 +15,6 @@ import {
   resolvePortalAccessCode,
   writePortalSessionUnlock,
 } from '../config/portalAccess';
-import { claimParentFamilyPortal } from '../lib/parentClaimService';
 import { activatePrivateFamilyPortalFromClaim } from '../lib/parentClaimFamilyPortalService';
 import { unlockIndependentFamilyPortal } from '../lib/independentFamilyPortalSignup';
 import { isIndependentFamilyProgram } from '../lib/independentFamilyProgram';
@@ -140,6 +140,8 @@ export function usePortalUnlock(
 
   const [accessCode, setAccessCode] = useState(() => seededAccessCode || rememberedAccessCode);
   const [parentEmail, setParentEmail] = useState('');
+  const [claimVerificationCode, setClaimVerificationCode] = useState('');
+  const [claimVerificationRequired, setClaimVerificationRequired] = useState(false);
   const [parentLastName, setParentLastName] = useState('');
   const [parentFirstName, setParentFirstName] = useState('');
   const [parentPhone, setParentPhone] = useState('');
@@ -375,6 +377,7 @@ export function usePortalUnlock(
                     intent: 'parent',
                     credential,
                     completeParentClaim: true,
+                    verificationCode: claimVerificationCode.trim() || undefined,
                   }),
                   PORTAL_LOGIN_TIMEOUT_MS,
                   'portal_family_claim_complete',
@@ -391,6 +394,12 @@ export function usePortalUnlock(
 
               if (completed.status === 'invalid_credential') {
                 setError(PORTAL_EMAIL_NOT_CONNECTED_MESSAGE);
+                setSubmitting(false);
+                return;
+              }
+              if (completed.status === 'verification_required') {
+                setClaimVerificationRequired(true);
+                setError('Enter the verification code sent to the invited guardian email.');
                 setSubmitting(false);
                 return;
               }
@@ -484,61 +493,25 @@ export function usePortalUnlock(
               return;
             }
 
-            let claim: Awaited<ReturnType<typeof claimParentFamilyPortal>>;
-            try {
-              claim = await withTimeout(
-                claimParentFamilyPortal({
-                  program,
-                  parentEmail: credential,
-                  parentLastName: parentLastName.trim() || undefined,
-                  accessCode: trimmedCode,
-                }),
-                PORTAL_LOGIN_TIMEOUT_MS,
-                'portal_family_claim_lookup',
-              );
-            } catch (err) {
-              portalDebug('portal load step', {
-                step: 'family_claim_lookup_failed',
-                reason: err instanceof FetchTimeoutError ? 'timeout' : 'error',
-              });
-              setError(PORTAL_SLOW_LOAD_MESSAGE);
-              setSubmitting(false);
-              return;
-            }
-            portalDebug('portal load step', {
-              step: 'family_claim_lookup',
-              success: claim.success,
-              program_code: program.programCode,
-              matched_student_count: claim.matchedStudentIds?.length ?? 0,
+            // Shared camp family codes may open the camp family experience, but they
+            // cannot establish guardian authority or claim a student.
+            writeActivePilotProgram(program);
+            writeActiveAccessCode(trimmedCode);
+            writeActiveFamilyContext({
+              programCode: program.programCode,
+              programName: program.programName,
+              familyAccessCode: program.familyAccessCode || trimmedCode,
+              groupName: program.groupName,
+              programType: program.programType,
             });
-
-            if (!claim.success) {
-              setNeedsLastNameConfirm(Boolean(claim.needsLastNameConfirm));
-              setError(
-                claim.needsLastNameConfirm
-                  ? (claim.message ?? 'Multiple children matched. Enter your last name to continue.')
-                  : hasRememberedProgram && portalIntent === 'parent'
-                    ? PORTAL_EMAIL_NOT_CONNECTED_MESSAGE
-                    : (claim.message ?? PORTAL_ACCESS_NOT_FOUND_MESSAGE),
-              );
-              setSubmitting(false);
-              return;
-            }
-
-            if (claim.familyProgram) {
-              writeLastPilotProgram(
-                claim.familyProgram,
-                'family',
-                credential,
-                resolveOngoingFamilyAccessCode(claim.familyProgram, trimmedCode),
-              );
-            }
-
+            writeFamilyPortalSession();
+            writeActivePortalRole('family');
+            writeLastPilotProgram(program, 'family', credential, trimmedCode);
             persistRememberedDevice({
               rememberDevice,
               userType: 'parent',
-              accessCode: resolveOngoingFamilyAccessCode(claim.familyProgram ?? program, trimmedCode),
-              program: claim.familyProgram ?? program,
+              accessCode: trimmedCode,
+              program,
               parentId: credential.trim().toLowerCase(),
             });
 
@@ -546,11 +519,11 @@ export function usePortalUnlock(
             setParentEmail('');
             setParentLastName('');
             setNeedsLastNameConfirm(false);
-            navigateToPortal(resolveFamilyPortalOverviewPath(), 'parent-claim-family');
+            navigateToPortal(resolveFamilyPortalOverviewPath(), 'camp-family-access');
             portalDebug('portal load step', {
               step: 'route_decision',
               destination: resolveFamilyPortalOverviewPath(),
-              reason: 'parent-claim-family',
+              reason: 'camp-family-access',
             });
             setSubmitting(false);
             onUnlock?.();
@@ -665,7 +638,7 @@ export function usePortalUnlock(
       onUnlock?.();
       navigateToPortal(getDashboardPathForTier(tier), `tier-code-${tier.type}`);
     },
-    [accessCode, hasRememberedProgram, onUnlock, parentEmail, parentLastName, portalIntent, rememberDevice, rememberedAccessCode],
+    [accessCode, claimVerificationCode, hasRememberedProgram, onUnlock, parentEmail, parentLastName, portalIntent, rememberDevice, rememberedAccessCode],
   );
 
   const cancelPendingParentPinClaim = useCallback(() => {
@@ -761,6 +734,8 @@ export function usePortalUnlock(
   return {
     accessCode,
     parentEmail,
+    claimVerificationCode,
+    claimVerificationRequired,
     parentLastName,
     parentFirstName,
     parentPhone,
@@ -784,6 +759,10 @@ export function usePortalUnlock(
       setParentEmail('');
       setParentLastName('');
       setNeedsLastNameConfirm(false);
+    },
+    onClaimVerificationCodeChange: (value: string) => {
+      setClaimVerificationCode(value.replace(/\D/g, '').slice(0, 8));
+      if (error) setError(null);
     },
     onParentEmailChange: (value: string) => {
       setParentEmail(value);

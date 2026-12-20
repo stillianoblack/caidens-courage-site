@@ -7,7 +7,7 @@ import { isMirandaGradeBand, type MirandaGradeBand } from '../types/mirandaAdapt
 import { CHILD_PROFILE_UPDATED_EVENT } from '../config/activeChildParticipant';
 import { resolveTrackingProgramCode } from './activeProgramContext';
 import { getGradeBand } from './getGradeBand';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
+import { isSupabaseConfigured } from './supabaseClient';
 import { loadLocalParticipants, saveLocalParticipant } from './pilotTrackingLocalStorage';
 import {
   hasFamilyCompatibilitySession,
@@ -25,10 +25,6 @@ export type SaveParticipantGradeInput = {
   grade_band?: string | null;
   allow_stretch_level?: boolean;
 };
-
-function isMissingGradeColumnError(message: string): boolean {
-  return /grade_level|grade_band|allow_stretch_level|column.*does not exist|42703/i.test(message);
-}
 
 function notifyGradeSaved(participantId: string): void {
   if (typeof window === 'undefined') return;
@@ -119,13 +115,26 @@ export async function saveParticipantGradeSettings(
     return { success: false, error: 'Invalid grade band.' };
   }
 
-  if (!isSupabaseConfigured() || !supabase) {
+  if (!isSupabaseConfigured()) {
     updateLocalParticipantGrade(id, settings);
     notifyGradeSaved(id);
     return { success: true, warning: 'Saved locally. Grade will sync when Supabase is available.' };
   }
 
   try {
+    const { hasAuthorizedAcademySession, upsertAuthorizedParticipant } = await import('./portalAcademyRecordsApi');
+    if (hasAuthorizedAcademySession() && settings.grade_level) {
+      await upsertAuthorizedParticipant({
+        participantId: id,
+        grade_level: settings.grade_level,
+        grade_band: settings.grade_band,
+        allow_stretch_level: settings.allow_stretch_level,
+      });
+      updateLocalParticipantGrade(id, settings);
+      notifyGradeSaved(id);
+      return { success: true };
+    }
+
     if (hasFamilyCompatibilitySession() && settings.grade_level) {
       await updateFamilyCompatibilityParticipantGrade({
         participantId: id,
@@ -137,31 +146,7 @@ export async function saveParticipantGradeSettings(
       return { success: true };
     }
 
-    const payload: Record<string, unknown> = {
-      allow_stretch_level: settings.allow_stretch_level,
-    };
-    if (settings.grade_level) {
-      payload.grade_level = settings.grade_level;
-    }
-
-    const { error } = await supabase.from('participants').update(payload).eq('id', id);
-
-    if (error) {
-      if (isMissingGradeColumnError(error.message)) {
-        updateLocalParticipantGrade(id, settings);
-        notifyGradeSaved(id);
-        return {
-          success: true,
-          warning:
-            'Grade saved locally. Run supabase/participants_grade_level.sql in Supabase.',
-        };
-      }
-      return { success: false, error: error.message };
-    }
-
-    updateLocalParticipantGrade(id, settings);
-    notifyGradeSaved(id);
-    return { success: true };
+    return { success: false, error: 'authorized_session_required' };
   } catch (caught) {
     if (process.env.NODE_ENV === 'development') {
       const error = caught as Error & { status?: number; correlationId?: string | null };

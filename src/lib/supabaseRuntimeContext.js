@@ -11,8 +11,17 @@ export function normalizeBrowserDeployContext(value) {
 
 export function supabaseProjectRefFromUrl(value) {
   try {
-    const hostname = new URL(String(value || '')).hostname;
-    return hostname.endsWith('.supabase.co') ? hostname.split('.')[0] : null;
+    const parsed = new URL(String(value || ''));
+    const hostname = parsed.hostname;
+    if (hostname.endsWith('.supabase.co')) return hostname.split('.')[0];
+    if (
+      process.env.REACT_APP_LOCAL_SUPABASE_ISOLATED === 'true' &&
+      parsed.protocol === 'http:' &&
+      (hostname === '127.0.0.1' || hostname === 'localhost')
+    ) {
+      return 'local-cc-adult-claim-hotfix';
+    }
+    return null;
   } catch {
     return null;
   }

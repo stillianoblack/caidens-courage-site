@@ -24,6 +24,8 @@ export type AdultAssessmentProfile = {
   role: AdultRoleOption;
   childFirstName?: string;
   childNickname?: string;
+  familyClaimCode?: string;
+  verificationCode?: string;
   childAgeRange?: string;
   organization?: string;
   emailOptIn: boolean;

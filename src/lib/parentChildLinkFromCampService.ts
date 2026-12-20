@@ -119,20 +119,9 @@ export async function findMatchingCampChildParticipant(
 async function fetchPilotProgramByCode(
   programCode: string,
 ): Promise<ActivePilotProgram | null> {
-  if (!isSupabaseConfigured() || !supabase) return null;
-
-  try {
-    const { data, error } = await withTimeout(
-      supabase.from('pilot_programs').select('*').eq('program_code', programCode.trim()).limit(1),
-      DASHBOARD_FETCH_TIMEOUT_MS,
-      'pilot_program_by_code',
-    );
-
-    if (error || !data?.length) return null;
-    return recordToActivePilotProgram(data[0] as PilotProgramRecord);
-  } catch {
-    return null;
-  }
+  const { lookupPilotProgramByAccessCode } = await import('./pilotProgramService');
+  const lookup = await lookupPilotProgramByAccessCode(programCode);
+  return lookup?.program ?? null;
 }
 
 async function createOrResolveFamilyPilotProgram(input: {

@@ -21,6 +21,7 @@ import {
   isWeeklyAdventureSource,
   readWeeklyAdventureRouteContext,
 } from './weeklyAdventureRouteContext';
+import { BASELINE_CHECKIN_SOURCE_WEEKLY, readBaselineCheckInSource } from './baselineCheckInMission';
 import { fetchFamilyAdventureModules } from './adventureModuleService';
 import { enrichCourageMissionRewardFromCms } from './cmsBadgeArtwork';
 
@@ -28,7 +29,8 @@ export function resolveWeeklyCourageMissionReward(
   pathname: string,
   search: string,
 ): CourageMissionRewardPayload | null {
-  if (!isWeeklyAdventureSource(search)) {
+  const baselineWeeklyLaunch = readBaselineCheckInSource(search) === BASELINE_CHECKIN_SOURCE_WEEKLY;
+  if (!isWeeklyAdventureSource(search) && !baselineWeeklyLaunch) {
     return null;
   }
 

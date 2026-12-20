@@ -7,12 +7,9 @@ import type {
 } from '../types/pilotProgram';
 import type { AdminProgramDirectoryRecord } from '../types/adminProgramDirectory';
 import { recordToActivePilotProgram } from '../config/activePilotProgram';
-import { maskAccessCode } from '../config/lastPilotProgram';
 import {
   INDEPENDENT_FAMILY_PRICING_TIER,
   INDEPENDENT_FAMILY_PROGRAM_TYPE,
-  hasFacilitatorAccessCode,
-  isIndependentFamilyType,
   resolveIndependentFamilyProgramName,
   toDbProgramType,
 } from './independentFamilyProgram';
@@ -23,7 +20,6 @@ import { resolvePilotPortalPrep } from './pilotProgramPortalPrep';
 import { normalizeAccessCodeInput } from './portalAccessCodes';
 import { generateStablePilotCodeToken } from './portalCodeIdentity';
 import { logProgramCodeLookup } from './portalDebug';
-import { isSupabaseConfigured, supabase } from './supabaseClient';
 import { browserRuntimeHeaders } from './supabaseRuntimeContext';
 import {
   fetchPortalProgramAccess,
@@ -44,6 +40,7 @@ export type PilotProgramLookupStatus =
   | 'found'
   | 'not_found'
   | 'invalid_credential'
+  | 'verification_required'
   | 'unavailable'
   | 'error';
 
@@ -68,6 +65,7 @@ export async function lookupPilotProgramByAccessCodeDetailed(
     credential?: string;
     rememberDevice?: boolean;
     completeParentClaim?: boolean;
+    verificationCode?: string;
   } = {},
 ): Promise<PilotProgramLookupResponse> {
   const normalized = normalizePilotAccessCode(rawCode);
@@ -78,6 +76,7 @@ export async function lookupPilotProgramByAccessCodeDetailed(
     credential: options.credential,
     rememberDevice: options.rememberDevice,
     completeParentClaim: options.completeParentClaim,
+    verificationCode: options.verificationCode,
   });
   const response: PilotProgramLookupResponse =
     lookup.status === 'found'
@@ -98,52 +97,70 @@ export type PilotProgramRecoveryResult = {
   program: ActivePilotProgram;
 };
 
-/** Lookup by admin email + partial program name for code recovery. */
-export async function lookupPilotProgramByAdmin(
+export const PORTAL_RECOVERY_REQUEST_MESSAGE =
+  'If a matching program exists, a verification code is on its way to the administrator email on file. It expires in 10 minutes and works once.';
+export const PORTAL_RECOVERY_CODE_FAILURE = 'That code is not valid.';
+
+async function postPortalCodeRecovery(body: Record<string, string>) {
+  const response = await fetch('/.netlify/functions/portal-code-recovery', {
+    method: 'POST',
+    credentials: 'include',
+    headers: {
+      'Content-Type': 'application/json',
+      ...browserRuntimeHeaders(),
+    },
+    body: JSON.stringify(body),
+  });
+  const payload = await response.json().catch(() => null);
+  return { response, payload };
+}
+
+/** Request a verification code. Never returns access credentials. */
+export async function requestPilotProgramRecovery(
   programName: string,
   adminEmail: string,
-): Promise<PilotProgramRecoveryResult | null> {
+): Promise<{ accepted: boolean; message: string }> {
   const email = adminEmail.trim().toLowerCase();
   const nameQuery = programName.trim();
-  if (!email || !nameQuery) return null;
-
-  if (!isSupabaseConfigured() || !supabase) {
-    return null;
+  if (!email || !nameQuery) {
+    return { accepted: false, message: PORTAL_RECOVERY_REQUEST_MESSAGE };
   }
 
   try {
-    const { data, error } = await supabase
-      .from('pilot_programs')
-      .select('*')
-      .eq('admin_email', email)
-      .eq('pilot_status', 'active');
+    const { response, payload } = await postPortalCodeRecovery({
+      action: 'request',
+      programName: nameQuery,
+      adminEmail: email,
+    });
+    const message = typeof payload?.message === 'string' ? payload.message : PORTAL_RECOVERY_REQUEST_MESSAGE;
+    return { accepted: Boolean(response.ok && payload?.success), message };
+  } catch {
+    return { accepted: false, message: 'We could not finish that request. Try again in a moment.' };
+  }
+}
 
-    if (error || !data?.length) {
+/** Confirm a verification code, then return recovered program access. */
+export async function confirmPilotProgramRecovery(
+  programName: string,
+  adminEmail: string,
+  code: string,
+): Promise<PilotProgramRecoveryResult | null> {
+  const email = adminEmail.trim().toLowerCase();
+  const nameQuery = programName.trim();
+  if (!email || !nameQuery || !code.trim()) return null;
+
+  try {
+    const { response, payload } = await postPortalCodeRecovery({
+      action: 'confirm',
+      programName: nameQuery,
+      adminEmail: email,
+      code: code.trim(),
+    });
+    if (!response.ok || !payload?.success || payload.status !== 'verified' || !payload.match?.program) {
       return null;
     }
-
-    const normalizedQuery = nameQuery.toLowerCase();
-    const match = (data as PilotProgramRecord[]).find((row) =>
-      row.program_name.toLowerCase().includes(normalizedQuery),
-    );
-
-    if (!match) return null;
-
-    const program = recordToActivePilotProgram(match);
-
-    const isIndependentFamily = isIndependentFamilyType(match.program_type);
-
-    return {
-      program_name: program.programName,
-      masked_facilitator_code:
-        isIndependentFamily || !hasFacilitatorAccessCode(program.facilitatorAccessCode)
-          ? ''
-          : maskAccessCode(program.facilitatorAccessCode!),
-      masked_family_code: maskAccessCode(program.familyAccessCode),
-      program,
-    };
-  } catch (err) {
-    console.warn('[pilot_programs] admin lookup error:', err);
+    return payload.match as PilotProgramRecoveryResult;
+  } catch {
     return null;
   }
 }

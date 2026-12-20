@@ -19,6 +19,8 @@ import {
   getFamilyCompatibilityChildSession,
   launchFamilyCompatibilityChildSession,
 } from './familyChildSessionApi';
+import { readStudentPinSession } from './studentPinSession';
+import { browserRuntimeHeaders } from './supabaseRuntimeContext';
 
 export const B4_VARIANT_UPDATED_EVENT = 'b4:variant-updated';
 
@@ -161,7 +163,8 @@ async function requestOnce(participantId: string, init?: RequestInit): Promise<B
     ? familyCompatibilityHeaders()
     : {};
   const campHeaders = campKidCompatibilityHeaders();
-  if (!token && !Object.keys(familyHeaders).length && !Object.keys(campHeaders).length) {
+  const studentSession = readStudentPinSession({ allowCampUnderFamilyPortal: true });
+  if (!token && !Object.keys(familyHeaders).length && !Object.keys(campHeaders).length && !studentSession) {
     throw new Error('Sign in or reopen your family session to manage this B-4 choice.');
   }
   const controller = new AbortController();
@@ -179,6 +182,7 @@ async function requestOnce(participantId: string, init?: RequestInit): Promise<B
         headers: {
           'Content-Type': 'application/json',
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          ...browserRuntimeHeaders(),
           ...familyHeaders,
           ...campHeaders,
           ...init?.headers,

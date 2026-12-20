@@ -12,6 +12,8 @@ type AdultInfoFormProps = {
   initialEmail?: string;
   initialChildFirstName?: string;
   initialChildNickname?: string;
+  initialFamilyClaimCode?: string;
+  verificationRequired?: boolean;
   initialProgramCode?: string;
   programCodeReadOnly?: boolean;
   collectChildLinking?: boolean;
@@ -25,6 +27,8 @@ export default function AdultInfoForm({
   initialEmail = '',
   initialChildFirstName = '',
   initialChildNickname = '',
+  initialFamilyClaimCode = '',
+  verificationRequired = false,
   initialProgramCode = '',
   programCodeReadOnly = false,
   collectChildLinking = false,
@@ -36,6 +40,8 @@ export default function AdultInfoForm({
   const [email, setEmail] = useState(initialEmail);
   const [childFirstName, setChildFirstName] = useState(initialChildFirstName);
   const [childNickname, setChildNickname] = useState(initialChildNickname);
+  const [familyClaimCode, setFamilyClaimCode] = useState(initialFamilyClaimCode);
+  const [verificationCode, setVerificationCode] = useState('');
   const [role, setRole] = useState<AdultRoleOption>('Parent');
   const [childAgeRange, setChildAgeRange] = useState('');
   const [organization, setOrganization] = useState('');
@@ -47,7 +53,10 @@ export default function AdultInfoForm({
     email.trim().length > 0 &&
     role.trim().length > 0 &&
     (!collectChildLinking ||
-      (lastName.trim().length > 0 && childFirstName.trim().length > 0)) &&
+      (lastName.trim().length > 0 &&
+        childFirstName.trim().length > 0 &&
+        familyClaimCode.trim().length > 0 &&
+        (!verificationRequired || verificationCode.trim().length === 8))) &&
     !submitting;
 
   return (
@@ -63,6 +72,8 @@ export default function AdultInfoForm({
           role,
           childFirstName: collectChildLinking ? childFirstName.trim() : undefined,
           childNickname: collectChildLinking ? childNickname.trim() || undefined : undefined,
+          familyClaimCode: collectChildLinking ? familyClaimCode.trim().toUpperCase() : undefined,
+          verificationCode: collectChildLinking && verificationRequired ? verificationCode.trim() : undefined,
           childAgeRange: childAgeRange.trim() || undefined,
           organization: organization.trim() || undefined,
           emailOptIn,
@@ -76,8 +87,8 @@ export default function AdultInfoForm({
 
       {collectChildLinking ? (
         <p className="bbc-privacyNote" role="note">
-          We&apos;ll set up your private family portal and link your child. Camp access codes do not
-          share other families&apos; results.
+          We&apos;ll set up your private family portal after we verify your child&apos;s family claim
+          code. A camp access code or child name alone cannot connect a student.
         </p>
       ) : null}
 
@@ -165,6 +176,37 @@ export default function AdultInfoForm({
               placeholder="Ace"
             />
           </label>
+
+          <label className="bbc-field">
+            <span className="bbc-fieldLabel">Family claim code</span>
+            <input
+              type="text"
+              className="bbc-fieldInput"
+              value={familyClaimCode}
+              onChange={(e) => setFamilyClaimCode(e.target.value.toUpperCase())}
+              autoComplete="off"
+              maxLength={24}
+              placeholder="CLAIM-XXXX-XXXX"
+              required
+            />
+          </label>
+
+          {verificationRequired ? (
+            <label className="bbc-field">
+              <span className="bbc-fieldLabel">Email verification code</span>
+              <input
+                type="text"
+                className="bbc-fieldInput"
+                value={verificationCode}
+                onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
+                autoComplete="one-time-code"
+                inputMode="numeric"
+                maxLength={8}
+                placeholder="8-digit code"
+                required
+              />
+            </label>
+          ) : null}
         </>
       ) : null}
 

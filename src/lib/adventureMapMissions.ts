@@ -9,6 +9,7 @@ import {
   buildWeeklyTrailNodes,
 } from '../data/familyWeeklyAdventures';
 import type { AdventureModuleRecord, AdventureSpotRecord } from '../types/adventureModule';
+import { deliverAdventureAssetUrl } from './adventureAssetDelivery';
 import type { AdventureTrailNodeView } from '../types/adventureTrail';
 import {
   CHARACTER_COMIC_ICONS,
@@ -63,10 +64,10 @@ export function resolveAdventureImageUrl(
   updatedAt?: string | null,
 ): string | null {
   if (!url?.trim()) return null;
-  const base = url.trim();
-  if (!updatedAt) return base;
+  const delivered = deliverAdventureAssetUrl(url.trim()) || url.trim();
+  if (!updatedAt) return delivered;
   const stamp = encodeURIComponent(updatedAt);
-  return base.includes('?') ? `${base}&v=${stamp}` : `${base}?v=${stamp}`;
+  return delivered.includes('?') ? `${delivered}&v=${stamp}` : `${delivered}?v=${stamp}`;
 }
 
 function spotToMission(
@@ -87,7 +88,7 @@ function spotToMission(
   const badge = normalized.reward_badge || normalized.reward_name
     ? ` • ${normalized.reward_badge ?? normalized.reward_name}`
     : '';
-  const cmsArt = normalized.character_image_url ?? normalized.reward_image_url ?? null;
+  const cmsArt = deliverAdventureAssetUrl(normalized.character_image_url ?? normalized.reward_image_url) ?? null;
   const token =
     resolveCharacterMapTokenUrl(normalized.character_key, cmsArt) ||
     DEFAULT_MAP_TOKENS[normalized.character_key];
