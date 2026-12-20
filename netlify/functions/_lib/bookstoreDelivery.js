@@ -5,6 +5,32 @@ const DIGITAL_BUCKET = 'digital-books';
 const HISTORICAL_BUNDLE_KEY = 'hardcover_bundle';
 const HISTORICAL_PAPERBACK_LINK = 'https://buy.stripe.com/6oU5kCeiz4pO2W3gk03Ru03';
 const REQUIRED_CURRENCY = 'usd';
+const APPROVED_PHYSICAL_PAYMENT_LINKS = Object.freeze({
+  plink_1TBplMA2XmlyqaL0G8HouDZg: Object.freeze({
+    productKey: 'paperback',
+    amountCents: 3000,
+    title: 'Paperback Edition',
+  }),
+  plink_1UXW0UA2XmlyqaL0yhJDiYTJ: Object.freeze({
+    productKey: 'hardcover',
+    amountCents: 4999,
+    title: 'Hardcover Edition',
+  }),
+  plink_1UafAHA2XmlyqaL0EozR5FtQ: Object.freeze({
+    productKey: 'courage_adventure_paperback_bundle',
+    amountCents: 5999,
+    title: 'Paperback Adventure Bundle',
+  }),
+  plink_1UXVupA2XmlyqaL0ysa1k3kC: Object.freeze({
+    productKey: 'courage_adventure_bundle',
+    amountCents: 7599,
+    title: 'Signature Reserve Hardcover Bundle',
+  }),
+});
+const BLOCKED_PAYMENT_LINK_MARKERS = Object.freeze([
+  '4gMaEW3DVcWkdAHebS3Ru07',
+  'fZufZggqHbSg7cjd7O3Ru04',
+]);
 const RECOVERY_PUBLIC_MESSAGE =
   'If this email has a digital purchase, we sent a one-time download link. It expires soon and works once.';
 const RECOVERY_EMAIL_LIMIT = 5;
@@ -52,6 +78,31 @@ function normalizeEmail(value) {
 function paymentIntentId(session) {
   if (!session?.payment_intent) return null;
   return typeof session.payment_intent === 'string' ? session.payment_intent : session.payment_intent.id || null;
+}
+
+function paymentLinkId(session) {
+  if (typeof session?.payment_link === 'string') return session.payment_link;
+  return session?.payment_link?.id || null;
+}
+
+function chargeIdFromSession(session) {
+  const intent = session?.payment_intent;
+  if (intent && typeof intent === 'object') {
+    if (typeof intent.latest_charge === 'string') return intent.latest_charge;
+    if (intent.latest_charge?.id) return intent.latest_charge.id;
+    const charge = intent.charges?.data?.[0];
+    if (typeof charge === 'string') return charge;
+    if (charge?.id) return charge.id;
+  }
+  return session?.latest_charge || null;
+}
+
+function approvedPhysicalProduct(session) {
+  const linkId = paymentLinkId(session);
+  if (!linkId) return null;
+  const blocked = BLOCKED_PAYMENT_LINK_MARKERS.some((marker) => String(linkId).includes(marker) || String(session?.payment_link?.url || '').includes(marker));
+  if (blocked) return null;
+  return APPROVED_PHYSICAL_PAYMENT_LINKS[linkId] || null;
 }
 
 function isSafeObjectPath(objectPath) {
@@ -285,6 +336,118 @@ function failedOrderFrom(session, intent, status = 'failed') {
   };
 }
 
+function physicalOrderFrom(session, product, status) {
+  return {
+    productKey: product.productKey,
+    productTitleSnapshot: product.title,
+    amountCents: Number.isInteger(session.amount_total) ? session.amount_total : product.amountCents,
+    currency: REQUIRED_CURRENCY,
+    customerEmail: normalizeEmail(session.customer_details?.email || session.customer_email),
+    stripeCheckoutSessionId: session.id,
+    stripePaymentIntentId: paymentIntentId(session),
+    stripeChargeId: chargeIdFromSession(session),
+    status,
+  };
+}
+
+function planPhysicalPaymentLinkFulfillment({ session, product, lineItems }) {
+  if (!session?.id || !product) return { ok: false, retryable: false, reason: 'ignored_unrelated' };
+  if (String(session.currency || '').toLowerCase() !== REQUIRED_CURRENCY) {
+    return { ok: false, retryable: false, reason: 'currency_mismatch' };
+  }
+  const items = Array.isArray(lineItems) ? lineItems : [];
+  if (items.length !== 1) return { ok: false, retryable: false, reason: 'line_item_mismatch' };
+  const item = items[0];
+  if (item.quantity !== 1) return { ok: false, retryable: false, reason: 'quantity_mismatch' };
+  const price = item.price && typeof item.price === 'object' ? item.price : null;
+  if (!price?.id || !String(price.id).startsWith('price_')) {
+    return { ok: false, retryable: false, reason: 'price_not_verified' };
+  }
+  if (String(price.currency || item.currency || '').toLowerCase() !== REQUIRED_CURRENCY) {
+    return { ok: false, retryable: false, reason: 'currency_mismatch' };
+  }
+  if (price.unit_amount !== product.amountCents) {
+    return { ok: false, retryable: false, reason: 'price_amount_mismatch' };
+  }
+  const subtotal = Number.isInteger(session.amount_subtotal) ? session.amount_subtotal : Number(item.amount_subtotal);
+  if (subtotal !== product.amountCents) {
+    return { ok: false, retryable: false, reason: 'quoted_price_mismatch' };
+  }
+  const shipping = Number(session.shipping_cost?.amount_total ?? session.total_details?.amount_shipping ?? 0);
+  const tax = Number(session.total_details?.amount_tax ?? 0);
+  if (!Number.isInteger(shipping) || shipping < 0 || !Number.isInteger(tax) || tax < 0) {
+    return { ok: false, retryable: false, reason: 'total_mismatch' };
+  }
+  if (session.amount_total !== product.amountCents + shipping + tax) {
+    return { ok: false, retryable: false, reason: 'paid_price_mismatch' };
+  }
+  if (session.payment_status !== 'paid') {
+    return { ok: false, retryable: false, reason: 'unpaid' };
+  }
+  return {
+    ok: true,
+    retryable: false,
+    reason: 'recorded',
+    order: physicalOrderFrom(session, product, 'paid'),
+  };
+}
+
+async function resolvePhysicalSession({ session, stripe }) {
+  if (!session?.id) return session;
+  if (!stripe?.retrieveCheckoutSession) return session;
+  try {
+    const retrieved = await stripe.retrieveCheckoutSession(session.id);
+    return retrieved && typeof retrieved === 'object' ? { ...session, ...retrieved } : session;
+  } catch (error) {
+    if (error?.retryable) throw error;
+    const wrapped = retryableError('stripe_unavailable');
+    throw wrapped;
+  }
+}
+
+async function fulfillPhysicalPaymentLinkSession({ eventType, session, store, stripe }) {
+  const resolved = await resolvePhysicalSession({ session, stripe });
+  const product = approvedPhysicalProduct(resolved);
+  if (!resolved?.id || !product) return { granted: false, retryable: false, reason: 'ignored_unrelated' };
+
+  const existing = (await store.getOrderBySession(resolved.id))
+    || (paymentIntentId(resolved) && await store.getOrderByPaymentIntent(paymentIntentId(resolved)))
+    || null;
+  if (existing && (existing.status === 'paid' || existing.status === 'refunded')) {
+    return { granted: false, retryable: false, reason: 'already_recorded', order: existing };
+  }
+
+  if (eventType === 'checkout.session.async_payment_failed') {
+    await store.saveOrder(physicalOrderFrom(resolved, product, 'failed'));
+    return { granted: false, retryable: false, reason: 'payment_not_completed' };
+  }
+  if (resolved.payment_status !== 'paid') {
+    await store.saveOrder(physicalOrderFrom(resolved, product, 'failed'));
+    return { granted: false, retryable: false, reason: 'unpaid' };
+  }
+  if (!stripe?.retrieveCheckoutProof) return { granted: false, retryable: true, reason: 'stripe_unavailable' };
+
+  let proof;
+  try {
+    proof = await stripe.retrieveCheckoutProof(resolved.id);
+  } catch (error) {
+    if (error?.retryable) return { granted: false, retryable: true, reason: 'stripe_unavailable' };
+    return { granted: false, retryable: false, reason: 'price_not_verified' };
+  }
+
+  const plan = planPhysicalPaymentLinkFulfillment({
+    session: resolved,
+    product,
+    lineItems: proof?.lineItems,
+  });
+  if (!plan.ok) return { granted: false, retryable: false, reason: plan.reason };
+  const order = await store.saveOrder({
+    ...plan.order,
+    stripeChargeId: proof.chargeId || plan.order.stripeChargeId || null,
+  });
+  return { granted: false, retryable: false, reason: 'recorded', order };
+}
+
 async function fulfillPaidSession({ session, store, stripe }) {
   const intent = session?.id ? await store.getIntentBySession(session.id) : null;
   const plan = planDigitalFulfillment({ session, intent });
@@ -383,17 +546,22 @@ async function ensurePurchaseRecoveryEmail({ store, mailer, origin, order, now =
   return { ok: true, skipped: false };
 }
 
-async function handleExpiredSession({ session, store }) {
-  if (!session?.id || session.metadata?.product_key !== DIGITAL_PRODUCT_KEY) {
-    return { granted: false, retryable: false, reason: 'ignored_unrelated' };
-  }
+async function handleExpiredSession({ session, store, stripe }) {
+  if (!session?.id) return { granted: false, retryable: false, reason: 'ignored_unrelated' };
   const existing = await store.getOrderBySession(session.id);
   if (existing && (existing.status === 'paid' || existing.status === 'refunded')) {
     return { granted: false, retryable: false, reason: 'ignored_paid_session' };
   }
-  const intent = await store.getIntentBySession(session.id);
-  if (!intent) return { granted: false, retryable: false, reason: 'ignored_unrelated' };
-  await store.saveOrder(failedOrderFrom({ ...session, payment_status: 'unpaid' }, intent, 'expired'));
+  if (session.metadata?.product_key === DIGITAL_PRODUCT_KEY) {
+    const intent = await store.getIntentBySession(session.id);
+    if (!intent) return { granted: false, retryable: false, reason: 'ignored_unrelated' };
+    await store.saveOrder(failedOrderFrom({ ...session, payment_status: 'unpaid' }, intent, 'expired'));
+    return { granted: false, retryable: false, reason: 'expired' };
+  }
+  const resolved = await resolvePhysicalSession({ session, stripe });
+  const product = approvedPhysicalProduct(resolved);
+  if (!product) return { granted: false, retryable: false, reason: 'ignored_unrelated' };
+  await store.saveOrder(physicalOrderFrom(resolved, product, 'expired'));
   return { granted: false, retryable: false, reason: 'expired' };
 }
 
@@ -452,16 +620,25 @@ async function processBookstoreWebhookEvent({ event, store, stripe, mailer, orig
   try {
     let result;
     if (event.type === 'checkout.session.expired') {
-      result = await handleExpiredSession({ session: event.data?.object, store });
+      result = await handleExpiredSession({ session: event.data?.object, store, stripe });
     } else if (event.type === 'charge.refunded' || event.type === 'refund.created' || event.type === 'refund.updated') {
       result = await handleRefundEvent({ event, store, stripe });
     } else {
       const session = event.data?.object;
-      if (!session || session.metadata?.product_key !== DIGITAL_PRODUCT_KEY) {
-        await store.recordEvent(event.id, event.type, 'ignored_unrelated');
-        return { httpStatus: 200, outcome: 'ignored_unrelated', granted: false };
+      if (session?.metadata?.product_key === DIGITAL_PRODUCT_KEY) {
+        result = await fulfillPaidSession({ session, store, stripe });
+      } else {
+        result = await fulfillPhysicalPaymentLinkSession({
+          eventType: event.type,
+          session,
+          store,
+          stripe,
+        });
+        if (result.reason === 'ignored_unrelated') {
+          await store.recordEvent(event.id, event.type, 'ignored_unrelated');
+          return { httpStatus: 200, outcome: 'ignored_unrelated', granted: false };
+        }
       }
-      result = await fulfillPaidSession({ session, store, stripe });
       if (result.granted) {
         const emailResult = await ensurePurchaseRecoveryEmail({
           store,
@@ -1086,6 +1263,12 @@ function createStripeBookstoreClient(secretKey) {
     async retrieveCharge(chargeId) {
       return stripeRequest(secretKey, `charges/${encodeURIComponent(chargeId)}?expand[]=refunds`);
     },
+    async retrieveCheckoutSession(sessionId) {
+      return stripeRequest(
+        secretKey,
+        `checkout/sessions/${encodeURIComponent(sessionId)}?expand[]=payment_intent.latest_charge`,
+      );
+    },
     async retrieveCheckoutProof(sessionId) {
       const lineItems = await stripeRequest(
         secretKey,
@@ -1153,6 +1336,7 @@ module.exports = {
   DIGITAL_BUCKET,
   HISTORICAL_BUNDLE_KEY,
   HISTORICAL_PAPERBACK_LINK,
+  APPROVED_PHYSICAL_PAYMENT_LINKS,
   RECOVERY_PUBLIC_MESSAGE,
   CUSTOMER_MESSAGES,
   safeEqual,
@@ -1165,12 +1349,15 @@ module.exports = {
   verifyStripeSignature,
   planDigitalCheckout,
   planDigitalFulfillment,
+  planPhysicalPaymentLinkFulfillment,
+  approvedPhysicalProduct,
   verifyCheckoutProof,
   verifyConfiguredPrice,
   planPaymentLinkActivation,
   planRefundAction,
   authorizeDownload,
   fulfillPaidSession,
+  fulfillPhysicalPaymentLinkSession,
   processBookstoreWebhookEvent,
   resolveDigitalDownload,
   requestBookstoreRecovery,
