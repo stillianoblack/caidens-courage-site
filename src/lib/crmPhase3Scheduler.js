@@ -2,6 +2,7 @@
 
 const {
   MAX_DELIVERY_ATTEMPTS,
+  MAX_NONESSENTIAL_PER_WEEK,
   cancellationReason,
   findDuplicate,
   inQuietHours,
@@ -9,6 +10,7 @@ const {
   nextQuietHoursEnd,
   normalizeEmail,
   planJourney,
+  recommendedJourney,
   suppressionFor,
 } = require('./crmPhase2Engine');
 const {
@@ -18,6 +20,19 @@ const {
   nextSchedulerRun,
   renderCampaign,
 } = require('./crmPhase4Engine');
+const {
+  generateAutomaticNewsletter,
+  newsletterAlreadyDelivered,
+  wednesdayTenAmIso,
+  weekKey,
+} = require('./crmNewsletterEngine');
+const {
+  generateWeeklyReport,
+  isStudentSchoolEmail,
+  prepareDueFollowUps,
+  runGrowthDiscovery,
+  timezoneForState,
+} = require('./crmGrowthEngine');
 
 const RETRY_DELAYS_MS = [15 * 60 * 1000, 60 * 60 * 1000, 6 * 60 * 60 * 1000];
 
@@ -52,6 +67,7 @@ function ensureCollections(store) {
   store.journeyStates = store.journeyStates || {};
   store.templateOverrides = store.templateOverrides || {};
   store.campaigns = store.campaigns || [];
+  store.newsletterConfig = store.newsletterConfig || { generationMode: 'draft', publishingMode: false };
   store.automationConfig = store.automationConfig || {};
   store.suppressionLog = store.suppressionLog || [];
   store.scheduler = store.scheduler || { lastSuccessfulRun: null, nextScheduledRun: null, lastError: null };
@@ -84,6 +100,7 @@ function enqueueEnrollment(store, { contact, journeyId, now = new Date(), eventK
     enrollmentRequested: true,
     journeyState: journeyStateFor(store, journeyId),
     templateOverrides: store.templateOverrides,
+    mediaLibrary: store.emailMedia,
   });
   if (!plan.enroll) return { ok: false, plan };
 
@@ -265,6 +282,27 @@ function claimJob(store, job, now = new Date()) {
   return true;
 }
 
+function recentNonessentialTouches(store, email, now) {
+  const normalized = normalizeEmail(email);
+  const start = now.getTime() - (7 * 24 * 60 * 60 * 1000);
+  const keys = new Set();
+  for (const delivery of store.deliveries || []) {
+    if (normalizeEmail(delivery.email) !== normalized) continue;
+    if (delivery.essential === true || delivery.classification === 'transactional') continue;
+    if (!['queued', 'held', 'scheduled', 'sent', 'delivered', 'previewed', 'Scheduled', 'Active', 'Paused', 'Delivered', 'Failed'].includes(delivery.status)) continue;
+    const at = Date.parse(delivery.sentAt || delivery.createdAt || '');
+    if (Number.isFinite(at) && at >= start) keys.add(delivery.eventKey || delivery.id);
+  }
+  for (const job of store.queue || []) {
+    if (normalizeEmail(job.email) !== normalized) continue;
+    if (job.essential === true || job.classification === 'transactional') continue;
+    if (!['Scheduled', 'Active', 'Paused', 'Claimed'].includes(job.status)) continue;
+    const at = Date.parse(job.createdAt || job.scheduledFor || '');
+    if (Number.isFinite(at) && at >= start) keys.add(job.eventKey || job.id);
+  }
+  return keys.size;
+}
+
 function enqueueAcademyJob(store, { household, automationId, now, digestItems }) {
   const email = automationId === 'academy_facilitator_weekly'
     ? household.facilitatorEmail
@@ -274,6 +312,9 @@ function enqueueAcademyJob(store, { household, automationId, now, digestItems })
     return { queued: false, reason: 'idempotent_duplicate' };
   }
   const automation = ACADEMY_AUTOMATIONS[automationId];
+  if (automation?.essential !== true && recentNonessentialTouches(store, email, now) >= MAX_NONESSENTIAL_PER_WEEK) {
+    return { queued: false, reason: 'frequency_cap' };
+  }
   const scheduledFor = !automation.essential && inQuietHours(now)
     ? nextQuietHoursEnd(now).toISOString()
     : now.toISOString();
@@ -356,8 +397,44 @@ function runAutonomousEligibility(store, now = new Date()) {
     }
   }
 
+  for (const contact of store.contacts || []) {
+    if (contact.isChild || contact.role === 'student') continue;
+    const journeyId = recommendedJourney(contact);
+    if (!journeyId || !automationEnabled(store, journeyId)) continue;
+    const enrolled = enqueueEnrollment(store, { contact, journeyId, now });
+    if (enrolled.ok) queued.push(enrolled.job);
+    else if (enrolled.plan?.reason) {
+      suppressed.push({ journeyId, email: contact.email, reason: enrolled.plan.reason });
+    }
+    if (
+      journeyId !== 'referral_invitation'
+      && (contact.verifiedPurchase || contact.academyActivatedAt)
+      && automationEnabled(store, 'referral_invitation')
+    ) {
+      const referral = enqueueEnrollment(store, { contact, journeyId: 'referral_invitation', now });
+      if (referral.ok) queued.push(referral.job);
+    }
+    if (
+      journeyId !== 'school_partnership_follow_up'
+      && ['school_prospect', 'institutional_partner'].includes(contact.classification)
+      && automationEnabled(store, 'school_partnership_follow_up')
+    ) {
+      const followUp = enqueueEnrollment(store, { contact, journeyId: 'school_partnership_follow_up', now });
+      if (followUp.ok) queued.push(followUp.job);
+    }
+  }
+
+  generateAutomaticNewsletter(store, now);
+  runGrowthDiscovery(store, now);
+  prepareDueFollowUps(store, now);
+  generateWeeklyReport(store, now);
+
   for (const campaign of store.campaigns || []) {
     if (campaign.status !== 'Scheduled') continue;
+    if (campaign.kind === 'newsletter' && newsletterAlreadyDelivered(store, campaign.weekKey || weekKey(now))) {
+      suppressed.push({ campaignId: campaign.id, reason: 'duplicate_weekly_delivery' });
+      continue;
+    }
     if (campaign.reviewed !== true) {
       campaign.status = 'Draft';
       suppressed.push({ campaignId: campaign.id, reason: 'unreviewed_content' });
@@ -369,9 +446,24 @@ function runAutonomousEligibility(store, now = new Date()) {
     }
     const audience = campaignAudience(store, campaign);
     for (const contact of audience) {
+      if (isStudentSchoolEmail(contact.email)) {
+        suppressed.push({ campaignId: campaign.id, email: contact.email, reason: 'student_school_email' });
+        continue;
+      }
+      if (recentNonessentialTouches(store, contact.email, now) >= MAX_NONESSENTIAL_PER_WEEK) {
+        suppressed.push({ campaignId: campaign.id, email: contact.email, reason: 'frequency_cap' });
+        continue;
+      }
       const eventKey = ['campaign', campaign.id, contact.email, campaign.scheduledFor || campaign.id].join(':');
       if (store.queue.some((job) => job.eventKey === eventKey)) continue;
-      const rendered = renderCampaign(campaign, contact);
+      const rendered = renderCampaign(campaign, contact, { mediaLibrary: store.emailMedia, store, now });
+      const recipientZone = contact.timeZone || timezoneForState(contact.state) || 'America/Los_Angeles';
+      let scheduledFor = inQuietHours(now) ? nextQuietHoursEnd(now).toISOString() : now.toISOString();
+      if (campaign.kind === 'newsletter') {
+        scheduledFor = campaign.customEdition === true && campaign.scheduledFor
+          ? campaign.scheduledFor
+          : wednesdayTenAmIso(now, recipientZone);
+      }
       store.queue.push({
         id: `job-${store.queue.length + 1}`,
         email: contact.email,
@@ -379,19 +471,35 @@ function runAutonomousEligibility(store, now = new Date()) {
         eventKey,
         classification: 'marketing',
         essential: false,
-        status: inQuietHours(now) ? 'Scheduled' : 'Active',
+        status: Date.parse(scheduledFor) > now.getTime() || inQuietHours(now) ? 'Scheduled' : 'Active',
         attempts: 0,
-        scheduledFor: inQuietHours(now) ? nextQuietHoursEnd(now).toISOString() : now.toISOString(),
+        scheduledFor,
         createdAt: now.toISOString(),
         send: false,
         subject: rendered.subject,
         providerIdempotencyKey: eventKey,
       });
+      store.deliveries.push({
+        id: `delivery-${store.deliveries.length + 1}`,
+        email: contact.email,
+        eventKey,
+        status: Date.parse(scheduledFor) > now.getTime() ? 'Scheduled' : 'Active',
+        classification: 'marketing',
+        essential: false,
+        createdAt: now.toISOString(),
+        scheduledFor,
+      });
     }
     campaign.status = campaign.recurrence === 'weekly' ? 'Scheduled' : 'Active';
+    if (campaign.kind === 'newsletter') {
+      campaign.deliveredWeekKeys = [...(campaign.deliveredWeekKeys || []), campaign.weekKey || weekKey(now)];
+    }
     if (campaign.recurrence === 'weekly') {
       campaign.scheduledFor = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
       campaign.reviewed = false;
+      if (campaign.kind === 'newsletter') {
+        campaign.weekKey = weekKey(new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000));
+      }
     }
     campaign.history = campaign.history || [];
     campaign.history.unshift({ at: now.toISOString(), event: 'processed', audience: audience.length });
@@ -516,6 +624,18 @@ function processDueQueue(store, {
     if (cancelled) {
       markJob(store, job, 'Completed', { cancelledReason: cancelled });
       results.push({ id: job.id, status: 'Completed', reason: cancelled, send: false });
+      continue;
+    }
+
+    if (!job.essential && isStudentSchoolEmail(job.email) && job.classification === 'marketing') {
+      markJob(store, job, 'Suppressed', { reason: 'student_school_email' });
+      results.push({ id: job.id, status: 'Suppressed', reason: 'student_school_email', send: false });
+      continue;
+    }
+
+    if (!job.essential && recentNonessentialTouches(store, job.email, now) > MAX_NONESSENTIAL_PER_WEEK) {
+      markJob(store, job, 'Suppressed', { reason: 'frequency_cap' });
+      results.push({ id: job.id, status: 'Suppressed', reason: 'frequency_cap', send: false });
       continue;
     }
 

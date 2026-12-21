@@ -27,8 +27,10 @@ describe('restored production functions', () => {
       'crm-scheduler',
       'crm-engagement-scheduler',
       'portal-engagement-dispatch',
+      'email-media-asset',
+      'crm-lead-capture',
     ]));
-    expect(names).toHaveLength(68);
+    expect(names).toHaveLength(70);
   });
 
   test('engagement sends stay disabled and live reads require admin', async () => {

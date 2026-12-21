@@ -354,7 +354,87 @@
   min-height: 640px;
 }
 
+.adminCustomerEngagement-form--nested {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.adminCustomerEngagement-media {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.adminCustomerEngagement-mediaBlock {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: 0.7rem;
+  padding: 0.65rem;
+  border: 1px solid var(--crm-line);
+  background: var(--crm-surface-alt);
+}
+
+.adminCustomerEngagement-mediaThumb,
+.adminCustomerEngagement-mediaCard img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--crm-line);
+  background: #fff;
+}
+
+.adminCustomerEngagement-mediaLibrary {
+  margin-top: 0.35rem;
+}
+
+.adminCustomerEngagement-mediaGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 0.7rem;
+}
+
+.adminCustomerEngagement-mediaCard {
+  display: grid;
+  gap: 0.4rem;
+  padding: 0.55rem;
+  border: 1px solid var(--crm-line);
+  background: #fff;
+}
+
+.adminCustomerEngagement-mediaCard.is-archived {
+  opacity: 0.72;
+}
+
+.adminCustomerEngagement-newsletter {
+  display: grid;
+  gap: 0.7rem;
+  margin-bottom: 0.85rem;
+}
+
+.adminCustomerEngagement-newsletterBlock {
+  margin: 0;
+}
+
+.adminCustomerEngagement-modeBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.adminCustomerEngagement-mediaCard .adminCustomerEngagement-btn input,
+.adminCustomerEngagement-actions .adminCustomerEngagement-btn input {
+  display: none;
+}
+
 @media (max-width: 860px) {
+  .adminCustomerEngagement-mediaBlock,
+  .adminCustomerEngagement-mediaGrid {
+    grid-template-columns: 1fr;
+  }
+
   .adminCustomerEngagement-form {
     grid-template-columns: 1fr;
   }

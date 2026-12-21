@@ -13,6 +13,18 @@
 [functions."crm-engagement-scheduler"]
   schedule = "*/15 * * * *"
 
+[functions."email-media-asset"]
+  included_files = [
+    "public/images/Caiden-vale-book/BookPreview_CaidenVale/*",
+    "netlify/functions/_lib/email-media-seed/*"
+  ]
+
+[functions."admin-crm"]
+  included_files = [
+    "public/images/Caiden-vale-book/BookPreview_CaidenVale/*",
+    "netlify/functions/_lib/email-media-seed/*"
+  ]
+
 # CRA already emits optimized hashed assets. Avoid Netlify post-processing so
 # dynamic import chunks deploy exactly as the build generated them.
 [build.processing]

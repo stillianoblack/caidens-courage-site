@@ -6,6 +6,11 @@ const {
   brandedEmailHtml,
   escapeHtml,
 } = require('./crmEmailDesign');
+const {
+  defaultAssetIdForTemplate,
+  defaultImageBlock,
+  sanitizeImageBlocks,
+} = require('./crmEmailMedia');
 
 const QUIET_START_HOUR = 20;
 const QUIET_END_HOUR = 8;
@@ -70,6 +75,20 @@ const JOURNEYS = Object.freeze({
     essential: false,
     trigger: 'educator_contact_created',
   }),
+  referral_invitation: Object.freeze({
+    id: 'referral_invitation',
+    name: 'Referral invitation',
+    classification: 'marketing',
+    essential: false,
+    trigger: 'verified_purchase_or_activation',
+  }),
+  school_partnership_follow_up: Object.freeze({
+    id: 'school_partnership_follow_up',
+    name: 'School partnership follow-up',
+    classification: 'marketing',
+    essential: false,
+    trigger: 'institutional_contact_created',
+  }),
 });
 
 function templateRecord({
@@ -83,18 +102,27 @@ function templateRecord({
   paragraphs,
   imageUrl,
   imageAlt,
+  imageBlocks,
   ctaLabel,
   ctaPath,
   textLines,
 }) {
   const unsubscribeUrl = `${BRAND.site}/.netlify/functions/engagement-unsubscribe?token={{unsubscribeToken}}`;
+  const blocks = imageBlocks || [{
+    id: `${id}-image-1`,
+    assetId: defaultAssetIdForTemplate(id),
+    url: imageUrl,
+    alt: imageAlt,
+    align: 'center',
+    href: '',
+    width: 552,
+  }];
   const html = brandedEmailHtml({
     preheader,
     title,
     greeting: 'Hi {{firstName}},',
     paragraphs,
-    imageUrl,
-    imageAlt,
+    imageBlocks: blocks,
     ctaLabel,
     ctaUrl: `${BRAND.site}${ctaPath}`,
     unsubscribeUrl,
@@ -103,13 +131,17 @@ function templateRecord({
   return Object.freeze({
     id,
     journeyId: id,
-    version: '2026-12-21.3',
+    version: '2026-12-21.4',
     classification,
     essential,
     subject,
     preheader,
     preview,
     title,
+    paragraphs,
+    imageUrl,
+    imageAlt,
+    imageBlocks: blocks,
     ctaLabel,
     ctaPath,
     text: textLines.join('\n'),
@@ -131,8 +163,8 @@ const TEMPLATES = Object.freeze({
       'This note is for adult family members, educators, and partners.',
       'You can explore the story, family resources, and Focus Flame Academy from the adult pages.',
     ],
-    imageUrl: BRAND.coverUrl,
-    imageAlt: 'Caiden Vale and the Focus Flame book cover',
+    imageUrl: `${BRAND.site}/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp`,
+    imageAlt: 'Caiden Vale and the Focus Flame: hardcover graphic novel cover',
     ctaLabel: 'Explore the story',
     ctaPath: '/story',
     textLines: [
@@ -159,8 +191,8 @@ const TEMPLATES = Object.freeze({
       'If your purchase includes Focus Flame Academy, a parent or guardian can activate that access from the adult claim page.',
       'This message does not start a paid membership and does not grant access by itself.',
     ],
-    imageUrl: BRAND.bookUrl,
-    imageAlt: 'Open pages from Caiden Vale and the Focus Flame',
+    imageUrl: `${BRAND.site}/images/Caiden-vale-book/BookPreview_CaidenVale/2_bookslide_opened_2.webp`,
+    imageAlt: 'Caiden Vale and the Focus Flame: interior spread',
     ctaLabel: 'Open the adult claim page',
     ctaPath: '/story/books/claim',
     textLines: [
@@ -187,8 +219,8 @@ const TEMPLATES = Object.freeze({
       'Use the Family Portal to continue adventures, missions, and progress.',
       'This confirmation is a transactional account message.',
     ],
-    imageUrl: BRAND.characterUrl,
-    imageAlt: 'Caiden Vale',
+    imageUrl: `${BRAND.site}/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp`,
+    imageAlt: 'Caiden Vale and the Focus Flame: hardcover graphic novel cover',
     ctaLabel: 'Open the Family Portal',
     ctaPath: '/portal',
     textLines: [
@@ -213,8 +245,8 @@ const TEMPLATES = Object.freeze({
       'Your Focus Flame Academy adventure is ready whenever your family wants to return.',
       'Open the Family Portal to pick up the next activity.',
     ],
-    imageUrl: BRAND.characterUrl,
-    imageAlt: 'Caiden Vale',
+    imageUrl: `${BRAND.site}/images/Caiden-vale-book/BookPreview_CaidenVale/6_slide_mobile.webp`,
+    imageAlt: 'Focus Flight Simulator Online on a phone',
     ctaLabel: 'Return to the Family Portal',
     ctaPath: '/portal',
     textLines: [
@@ -239,8 +271,8 @@ const TEMPLATES = Object.freeze({
       'Thank you for exploring Caiden’s Courage for your classroom or program.',
       'A short adult onboarding path can help you review the story, classroom resources, and Focus Flame Academy options.',
     ],
-    imageUrl: BRAND.bookUrl,
-    imageAlt: 'Caiden Vale classroom book preview',
+    imageUrl: `${BRAND.site}/images/Caiden-vale-book/BookPreview_CaidenVale/5_workbook_opened.webp`,
+    imageAlt: 'Courage Companion Activity Workbook opened pages',
     ctaLabel: 'Review classroom resources',
     ctaPath: '/teachers',
     textLines: [
@@ -250,6 +282,58 @@ const TEMPLATES = Object.freeze({
       'A short adult onboarding path can help you review the story, classroom resources, and Focus Flame Academy options.',
       '',
       'Review classroom resources: https://caidenscourage.com/teachers',
+      'Unsubscribe: {{unsubscribeUrl}}',
+    ],
+  }),
+  referral_invitation: templateRecord({
+    id: 'referral_invitation',
+    classification: 'marketing',
+    essential: false,
+    subject: 'Share Caiden’s Courage',
+    preheader: 'Invite another adult family or educator to explore the story.',
+    preview: 'Optional referral invitation for opted-in adult purchasers and Academy families.',
+    title: 'Share Caiden’s Courage',
+    paragraphs: [
+      'If Caiden’s Courage has been useful in your home or classroom, you may share the story with another adult.',
+      'This invitation is optional. It does not enroll anyone automatically.',
+    ],
+    imageUrl: `${BRAND.site}/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp`,
+    imageAlt: 'Caiden Vale and the Focus Flame: hardcover graphic novel cover',
+    ctaLabel: 'Explore Caiden’s Courage',
+    ctaPath: '/',
+    textLines: [
+      'Hi {{firstName}},',
+      '',
+      'If Caiden’s Courage has been useful in your home or classroom, you may share the story with another adult.',
+      'This invitation is optional. It does not enroll anyone automatically.',
+      '',
+      'Explore Caiden’s Courage: https://caidenscourage.com/',
+      'Unsubscribe: {{unsubscribeUrl}}',
+    ],
+  }),
+  school_partnership_follow_up: templateRecord({
+    id: 'school_partnership_follow_up',
+    classification: 'marketing',
+    essential: false,
+    subject: 'School partnership follow-up',
+    preheader: 'A short adult follow-up for schools and institutional partners.',
+    preview: 'Follow-up for opted-in school and institutional adult contacts.',
+    title: 'School partnership follow-up',
+    paragraphs: [
+      'Thank you for considering Caiden’s Courage for your school or program.',
+      'You can request educational pricing, a sample, or an introductory meeting from the contact page.',
+    ],
+    imageUrl: `${BRAND.site}/images/Caiden-vale-book/BookPreview_CaidenVale/5_workbook_opened.webp`,
+    imageAlt: 'Courage Companion Activity Workbook opened pages',
+    ctaLabel: 'Explore a school partnership',
+    ctaPath: '/contact',
+    textLines: [
+      'Hi {{firstName}},',
+      '',
+      'Thank you for considering Caiden’s Courage for your school or program.',
+      'You can request educational pricing, a sample, or an introductory meeting from the contact page.',
+      '',
+      'Explore a school partnership: https://caidenscourage.com/contact',
       'Unsubscribe: {{unsubscribeUrl}}',
     ],
   }),
@@ -328,6 +412,9 @@ function nextQuietHoursEnd(now = new Date()) {
 
 function recommendedJourney(contact) {
   if (isChildContact(contact)) return null;
+  if (contact?.classification === 'institutional_partner') {
+    return 'school_partnership_follow_up';
+  }
   if (contact?.classification === 'educator' || contact?.classification === 'school_prospect') {
     return 'classroom_courage';
   }
@@ -360,6 +447,8 @@ function validateContactInput(input = {}) {
       organizationName: safeText(input.organizationName, 120) || null,
       source: safeText(input.source, 80) || 'admin_manual',
       notes: safeText(input.notes, 1000),
+      zipCode: String(input.zipCode || '').replace(/\D/g, '').slice(0, 5),
+      communityRecommendationsOptIn: input.communityRecommendationsOptIn === true && String(input.zipCode || '').replace(/\D/g, '').length >= 5,
       marketingConsent,
       consentDocumentedAt: marketingConsent ? (input.consentDocumentedAt || new Date().toISOString()) : null,
       consentSource: marketingConsent ? (safeText(input.consentSource, 80) || 'admin_documented') : null,
@@ -420,6 +509,12 @@ function cancellationReason(journeyId, contact, now) {
   if (journeyId === 'classroom_courage' && !['educator', 'school_prospect', 'institutional_partner'].includes(contact.classification)) {
     return 'not_educator_audience';
   }
+  if (journeyId === 'referral_invitation' && !(contact.verifiedPurchase || contact.academyActivatedAt)) {
+    return 'referral_not_eligible';
+  }
+  if (journeyId === 'school_partnership_follow_up' && !['school_prospect', 'institutional_partner', 'educator'].includes(contact.classification)) {
+    return 'not_institutional_audience';
+  }
   return null;
 }
 
@@ -427,14 +522,40 @@ function journeyStateFor(store, journeyId) {
   return store?.journeyStates?.[journeyId] || 'Active';
 }
 
-function applyTemplateOverrides(template, overrides = {}) {
+function rebuildTemplateHtml(template, imageBlocks) {
+  const unsubscribeUrl = `${BRAND.site}/.netlify/functions/engagement-unsubscribe?token={{unsubscribeToken}}`;
+  return brandedEmailHtml({
+    preheader: template.preheader,
+    title: template.title,
+    greeting: 'Hi {{firstName}},',
+    paragraphs: template.paragraphs || [],
+    imageBlocks,
+    ctaLabel: template.ctaLabel,
+    ctaUrl: `${BRAND.site}${template.ctaPath || '/portal'}`,
+    unsubscribeUrl,
+    transactional: template.essential === true,
+  });
+}
+
+function applyTemplateOverrides(template, overrides = {}, { mediaLibrary, origin } = {}) {
   if (!template) return null;
   const override = overrides[template.id] || {};
-  return {
+  const imageBlocks = sanitizeImageBlocks(
+    override.imageBlocks !== undefined ? override.imageBlocks : template.imageBlocks,
+    mediaLibrary,
+    origin || BRAND.site,
+    template.id,
+  );
+  const next = {
     ...template,
     subject: safeText(override.subject, 140) || template.subject,
     preheader: safeText(override.preheader, 180) || template.preheader,
+    imageBlocks,
+    imageUrl: imageBlocks[0]?.url || template.imageUrl,
+    imageAlt: imageBlocks[0]?.alt || template.imageAlt,
   };
+  next.html = rebuildTemplateHtml(next, imageBlocks);
+  return next;
 }
 
 function planJourney({
@@ -447,9 +568,14 @@ function planJourney({
   enrollmentRequested = false,
   journeyState = 'Active',
   templateOverrides = {},
+  mediaLibrary,
+  origin,
 } = {}) {
   const journey = JOURNEYS[journeyId];
-  const template = applyTemplateOverrides(TEMPLATES[journeyId], templateOverrides);
+  const template = applyTemplateOverrides(TEMPLATES[journeyId], templateOverrides, {
+    mediaLibrary,
+    origin,
+  });
   const email = normalizeEmail(contact?.email);
   const key = eventKey || ['crm', journeyId, email, contact?.id || 'unknown'].join(':');
   const base = {
@@ -467,6 +593,13 @@ function planJourney({
   if (!journey || !template) return { ...base, reason: 'unknown_journey' };
   if (!contact || !email) return { ...base, reason: 'invalid_contact' };
   if (isChildContact(contact)) return { ...base, reason: 'child_recipient', status: 'Suppressed' };
+  if (journey.classification === 'marketing' && (
+    /\.k12\.[a-z]{2}\.us$/.test(email)
+    || /(^|[._-])(student|pupil|scholar)([._-]|@)/.test(email)
+    || /@students?\./.test(email)
+  )) {
+    return { ...base, reason: 'student_school_email', status: 'Suppressed' };
+  }
   if (journeyState === 'Paused') return { ...base, reason: 'journey_paused', status: 'Paused' };
   if (journeyState === 'Draft') return { ...base, reason: 'journey_draft', status: 'Draft' };
 
@@ -499,12 +632,12 @@ function planJourney({
     scheduled: quiet,
     scheduledFor,
     status: quiet ? 'Scheduled' : (enrollmentRequested ? 'Active' : 'Draft'),
-    preview: renderTemplate(template.id, contact, { templateOverrides }),
+    preview: renderTemplate(template.id, contact, { templateOverrides, mediaLibrary, origin }),
   };
 }
 
-function renderTemplate(templateId, contact = {}, { templateOverrides = {}, origin } = {}) {
-  const template = applyTemplateOverrides(TEMPLATES[templateId], templateOverrides);
+function renderTemplate(templateId, contact = {}, { templateOverrides = {}, origin, mediaLibrary } = {}) {
+  const template = applyTemplateOverrides(TEMPLATES[templateId], templateOverrides, { mediaLibrary, origin });
   if (!template) return null;
   const firstName = safeText(contact.firstName, 80) || 'Friend';
   const unsubscribeUrl = `${BRAND.site}/.netlify/functions/engagement-unsubscribe?token=preview-${encodeURIComponent(normalizeEmail(contact.email) || 'adult')}`;
@@ -524,6 +657,10 @@ function renderTemplate(templateId, contact = {}, { templateOverrides = {}, orig
     html: origin ? html.split(BRAND.site).join(String(origin).replace(/\/$/, '')) : html,
     to: normalizeEmail(contact.email),
   };
+}
+
+function defaultTemplateImageBlocks(templateId, mediaLibrary, origin) {
+  return [defaultImageBlock(templateId, mediaLibrary, origin || BRAND.site)];
 }
 
 function contactStatus(contact, enrollments = []) {
@@ -591,6 +728,27 @@ function buildAnalytics(store = {}, { live = false } = {}) {
       : metric(null, `${source}.provider_delivery_events`, false),
     unsubscribes: metric(unsubscribed.length, `${source}.adult_email_preferences`),
     customerConversions: metric(conversions.length, `${source}.verified_purchase_or_activation`),
+    bookSales: metric(
+      adultContacts.filter((contact) => (contact.purchaseHistory || []).some((row) => /book|paperback|hardcover|graphic/i.test(row.productKey || ''))).length
+        || adultContacts.filter((contact) => contact.verifiedPurchase === true).length,
+      `${source}.bookstore_orders`,
+    ),
+    workbookSales: (store.orders || []).some((order) => /workbook/i.test(order.productKey || order.product_key || ''))
+      ? metric((store.orders || []).filter((order) => /workbook/i.test(order.productKey || order.product_key || '')).length, `${source}.bookstore_orders`)
+      : metric(null, `${source}.bookstore_orders.workbook`, false),
+    revenue: store.revenueAvailable === true && Array.isArray(store.orders)
+      ? metric(store.orders.reduce((sum, order) => sum + Number(order.amount || ((order.amount_cents || 0) / 100) || 0), 0), `${source}.bookstore_orders.amount`)
+      : metric(null, `${source}.bookstore_orders.amount`, false),
+    newSubscribers: metric(adultContacts.filter((contact) => contact.marketingConsent === true && Date.parse(contact.createdAt || contact.consentDocumentedAt || '') >= weekAgo).length, `${source}.adult_email_preferences`),
+    returningFamilies: metric(adultContacts.filter((contact) => (contact.purchaseHistory || []).length > 1).length, `${source}.bookstore_orders`),
+    campaignConversions: metric((store.campaigns || []).filter((campaign) => campaign.status === 'Completed' || campaign.status === 'Delivered').length, `${source}.crm_campaigns`),
+    institutionalLeads: metric(
+      (store.growth?.prospects || []).length
+        + adultContacts.filter((contact) => ['school_prospect', 'institutional_partner', 'educator'].includes(contact.classification)).length,
+      `${source}.growth_pipeline`,
+    ),
+    quoteRequests: metric((store.growth?.prospects || []).filter((prospect) => prospect.status === 'Quote requested').length, `${source}.growth_pipeline`),
+    schoolPartnershipConversions: metric((store.growth?.prospects || []).filter((prospect) => prospect.status === 'Converted').length, `${source}.growth_pipeline`),
   };
 }
 
@@ -779,6 +937,7 @@ module.exports = {
   cancellationReason,
   journeyStateFor,
   applyTemplateOverrides,
+  defaultTemplateImageBlocks,
   planJourney,
   renderTemplate,
   contactStatus,

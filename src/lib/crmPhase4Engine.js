@@ -6,6 +6,18 @@ const {
   escapeHtml,
 } = require('./crmEmailDesign');
 const {
+  approvedCampaignImages,
+  defaultImageBlock,
+  sanitizeImageBlocks,
+} = require('./crmEmailMedia');
+const {
+  BOOKSTORE_PATH,
+  newsletterAlreadyDelivered,
+  renderNewsletter,
+  wednesdayTenAmIso,
+} = require('./crmNewsletterEngine');
+const { isStudentSchoolEmail } = require('./crmGrowthEngine');
+const {
   findDuplicate,
   inQuietHours,
   nextQuietHoursEnd,
@@ -13,13 +25,9 @@ const {
 } = require('./crmPhase2Engine');
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-const APPROVED_IMAGES = Object.freeze([
-  { id: 'cover', label: 'Book cover', url: BRAND.coverUrl },
-  { id: 'opened', label: 'Opened book', url: BRAND.bookUrl },
-  { id: 'character', label: 'Caiden portrait', url: BRAND.characterUrl },
-]);
+const APPROVED_IMAGES = Object.freeze(approvedCampaignImages(null, BRAND.site));
 const APPROVED_PRODUCT_LINKS = Object.freeze([
-  { id: 'bookstore', label: 'Bookstore', path: '/bookstore' },
+  { id: 'bookstore', label: 'Bookstore', path: '/story/books' },
   { id: 'story', label: 'Story', path: '/story' },
   { id: 'academy', label: 'Focus Flame Academy', path: '/portal' },
 ]);
@@ -108,13 +116,13 @@ const ACADEMY_AUTOMATIONS = Object.freeze({
 });
 
 function academyTemplate(id, subject, preheader, title, paragraphs, transactional) {
+  const imageBlocks = [defaultImageBlock(id)];
   const html = brandedEmailHtml({
     preheader,
     title,
     greeting: 'Hi {{firstName}},',
     paragraphs,
-    imageUrl: BRAND.characterUrl,
-    imageAlt: 'Caiden from Caiden’s Courage',
+    imageBlocks,
     ctaLabel: 'Open the family portal',
     ctaUrl: `${BRAND.site}/portal`,
     unsubscribeUrl: `${BRAND.site}/.netlify/functions/engagement-unsubscribe?token={{unsubscribeToken}}`,
@@ -125,6 +133,12 @@ function academyTemplate(id, subject, preheader, title, paragraphs, transactiona
     subject,
     preheader,
     title,
+    paragraphs,
+    imageBlocks,
+    imageUrl: imageBlocks[0].url,
+    imageAlt: imageBlocks[0].alt,
+    ctaLabel: 'Open the family portal',
+    ctaPath: '/portal',
     html,
     text: ['Hi {{firstName}},', '', ...paragraphs, '', 'Open the family portal: https://caidenscourage.com/portal'].join('\n'),
     classification: transactional ? 'transactional' : 'educational',
@@ -245,38 +259,102 @@ const ACADEMY_TEMPLATES = Object.freeze({
   ),
 });
 
-function courageChronicleTemplate(edition = {}) {
-  const subject = edition.subject || 'The Courage Chronicle';
-  const preheader = edition.preheader || 'The weekly Caiden’s Courage newsletter for opted-in adults.';
-  const image = APPROVED_IMAGES.find((item) => item.id === edition.imageId) || APPROVED_IMAGES[0];
+function resolveCampaignImageBlocks(edition = {}, mediaLibrary, origin) {
+  if (Array.isArray(edition.imageBlocks)) {
+    return sanitizeImageBlocks(edition.imageBlocks, mediaLibrary, origin || BRAND.site, 'courage_chronicle');
+  }
+  const images = approvedCampaignImages(mediaLibrary, origin || BRAND.site);
+  const image = images.find((item) => item.id === edition.imageId)
+    || images.find((item) => item.id === 'gallery-hardcover-cover')
+    || images[0];
+  return sanitizeImageBlocks([{
+    id: 'courage_chronicle-image-1',
+    assetId: image.id,
+    url: image.url,
+    alt: edition.imageAlt || image.alt || image.label,
+    align: edition.imageAlign || 'center',
+    href: edition.imageHref || '',
+    width: edition.imageWidth || 552,
+  }], mediaLibrary, origin || BRAND.site, 'courage_chronicle');
+}
+
+function courageChronicleTemplate(edition = {}, { mediaLibrary, origin, templateOverrides, contact, store, now } = {}) {
+  if (Array.isArray(edition.contentBlocks) && edition.contentBlocks.length) {
+    return renderNewsletter(edition, contact || { firstName: '{{firstName}}' }, { mediaLibrary, origin, templateOverrides, store, now });
+  }
+  const override = templateOverrides?.courage_chronicle || {};
+  const subject = override.subject || edition.subject || 'The Courage Chronicle';
+  const preheader = override.preheader || edition.preheader || 'The weekly Caiden’s Courage newsletter for opted-in adults.';
+  const imageBlocks = resolveCampaignImageBlocks({
+    ...edition,
+    imageBlocks: override.imageBlocks !== undefined ? override.imageBlocks : edition.imageBlocks,
+  }, mediaLibrary, origin);
   const product = APPROVED_PRODUCT_LINKS.find((item) => item.id === edition.productLinkId) || APPROVED_PRODUCT_LINKS[0];
   const discount = edition.discountCode ? `Current adult offer code: ${escapeHtml(edition.discountCode)}.` : '';
   const paragraphs = [
     edition.intro || 'This week’s Courage Chronicle is ready for adult family members, educators, and partners.',
     edition.body || 'Approved stories, classroom notes, and bookstore updates appear here after administrator review.',
     discount,
+    edition.holidayNotice || '',
     `Read more: ${BRAND.site}${product.path}`,
   ].filter(Boolean);
   return {
     id: 'courage_chronicle',
-    name: 'The Courage Chronicle',
+    name: edition.name || 'The Courage Chronicle',
     subject,
     preheader,
+    title: edition.headline || 'The Courage Chronicle',
+    paragraphs,
+    imageBlocks,
+    imageUrl: imageBlocks[0]?.url,
+    imageAlt: imageBlocks[0]?.alt,
     html: brandedEmailHtml({
       preheader,
-      title: 'The Courage Chronicle',
+      title: edition.headline || 'The Courage Chronicle',
       greeting: 'Hi {{firstName}},',
       paragraphs,
-      imageUrl: image.url,
-      imageAlt: image.label,
+      imageBlocks,
       ctaLabel: product.label,
-      ctaUrl: `${BRAND.site}${product.path}`,
+      ctaUrl: `${BRAND.site}${product.path || BOOKSTORE_PATH}`,
       unsubscribeUrl: `${BRAND.site}/.netlify/functions/engagement-unsubscribe?token={{unsubscribeToken}}`,
       transactional: false,
     }),
     text: ['Hi {{firstName}},', '', ...paragraphs, '', 'Unsubscribe: {{unsubscribeUrl}}'].join('\n'),
     classification: 'marketing',
     essential: false,
+  };
+}
+
+function renderAcademyTemplate(templateId, contact = {}, { templateOverrides = {}, mediaLibrary, origin } = {}) {
+  const base = ACADEMY_TEMPLATES[templateId];
+  if (!base) return null;
+  const override = templateOverrides[templateId] || {};
+  const imageBlocks = sanitizeImageBlocks(
+    override.imageBlocks !== undefined ? override.imageBlocks : base.imageBlocks,
+    mediaLibrary,
+    origin || BRAND.site,
+    templateId,
+  );
+  const firstName = contact.firstName || 'Friend';
+  const html = brandedEmailHtml({
+    preheader: override.preheader || base.preheader,
+    title: base.title,
+    greeting: `Hi ${escapeHtml(firstName)},`,
+    paragraphs: base.paragraphs,
+    imageBlocks,
+    ctaLabel: base.ctaLabel,
+    ctaUrl: `${BRAND.site}${base.ctaPath}`,
+    unsubscribeUrl: `${BRAND.site}/.netlify/functions/engagement-unsubscribe?token=preview`,
+    transactional: base.essential === true,
+  });
+  const localized = origin ? html.split(BRAND.site).join(String(origin).replace(/\/$/, '')) : html;
+  return {
+    ...base,
+    subject: override.subject || base.subject,
+    preheader: override.preheader || base.preheader,
+    imageBlocks,
+    html: localized,
+    text: String(base.text).replace(/\{\{firstName\}\}/g, firstName),
   };
 }
 
@@ -347,6 +425,8 @@ function defaultAutomationConfig() {
     'welcome_focus_flame_academy',
     'reignite_your_flame',
     'classroom_courage',
+    'referral_invitation',
+    'school_partnership_follow_up',
     ...Object.keys(ACADEMY_AUTOMATIONS),
     'courage_chronicle',
   ];
@@ -356,6 +436,8 @@ function defaultAutomationConfig() {
     'welcome_focus_flame_academy',
     'reignite_your_flame',
     'classroom_courage',
+    'referral_invitation',
+    'school_partnership_follow_up',
   ]);
   return Object.fromEntries(journeys.map((id) => [id, {
     id,
@@ -460,6 +542,7 @@ function campaignAudience(store, campaign) {
   const contacts = store.contacts || [];
   return contacts.filter((contact) => {
     if (contact.isChild) return false;
+    if (isStudentSchoolEmail(contact.email) || contact.role === 'student') return false;
     if (campaign.segment === 'verified_book_purchaser') return contact.verifiedPurchase === true;
     if (campaign.segment === 'academy_adult_member') return Boolean(contact.academyActivatedAt);
     if (campaign.segment === 'educator') return ['educator', 'school_prospect', 'institutional_partner'].includes(contact.classification);
@@ -468,16 +551,17 @@ function campaignAudience(store, campaign) {
   });
 }
 
-function renderCampaign(campaign, contact = {}) {
+function renderCampaign(campaign, contact = {}, { mediaLibrary, origin, store, now } = {}) {
   const template = campaign.templateId === 'courage_chronicle' || campaign.kind === 'newsletter'
-    ? courageChronicleTemplate(campaign)
-    : courageChronicleTemplate({ ...campaign, subject: campaign.subject, preheader: campaign.preheader });
+    ? courageChronicleTemplate(campaign, { mediaLibrary, origin, contact, store, now })
+    : courageChronicleTemplate({ ...campaign, subject: campaign.subject, preheader: campaign.preheader }, { mediaLibrary, origin, contact, store, now });
   const firstName = contact.firstName || 'Friend';
+  const html = String(template.html).replace(/\{\{firstName\}\}/g, escapeHtml(firstName));
   return {
     ...template,
     subject: campaign.subject || template.subject,
     preheader: campaign.preheader || template.preheader,
-    html: String(template.html).replace(/\{\{firstName\}\}/g, escapeHtml(firstName)),
+    html: origin ? html.split(BRAND.site).join(String(origin).replace(/\/$/, '')) : html,
     text: String(template.text).replace(/\{\{firstName\}\}/g, firstName),
   };
 }
@@ -493,7 +577,13 @@ function createCampaign(store, input, now = new Date()) {
     templateId: input.templateId || (input.kind === 'newsletter' ? 'courage_chronicle' : 'courage_chronicle'),
     subject: input.subject || (input.kind === 'newsletter' ? 'The Courage Chronicle' : 'Caiden’s Courage update'),
     preheader: input.preheader || '',
-    imageId: input.imageId || 'cover',
+    imageId: input.imageId || 'gallery-hardcover-cover',
+    imageBlocks: Array.isArray(input.imageBlocks) ? input.imageBlocks : undefined,
+    imageAlign: input.imageAlign || 'center',
+    imageHref: input.imageHref || '',
+    imageAlt: input.imageAlt || '',
+    imageWidth: input.imageWidth || 552,
+    deliveredImageUrls: [],
     productLinkId: input.productLinkId || 'bookstore',
     discountCode: input.discountCode || '',
     intro: input.intro || '',
@@ -517,8 +607,32 @@ function scheduleCampaign(store, campaignId, scheduledFor, now = new Date()) {
   if (campaign.kind === 'newsletter' && campaign.reviewed !== true) {
     return { ok: false, error: 'unreviewed_newsletter_content' };
   }
+  if (campaign.kind === 'newsletter') {
+    const week = campaign.weekKey;
+    if (newsletterAlreadyDelivered(store, week)) {
+      return { ok: false, error: 'duplicate_weekly_delivery' };
+    }
+    const duplicate = (store.campaigns || []).find((row) => (
+      row.id !== campaign.id
+      && row.kind === 'newsletter'
+      && row.weekKey === week
+      && ['Scheduled', 'Active', 'Delivered'].includes(row.status)
+    ));
+    if (duplicate) return { ok: false, error: 'duplicate_weekly_delivery' };
+    for (const row of store.campaigns || []) {
+      if (row.id !== campaign.id && row.kind === 'newsletter' && row.weekKey === week && row.creationMode === 'automatic') {
+        row.status = 'Suppressed';
+        row.suppressedReason = 'custom_newsletter_for_week';
+      }
+    }
+  }
   campaign.status = 'Scheduled';
-  campaign.scheduledFor = scheduledFor || now.toISOString();
+  campaign.scheduledFor = scheduledFor
+    || campaign.plannedSendAt
+    || (campaign.kind === 'newsletter' ? wednesdayTenAmIso(now) : now.toISOString());
+  const preview = renderCampaign(campaign, { firstName: 'Friend' }, { mediaLibrary: store.emailMedia, store });
+  campaign.imageBlocks = preview.imageBlocks;
+  campaign.deliveredImageUrls = (preview.imageBlocks || []).map((block) => block.url);
   return { ok: true, campaign };
 }
 
@@ -556,6 +670,7 @@ module.exports = {
   cancelCampaign,
   courageChronicleTemplate,
   createCampaign,
+  renderAcademyTemplate,
   defaultAutomationConfig,
   evaluateAcademyTrigger,
   findDuplicate,
@@ -564,6 +679,7 @@ module.exports = {
   nextSchedulerRun,
   normalizeEmail,
   renderCampaign,
+  renderNewsletter,
   scheduleCampaign,
   schedulerHealth,
   seedAcademyRecords,

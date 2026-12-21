@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { browserRuntimeHeaders } from '../../../lib/supabaseRuntimeContext';
+import EmailMediaLibrary, { EmailImageBlock, EmailMediaAsset } from '../EmailMediaLibrary';
+import NewsletterEditor, { NewsletterContentBlock, NewsletterDraft } from '../NewsletterEditor';
 import '../admin-customer-engagement.css';
 
 type Metric = {
@@ -19,6 +21,8 @@ type Contact = {
   organizationName?: string | null;
   source?: string;
   notes?: string;
+  zipCode?: string;
+  communityRecommendationsOptIn?: boolean;
   marketingConsent?: boolean;
   consentDocumentedAt?: string | null;
   recommendedJourney?: string | null;
@@ -39,6 +43,42 @@ type Organization = {
   notes?: string;
 };
 
+type GrowthProspect = {
+  id: string;
+  organizationName: string;
+  location: string;
+  state: string;
+  website: string;
+  contactEmail: string;
+  contactRole: string;
+  sourceUrl: string;
+  category: string;
+  partnershipOpportunity: string;
+  relevance: string;
+  recommendedAction: string;
+  recommendedOutreachMessage?: string;
+  status: string;
+  discoveredAt: string;
+  priority?: boolean;
+  outreachDraft?: { subject?: string; body?: string; ctaLabel?: string; approved?: boolean; sent?: boolean };
+};
+
+type GrowthSnapshot = {
+  prospects: GrowthProspect[];
+  stages: string[];
+  categories: string[];
+  analytics: Analytics;
+  report?: {
+    generatedAt?: string;
+    newOpportunities?: number;
+    recommendedPriorities?: Array<{ organizationName: string; state: string; status: string; recommendedAction: string }>;
+    fabricated?: boolean;
+  } | null;
+  revenueJourneys?: Array<{ id: string; name: string; status: string }>;
+  starterKit?: { name: string; status: string; requiresAdultOptIn?: boolean };
+  config?: { nationwide?: boolean; liveDiscovery?: boolean; liveOutreach?: boolean; priorityStates?: string[] };
+};
+
 type Journey = {
   id: string;
   name: string;
@@ -55,6 +95,7 @@ type Template = {
   text: string;
   html?: string;
   classification: string;
+  imageBlocks?: EmailImageBlock[];
 };
 
 type Activity = {
@@ -84,7 +125,13 @@ type Campaign = {
   scheduledFor?: string | null;
   discountCode?: string;
   imageId?: string;
+  imageBlocks?: EmailImageBlock[];
   productLinkId?: string;
+  creationMode?: 'automatic' | 'assisted' | 'manual';
+  headline?: string;
+  editionTitle?: string;
+  contentBlocks?: NewsletterContentBlock[];
+  weekKey?: string;
 };
 
 type SchedulerHealth = {
@@ -100,6 +147,7 @@ const SUBTABS = [
   { id: 'overview', label: 'Overview' },
   { id: 'contacts', label: 'Contacts' },
   { id: 'organizations', label: 'Organizations' },
+  { id: 'growth', label: 'Growth Intelligence' },
   { id: 'automations', label: 'Automations' },
   { id: 'campaigns', label: 'Campaigns' },
   { id: 'templates', label: 'Templates' },
@@ -122,6 +170,15 @@ const METRIC_LABELS: Array<{ key: string; label: string }> = [
   { key: 'clickThroughRate', label: 'Click-through rate' },
   { key: 'unsubscribes', label: 'Unsubscribes' },
   { key: 'customerConversions', label: 'Customer conversions' },
+  { key: 'bookSales', label: 'Book sales' },
+  { key: 'workbookSales', label: 'Workbook sales' },
+  { key: 'revenue', label: 'Revenue' },
+  { key: 'newSubscribers', label: 'New subscribers' },
+  { key: 'returningFamilies', label: 'Returning families' },
+  { key: 'campaignConversions', label: 'Campaign conversions' },
+  { key: 'institutionalLeads', label: 'Institutional leads' },
+  { key: 'quoteRequests', label: 'Quote requests' },
+  { key: 'schoolPartnershipConversions', label: 'School partnership conversions' },
 ];
 
 const CLASSIFICATIONS = [
@@ -134,6 +191,21 @@ const CLASSIFICATIONS = [
 ] as const;
 
 const CLASSIFICATION_LABELS = Object.fromEntries(CLASSIFICATIONS);
+
+function newsletterDraftFromCampaign(campaign: Campaign): NewsletterDraft {
+  return {
+    id: campaign.id,
+    name: campaign.name,
+    creationMode: campaign.creationMode || 'manual',
+    subject: campaign.subject,
+    preheader: campaign.preheader || '',
+    headline: campaign.headline || campaign.editionTitle || campaign.name,
+    segment: campaign.segment,
+    productLinkId: campaign.productLinkId || 'bookstore',
+    discountCode: campaign.discountCode || '',
+    contentBlocks: campaign.contentBlocks || [],
+  };
+}
 
 function classificationLabel(value: string) {
   return CLASSIFICATION_LABELS[value] || value;
@@ -216,11 +288,33 @@ export default function AdminCustomerEngagementTab() {
   const [limitations, setLimitations] = useState<string[]>([]);
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [organizations, setOrganizations] = useState<Organization[]>([]);
+  const [growth, setGrowth] = useState<GrowthSnapshot | null>(null);
+  const [growthState, setGrowthState] = useState('ALL');
+  const [growthCategory, setGrowthCategory] = useState('ALL');
+  const [growthStage, setGrowthStage] = useState('ALL');
+  const [selectedProspectId, setSelectedProspectId] = useState('');
   const [journeys, setJourneys] = useState<Journey[]>([]);
   const [templates, setTemplates] = useState<Template[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [queue, setQueue] = useState<QueueJob[]>([]);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
+  const [campaignReporting, setCampaignReporting] = useState<Array<{ id: string; name: string; status: string; reviewed?: boolean; plannedSendAt?: string | null; delivered?: number; queued?: number }>>([]);
+  const [leadCaptures, setLeadCaptures] = useState<Array<{ id: string; email: string; journey: string; marketingConsent?: boolean; subscribed?: boolean; campaign?: string | null }>>([]);
+  const [communityOpportunities, setCommunityOpportunities] = useState<Array<{ id: string; title: string; zipCode: string; status: string; location: string; sourceUrl: string }>>([]);
+  const [newsletterSubmissions, setNewsletterSubmissions] = useState<Array<{ id: string; fromEmail: string; story: string; status: string; includesChild?: boolean; hasPhotograph?: boolean }>>([]);
+  const [mediaAssets, setMediaAssets] = useState<EmailMediaAsset[]>([]);
+  const [newsletterPublishing, setNewsletterPublishing] = useState(false);
+  const [newsletterDraft, setNewsletterDraft] = useState<NewsletterDraft>({
+    name: 'Season of Courage',
+    creationMode: 'manual',
+    subject: 'This Season, Give the Gift of Courage',
+    preheader: 'Celebrate the Season of Courage with 10% off our adventure bundles.',
+    headline: 'Season of Courage',
+    segment: 'consented_adults',
+    productLinkId: 'bookstore',
+    discountCode: 'seasonofcourage10',
+    contentBlocks: [],
+  });
   const [scheduler, setScheduler] = useState<SchedulerHealth | null>(null);
   const [emergencyStop, setEmergencyStop] = useState(false);
   const [campaignForm, setCampaignForm] = useState({
@@ -229,7 +323,8 @@ export default function AdminCustomerEngagementTab() {
     segment: 'consented_adults',
     subject: 'The Courage Chronicle',
     preheader: 'The weekly Caiden’s Courage newsletter for opted-in adults.',
-    imageId: 'cover',
+    imageId: 'gallery-hardcover-cover',
+    imageBlocks: [] as EmailImageBlock[],
     productLinkId: 'bookstore',
     discountCode: '',
     body: '',
@@ -240,7 +335,7 @@ export default function AdminCustomerEngagementTab() {
   const [previewViewport, setPreviewViewport] = useState<'desktop' | 'mobile'>('desktop');
   const [message, setMessage] = useState<string | null>(null);
   const [showOptionalFields, setShowOptionalFields] = useState(false);
-  const [templateDrafts, setTemplateDrafts] = useState<Record<string, { subject: string; preheader: string }>>({});
+  const [templateDrafts, setTemplateDrafts] = useState<Record<string, { subject: string; preheader: string; imageBlocks: EmailImageBlock[] }>>({});
   const [form, setForm] = useState({
     email: '',
     firstName: '',
@@ -248,6 +343,8 @@ export default function AdminCustomerEngagementTab() {
     organizationName: '',
     source: 'admin_manual',
     notes: '',
+    zipCode: '',
+    communityRecommendationsOptIn: false,
     marketingConsent: false,
   });
 
@@ -256,35 +353,81 @@ export default function AdminCustomerEngagementTab() {
     [contacts, selectedEmail],
   );
 
+  const visibleProspects = useMemo(() => {
+    return (growth?.prospects || []).filter((prospect) => {
+      if (growthState !== 'ALL' && prospect.state !== growthState) return false;
+      if (growthCategory !== 'ALL' && prospect.category !== growthCategory) return false;
+      if (growthStage !== 'ALL' && prospect.status !== growthStage) return false;
+      return true;
+    });
+  }, [growth, growthState, growthCategory, growthStage]);
+
+  const selectedProspect = visibleProspects.find((prospect) => prospect.id === selectedProspectId) || visibleProspects[0] || null;
+
   async function refresh() {
     setPhase('loading');
     setMessage(null);
     try {
-      const [overview, contactBody, organizationBody, automationBody, campaignBody, templateBody, activityBody] = await Promise.all([
+      const [overview, contactBody, organizationBody, growthBody, automationBody, campaignBody, templateBody, activityBody, mediaBody] = await Promise.all([
         crmFetch('overview'),
         crmFetch('contacts'),
         crmFetch('organizations'),
+        crmFetch('growth'),
         crmFetch('automations'),
         crmFetch('campaigns'),
         crmFetch('templates'),
         crmFetch('activity'),
+        crmFetch('media'),
       ]);
       setLabel(overview.label || 'DEMO');
       setAnalytics(overview.analytics || null);
       setLimitations(overview.limitations || []);
       setContacts(contactBody.contacts || []);
       setOrganizations(organizationBody.organizations || []);
+      setGrowth(growthBody);
       setJourneys(automationBody.journeys || overview.journeys || []);
       setQueue(automationBody.queue || overview.queue || []);
       setCampaigns(campaignBody.campaigns || []);
+      setCampaignReporting(campaignBody.campaignReporting || []);
+      setLeadCaptures(campaignBody.leadCaptures || []);
+      setCommunityOpportunities(campaignBody.communityOpportunities || []);
+      setNewsletterSubmissions(campaignBody.newsletterSubmissions || []);
+      setNewsletterPublishing(campaignBody.newsletterConfig?.publishingMode === true);
+      const listed = campaignBody.campaigns || [];
+      setNewsletterDraft((current) => {
+        const unsaved = !current.id && current.contentBlocks.length > 0;
+        if (unsaved) return current;
+        const selected = (current.id && listed.find((campaign: Campaign) => campaign.id === current.id))
+          || listed.find((campaign: Campaign) => campaign.name === 'Season of Courage')
+          || listed.find((campaign: Campaign) => campaign.kind === 'newsletter');
+        return selected ? newsletterDraftFromCampaign(selected) : current;
+      });
+      setMediaAssets(mediaBody.assets || templateBody.media || campaignBody.media || []);
       setScheduler(automationBody.scheduler || overview.scheduler || null);
       setEmergencyStop(Boolean(automationBody.emergencyStop || overview.emergencyStop));
       const nextTemplates = templateBody.templates || [];
       setTemplates(nextTemplates);
       setTemplateDrafts(Object.fromEntries(nextTemplates.map((template: Template) => [
         template.id,
-        { subject: template.subject, preheader: template.preheader || '' },
+        { subject: template.subject, preheader: template.preheader || '', imageBlocks: template.imageBlocks || [] },
       ])));
+      if (!campaignForm.imageBlocks.length && (mediaBody.assets || []).length) {
+        const first = (mediaBody.assets as EmailMediaAsset[]).find((asset) => asset.id === 'gallery-hardcover-cover') || mediaBody.assets[0];
+        setCampaignForm((current) => ({
+          ...current,
+          imageId: first.id,
+          imageBlocks: [{
+            id: 'campaign-image-1',
+            assetId: first.id,
+            assetVersion: first.currentVersion || 1,
+            url: first.previewUrl,
+            alt: first.alt,
+            align: 'center',
+            href: '',
+            width: 552,
+          }],
+        }));
+      }
       setActivity(activityBody.activity || []);
       setPhase('ready');
     } catch {
@@ -311,6 +454,8 @@ export default function AdminCustomerEngagementTab() {
         organizationName: '',
         source: 'admin_manual',
         notes: '',
+        zipCode: '',
+        communityRecommendationsOptIn: false,
         marketingConsent: false,
       });
       await refresh();
@@ -409,6 +554,43 @@ export default function AdminCustomerEngagementTab() {
     }
   }
 
+  async function handlePrepareNewsletter(creationMode: NewsletterDraft['creationMode']) {
+    setMessage(null);
+    try {
+      const body = await postAction({ action: 'prepare_newsletter', creationMode });
+      const campaign = (body.campaign || body) as Campaign;
+      setNewsletterDraft(newsletterDraftFromCampaign({ ...campaign, creationMode: campaign.creationMode || creationMode }));
+      if (creationMode === 'automatic') await refresh();
+      setMessage(creationMode === 'automatic'
+        ? 'Automatic edition prepared in draft mode. A custom edition for this week suppresses the automatic newsletter.'
+        : 'Newsletter draft loaded for review.');
+    } catch {
+      setMessage('Newsletter draft could not be prepared.');
+    }
+  }
+
+  async function handleSaveNewsletter() {
+    setMessage(null);
+    try {
+      const saved = newsletterDraft.id
+        ? await postAction({ action: 'update_campaign', campaignId: newsletterDraft.id, ...newsletterDraft, kind: 'newsletter' })
+        : await postAction({ action: 'create_campaign', kind: 'newsletter', customEdition: true, ...newsletterDraft });
+      const campaign = saved.campaign as Campaign | undefined;
+      if (campaign) setNewsletterDraft(newsletterDraftFromCampaign(campaign));
+      const previewBody = await postAction({
+        action: 'preview_campaign',
+        campaignId: campaign?.id || newsletterDraft.id,
+        ...newsletterDraft,
+        kind: 'newsletter',
+      });
+      setPreview(previewBody.preview as { subject?: string; preheader?: string; text: string; html?: string });
+      await refresh();
+      setMessage('Newsletter saved as a draft. Unreviewed content will not send.');
+    } catch {
+      setMessage('Newsletter could not be saved.');
+    }
+  }
+
   async function handleTemplateSave(templateId: string) {
     const draft = templateDrafts[templateId];
     if (!draft) return;
@@ -421,10 +603,11 @@ export default function AdminCustomerEngagementTab() {
           templateId,
           subject: draft.subject,
           preheader: draft.preheader,
+          imageBlocks: draft.imageBlocks,
         }),
       });
       await refresh();
-      setMessage('Template subject and preheader saved in the isolated preview.');
+      setMessage('Template subject, preheader, and image blocks saved in the isolated preview.');
     } catch {
       setMessage('Template could not be saved.');
     }
@@ -564,6 +747,19 @@ export default function AdminCustomerEngagementTab() {
                   <label htmlFor="crm-notes">Notes</label>
                   <textarea id="crm-notes" value={form.notes} onChange={(event) => setForm({ ...form, notes: event.target.value })} />
                 </div>
+                <div className="adminCustomerEngagement-field">
+                  <label htmlFor="crm-zip">ZIP code</label>
+                  <input id="crm-zip" inputMode="numeric" maxLength={5} value={form.zipCode} onChange={(event) => setForm({ ...form, zipCode: event.target.value.replace(/\D/g, '').slice(0, 5) })} />
+                </div>
+                <label className="adminCustomerEngagement-check adminCustomerEngagement-field--full">
+                  <input
+                    type="checkbox"
+                    checked={form.communityRecommendationsOptIn}
+                    onChange={(event) => setForm({ ...form, communityRecommendationsOptIn: event.target.checked })}
+                  />
+                  {' '}
+                  Adult opted in to localized community recommendations
+                </label>
               </>
             ) : null}
             <div className="adminCustomerEngagement-field--full">
@@ -633,7 +829,46 @@ export default function AdminCustomerEngagementTab() {
                     <dd>{selected.unsubscribedAt ? 'Unsubscribed' : 'Not suppressed'}</dd>
                     <dt>Notes</dt>
                     <dd>{selected.notes || 'None'}</dd>
+                    <dt>ZIP code</dt>
+                    <dd>{selected.zipCode || 'Not provided'}</dd>
+                    <dt>Community recommendations</dt>
+                    <dd>{selected.communityRecommendationsOptIn ? 'Opted in' : 'Not opted in'}</dd>
                   </dl>
+                  <div className="adminCustomerEngagement-form">
+                    <div className="adminCustomerEngagement-field">
+                      <label htmlFor="crm-selected-zip">Update ZIP code</label>
+                      <input
+                        id="crm-selected-zip"
+                        inputMode="numeric"
+                        maxLength={5}
+                        defaultValue={selected.zipCode || ''}
+                        key={`${selected.id}-zip`}
+                      />
+                    </div>
+                    <label className="adminCustomerEngagement-check adminCustomerEngagement-field--full">
+                      <input id="crm-selected-community-opt-in" type="checkbox" defaultChecked={selected.communityRecommendationsOptIn === true} key={`${selected.id}-opt`} />
+                      {' '}
+                      Opt in to localized community recommendations
+                    </label>
+                    <div className="adminCustomerEngagement-field--full">
+                      <button
+                        type="button"
+                        className="adminCustomerEngagement-btn"
+                        onClick={() => {
+                          const zipInput = document.getElementById('crm-selected-zip') as HTMLInputElement | null;
+                          const optInput = document.getElementById('crm-selected-community-opt-in') as HTMLInputElement | null;
+                          void postAction({
+                            action: 'update_community_preferences',
+                            email: selected.email,
+                            zipCode: zipInput?.value || '',
+                            communityRecommendationsOptIn: optInput?.checked === true,
+                          }).then(() => refresh()).catch(() => setMessage('Community preferences could not be saved.'));
+                        }}
+                      >
+                        Save community preferences
+                      </button>
+                    </div>
+                  </div>
                   <p className="adminCustomerEngagement-note">Classification does not imply payment or Academy entitlement.</p>
                   <div className="adminCustomerEngagement-actions">
                     {!selected.marketingConsent ? (
@@ -686,6 +921,147 @@ export default function AdminCustomerEngagementTab() {
               ))}
             </tbody>
           </table>
+        </div>
+      ) : null}
+
+      {phase === 'ready' && subtab === 'growth' ? (
+        <div>
+          <p className="adminCustomerEngagement-note">
+            Nationwide discovery covers all 50 states and Washington, D.C., with Georgia, South Carolina, and California reviewed first. Isolated preview uses synthetic public-directory records. Live discovery, live outreach, and international expansion stay off. Discovered organizations are not added to the newsletter list.
+          </p>
+          <div className="adminCustomerEngagement-form">
+            <div className="adminCustomerEngagement-field">
+              <label htmlFor="growth-state">State</label>
+              <select id="growth-state" value={growthState} onChange={(event) => setGrowthState(event.target.value)}>
+                <option value="ALL">All jurisdictions</option>
+                {Array.from(new Set((growth?.prospects || []).map((prospect) => prospect.state))).sort().map((state) => (
+                  <option key={state} value={state}>{state}</option>
+                ))}
+              </select>
+            </div>
+            <div className="adminCustomerEngagement-field">
+              <label htmlFor="growth-category">Category</label>
+              <select id="growth-category" value={growthCategory} onChange={(event) => setGrowthCategory(event.target.value)}>
+                <option value="ALL">All categories</option>
+                {(growth?.categories || []).map((category) => (
+                  <option key={category} value={category}>{category.replace(/_/g, ' ')}</option>
+                ))}
+              </select>
+            </div>
+            <div className="adminCustomerEngagement-field">
+              <label htmlFor="growth-stage">Pipeline stage</label>
+              <select id="growth-stage" value={growthStage} onChange={(event) => setGrowthStage(event.target.value)}>
+                <option value="ALL">All stages</option>
+                {(growth?.stages || []).map((stage) => (
+                  <option key={stage} value={stage}>{stage}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="adminCustomerEngagement-tableWrap">
+            <table className="adminCustomerEngagement-table">
+              <thead>
+                <tr>
+                  <th scope="col">Organization</th>
+                  <th scope="col">Location</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Public contact</th>
+                </tr>
+              </thead>
+              <tbody>
+                {visibleProspects.map((prospect) => (
+                  <tr key={prospect.id}>
+                    <td>
+                      <button type="button" className="adminCustomerEngagement-btn" onClick={() => setSelectedProspectId(prospect.id)}>
+                        {prospect.organizationName}
+                      </button>
+                    </td>
+                    <td>{prospect.location}</td>
+                    <td>{prospect.category.replace(/_/g, ' ')}</td>
+                    <td>{prospect.status}</td>
+                    <td>{prospect.contactEmail}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {selectedProspect ? (
+            <div className="adminCustomerEngagement-panel">
+              <div className="adminCustomerEngagement-panelHead">
+                <h3>{selectedProspect.organizationName}</h3>
+              </div>
+              <div className="adminCustomerEngagement-panelBody">
+                <p className="adminCustomerEngagement-note">{selectedProspect.relevance}</p>
+                <p>Website: {selectedProspect.website}</p>
+                <p>Role: {selectedProspect.contactRole}</p>
+                <p>Source: {selectedProspect.sourceUrl}</p>
+                <p>Opportunity: {selectedProspect.partnershipOpportunity}</p>
+                <p>Recommended action: {selectedProspect.recommendedAction}</p>
+                <p>Discovered: {selectedProspect.discoveredAt}</p>
+                <div className="adminCustomerEngagement-emailBody">{selectedProspect.outreachDraft?.body || selectedProspect.recommendedOutreachMessage}</div>
+                <div className="adminCustomerEngagement-actions">
+                  <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'prepare_outreach', prospectId: selectedProspect.id }).then(() => refresh()).catch(() => setMessage('Outreach draft could not be prepared.'))}>Prepare draft</button>
+                  <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'approve_outreach', prospectId: selectedProspect.id }).then(() => refresh()).then(() => setMessage('Outreach approved in preview. Live sending remains off.')).catch(() => setMessage('Outreach could not be approved.'))}>Approve draft</button>
+                  <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'schedule_follow_up', prospectId: selectedProspect.id }).then(() => refresh()).catch(() => setMessage('Follow-up could not be scheduled.'))}>Schedule follow-up</button>
+                  <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'record_outreach_response', prospectId: selectedProspect.id }).then(() => refresh()).catch(() => setMessage('Response could not be recorded.'))}>Record response</button>
+                  <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'cancel_outreach', prospectId: selectedProspect.id }).then(() => refresh()).catch(() => setMessage('Outreach could not be cancelled.'))}>Cancel</button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+          <div className="adminCustomerEngagement-panel">
+            <div className="adminCustomerEngagement-panelHead">
+              <h3>Weekly business performance</h3>
+            </div>
+            <div className="adminCustomerEngagement-panelBody">
+              <p className="adminCustomerEngagement-note">Verified metrics only. Unavailable values stay unavailable. This report does not invent revenue.</p>
+              <div className="adminCustomerEngagement-tableWrap">
+                <table className="adminCustomerEngagement-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Metric</th>
+                      <th scope="col">Value</th>
+                      <th scope="col">Source</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Object.entries(growth?.analytics || {}).map(([key, metric]) => (
+                      <tr key={key}>
+                        <td>{METRIC_LABELS.find((item) => item.key === key)?.label || key.replace(/[A-Z]/g, (letter) => ` ${letter.toLowerCase()}`)}</td>
+                        <td className={metric.available ? 'adminCustomerEngagement-num' : 'adminCustomerEngagement-unavailable'}>
+                          {metric.available ? metric.display : 'Unavailable'}
+                        </td>
+                        <td>{metric.source}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <p>New opportunities this week: {growth?.report?.newOpportunities ?? 'Unavailable'}</p>
+              <ul>
+                {(growth?.report?.recommendedPriorities || []).map((item) => (
+                  <li key={`${item.state}-${item.organizationName}`}>{item.organizationName} ({item.state}): {item.recommendedAction}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+          <div className="adminCustomerEngagement-panel">
+            <div className="adminCustomerEngagement-panelHead">
+              <h3>Revenue journeys and Courage Starter Kit</h3>
+            </div>
+            <div className="adminCustomerEngagement-panelBody">
+              <p className="adminCustomerEngagement-note">
+                Workbook recommendations, Academy introductions, referrals, school reorders, quote follow-ups, author visits, and product announcements remain drafts. The Courage Starter Kit requires explicit adult opt-in and does not subscribe discovered contacts.
+              </p>
+              <ul>
+                {(growth?.revenueJourneys || []).map((journey) => (
+                  <li key={journey.id}>{journey.name}: {journey.status}</li>
+                ))}
+              </ul>
+              <p>{growth?.starterKit?.name || 'Courage Starter Kit'}: {growth?.starterKit?.status || 'proposed'}</p>
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -803,8 +1179,94 @@ export default function AdminCustomerEngagementTab() {
       {phase === 'ready' && subtab === 'campaigns' ? (
         <div>
           <p className="adminCustomerEngagement-note">
-            Drafts stay unpublished until an administrator reviews the content. Recurring newsletters never send unreviewed editions.
+            The Courage Chronicle is a community letter for opted-in adults. Editions are planned for Wednesday at 10:00 a.m. in the recipient’s time zone. Custom scheduled editions override the automatic weekly letter. Automatic editions stay in draft mode unless evergreen publishing is enabled. Newly discovered local events, unverified claims, and promotional offers need editorial review. Live sends remain off.
           </p>
+          <div className="adminCustomerEngagement-modeBar">
+            <button type="button" className="adminCustomerEngagement-btn" onClick={() => void handlePrepareNewsletter('automatic')}>Automatic</button>
+            <button type="button" className="adminCustomerEngagement-btn" onClick={() => void handlePrepareNewsletter('assisted')}>Assisted</button>
+            <button type="button" className="adminCustomerEngagement-btn" onClick={() => void handlePrepareNewsletter('manual')}>Manual</button>
+            <button
+              type="button"
+              className="adminCustomerEngagement-btn"
+              aria-pressed={newsletterPublishing}
+              onClick={() => void postAction({ action: 'set_newsletter_publishing', publishingMode: !newsletterPublishing }).then(() => refresh()).catch(() => setMessage('Newsletter publishing mode could not be updated.'))}
+            >
+              {newsletterPublishing ? 'Automatic publishing on' : 'Automatic publishing off'}
+            </button>
+          </div>
+          <NewsletterEditor
+            draft={newsletterDraft}
+            assets={mediaAssets}
+            onChange={setNewsletterDraft}
+            onLibraryChange={refresh}
+            postAction={postAction}
+          />
+          <div className="adminCustomerEngagement-panel">
+            <div className="adminCustomerEngagement-panelHead">
+              <h3>Community discovery and submissions</h3>
+            </div>
+            <div className="adminCustomerEngagement-panelBody">
+              <p className="adminCustomerEngagement-note">
+                Localized recommendations use only an adult subscriber’s opted-in ZIP code. Student locations, shipping addresses, and other personal records are not used. If no verified local opportunity is available, the newsletter uses a kindness challenge. Live public-source lookup stays off in this preview.
+              </p>
+              <p className="adminCustomerEngagement-note">
+                Families may send stories through the existing contact page. Submissions and children’s photographs are never published automatically.
+              </p>
+              {communityOpportunities.length ? (
+                <ul>
+                  {communityOpportunities.map((opportunity) => (
+                    <li key={opportunity.id}>
+                      {opportunity.title} · {opportunity.zipCode} · {opportunity.status}
+                      {opportunity.status === 'pending_review' ? (
+                        <>
+                          {' '}
+                          <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'review_community_opportunity', opportunityId: opportunity.id, decision: 'approve' }).then(() => refresh()).catch(() => setMessage('Opportunity could not be approved.'))}>Approve opportunity</button>
+                          <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'review_community_opportunity', opportunityId: opportunity.id, decision: 'reject' }).then(() => refresh()).catch(() => setMessage('Opportunity could not be rejected.'))}>Reject opportunity</button>
+                        </>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="adminCustomerEngagement-note">No verified local opportunities are on file. Automatic editions will use a kindness challenge.</p>
+              )}
+              {newsletterSubmissions.length ? (
+                <ul>
+                  {newsletterSubmissions.map((submission) => (
+                    <li key={submission.id}>
+                      {submission.fromEmail} · {submission.status}
+                      {submission.status === 'pending_moderation' ? (
+                        <>
+                          {' '}
+                          <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'moderate_newsletter_submission', submissionId: submission.id, decision: 'approve_archive' }).then(() => refresh()).catch(() => setMessage('Submission needs documented permission before it can be archived.'))}>Archive unpublished</button>
+                          <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'moderate_newsletter_submission', submissionId: submission.id, decision: 'reject' }).then(() => refresh()).catch(() => setMessage('Submission could not be rejected.'))}>Reject submission</button>
+                        </>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="adminCustomerEngagement-note">No family submissions are waiting for moderation.</p>
+              )}
+            </div>
+          </div>
+          <div className="adminCustomerEngagement-actions">
+            <button type="button" className="adminCustomerEngagement-btn adminCustomerEngagement-btn--primary" onClick={() => void handleSaveNewsletter()}>Save draft</button>
+            <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'preview_campaign', ...newsletterDraft, kind: 'newsletter' }).then((body) => setPreview(body.preview as { subject?: string; preheader?: string; text: string; html?: string })).catch(() => setMessage('Newsletter preview could not be loaded.'))}>Preview edition</button>
+            {newsletterDraft.id ? (
+              <>
+                <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'duplicate_campaign', campaignId: newsletterDraft.id }).then(async (body) => {
+                  const campaign = body.campaign as Campaign | undefined;
+                  if (campaign) setNewsletterDraft(newsletterDraftFromCampaign(campaign));
+                  await refresh();
+                }).catch(() => setMessage('Edition could not be duplicated.'))}>Duplicate edition</button>
+                <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'test_campaign', campaignId: newsletterDraft.id, testInbox: '' }).then(() => setMessage('Test send stayed simulated. An authorized inbox and separate approval are required.')).catch(() => setMessage('Test send requires an explicitly authorized inbox.'))}>Send test</button>
+                <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'review_campaign', campaignId: newsletterDraft.id, ...newsletterDraft }).then(() => refresh()).catch(() => setMessage('Edition could not be marked reviewed.'))}>Mark reviewed</button>
+                <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'schedule_campaign', campaignId: newsletterDraft.id, scheduledFor: new Date().toISOString() }).then(() => refresh()).catch(() => setMessage('Unreviewed newsletter content cannot be scheduled.'))}>Schedule</button>
+                <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'cancel_campaign', campaignId: newsletterDraft.id }).then(() => refresh()).catch(() => setMessage('Edition could not be cancelled.'))}>Cancel</button>
+              </>
+            ) : null}
+          </div>
           <form className="adminCustomerEngagement-form" onSubmit={(event) => void handleCreateCampaign(event)}>
             <div className="adminCustomerEngagement-field">
               <label htmlFor="campaign-name">Campaign name</label>
@@ -834,13 +1296,15 @@ export default function AdminCustomerEngagementTab() {
               <label htmlFor="campaign-preheader">Preheader text</label>
               <input id="campaign-preheader" value={campaignForm.preheader} onChange={(event) => setCampaignForm({ ...campaignForm, preheader: event.target.value })} />
             </div>
-            <div className="adminCustomerEngagement-field">
-              <label htmlFor="campaign-image">Image</label>
-              <select id="campaign-image" value={campaignForm.imageId} onChange={(event) => setCampaignForm({ ...campaignForm, imageId: event.target.value })}>
-                <option value="cover">Book cover</option>
-                <option value="opened">Opened book</option>
-                <option value="character">Caiden portrait</option>
-              </select>
+            <div className="adminCustomerEngagement-field--full">
+              <label>Email image</label>
+              <EmailMediaLibrary
+                assets={mediaAssets}
+                blocks={campaignForm.imageBlocks}
+                onChange={(imageBlocks) => setCampaignForm({ ...campaignForm, imageBlocks, imageId: imageBlocks[0]?.assetId || campaignForm.imageId })}
+                onLibraryChange={refresh}
+                postAction={postAction}
+              />
             </div>
             <div className="adminCustomerEngagement-field">
               <label htmlFor="campaign-link">Product link</label>
@@ -882,6 +1346,9 @@ export default function AdminCustomerEngagementTab() {
                     <td className="adminCustomerEngagement-statusText">{campaign.status}</td>
                     <td>
                       <div className="adminCustomerEngagement-actions">
+                        {campaign.kind === 'newsletter' ? (
+                          <button type="button" className="adminCustomerEngagement-btn" onClick={() => setNewsletterDraft(newsletterDraftFromCampaign(campaign))}>Edit edition</button>
+                        ) : null}
                         <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'preview_campaign', campaignId: campaign.id }).then((body) => { setPreview(body.preview); }).catch(() => setMessage('Campaign preview could not be loaded.'))}>Preview</button>
                         <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'review_campaign', campaignId: campaign.id, subject: campaign.subject, preheader: campaign.preheader }).then(() => refresh()).catch(() => setMessage('Campaign could not be marked reviewed.'))}>Mark reviewed</button>
                         <button type="button" className="adminCustomerEngagement-btn" onClick={() => void postAction({ action: 'schedule_campaign', campaignId: campaign.id, scheduledFor: campaignForm.scheduledFor || new Date().toISOString() }).then(() => refresh()).catch(() => setMessage('Unreviewed promotional content cannot be scheduled.'))}>Schedule</button>
@@ -903,6 +1370,57 @@ export default function AdminCustomerEngagementTab() {
               <EmailPreview subject={preview.subject} preheader={preview.preheader} text={preview.text} html={preview.html} viewport={previewViewport} />
             </>
           ) : null}
+          <div className="adminCustomerEngagement-panel">
+            <div className="adminCustomerEngagement-panelHead">
+              <h3>Campaign reporting</h3>
+            </div>
+            <div className="adminCustomerEngagement-panelBody">
+              <p className="adminCustomerEngagement-note">Verified campaign status only. Live sends remain off until final release review.</p>
+              <div className="adminCustomerEngagement-tableWrap">
+                <table className="adminCustomerEngagement-table">
+                  <thead>
+                    <tr>
+                      <th scope="col">Campaign</th>
+                      <th scope="col">Status</th>
+                      <th scope="col">Reviewed</th>
+                      <th scope="col">Planned send</th>
+                      <th scope="col">Delivered</th>
+                      <th scope="col">Queued</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {campaignReporting.map((row) => (
+                      <tr key={row.id}>
+                        <td>{row.name}</td>
+                        <td>{row.status}</td>
+                        <td>{row.reviewed ? 'Yes' : 'No'}</td>
+                        <td>{row.plannedSendAt || 'Unavailable'}</td>
+                        <td className="adminCustomerEngagement-num">{row.delivered ?? 0}</td>
+                        <td className="adminCustomerEngagement-num">{row.queued ?? 0}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <div className="adminCustomerEngagement-panel">
+            <div className="adminCustomerEngagement-panelHead">
+              <h3>Adult lead captures</h3>
+            </div>
+            <div className="adminCustomerEngagement-panelBody">
+              <p className="adminCustomerEngagement-note">Public resource requests stay separate from discovered institutional prospects. Newsletter enrollment requires an explicit adult opt-in.</p>
+              {leadCaptures.length ? (
+                <ul>
+                  {leadCaptures.map((capture) => (
+                    <li key={capture.id}>{capture.email} · {capture.journey.replace(/_/g, ' ')} · {capture.subscribed ? 'subscribed with consent' : 'not subscribed'}{capture.campaign ? ` · ${capture.campaign}` : ''}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No isolated lead captures yet.</p>
+              )}
+            </div>
+          </div>
         </div>
       ) : null}
 
@@ -925,6 +1443,7 @@ export default function AdminCustomerEngagementTab() {
                       [template.id]: {
                         subject: event.target.value,
                         preheader: templateDrafts[template.id]?.preheader || template.preheader || '',
+                        imageBlocks: templateDrafts[template.id]?.imageBlocks || template.imageBlocks || [],
                       },
                     })}
                   />
@@ -939,8 +1458,26 @@ export default function AdminCustomerEngagementTab() {
                       [template.id]: {
                         subject: templateDrafts[template.id]?.subject || template.subject,
                         preheader: event.target.value,
+                        imageBlocks: templateDrafts[template.id]?.imageBlocks || template.imageBlocks || [],
                       },
                     })}
+                  />
+                </div>
+                <div className="adminCustomerEngagement-field--full">
+                  <label>Email images</label>
+                  <EmailMediaLibrary
+                    assets={mediaAssets}
+                    blocks={templateDrafts[template.id]?.imageBlocks || template.imageBlocks || []}
+                    onChange={(imageBlocks) => setTemplateDrafts({
+                      ...templateDrafts,
+                      [template.id]: {
+                        subject: templateDrafts[template.id]?.subject || template.subject,
+                        preheader: templateDrafts[template.id]?.preheader || template.preheader || '',
+                        imageBlocks,
+                      },
+                    })}
+                    onLibraryChange={refresh}
+                    postAction={postAction}
                   />
                 </div>
                 <div className="adminCustomerEngagement-field--full">

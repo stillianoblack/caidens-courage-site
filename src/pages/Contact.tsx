@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 
@@ -37,6 +38,13 @@ const Contact: React.FC = () => {
             </p>
             <p className="text-navy-600">
               We typically respond within 1-2 business days.
+            </p>
+            <p className="text-navy-600 mt-6">
+              Adults can also request classroom, partnership, preview, or newsletter resources on the{' '}
+              <Link to="/courage-resources" className="text-navy-700 font-semibold underline hover:text-navy-900 transition-colors">
+                Courage resources page
+              </Link>
+              .
             </p>
           </div>
         </div>

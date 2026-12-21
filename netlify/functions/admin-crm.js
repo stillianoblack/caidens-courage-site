@@ -5,7 +5,6 @@ const {
   JOURNEYS,
   STATUSES,
   TEMPLATES,
-  applyTemplateOverrides,
   buildAnalytics,
   contactStatus,
   findDuplicate,
@@ -27,15 +26,57 @@ const {
 const {
   ACADEMY_AUTOMATIONS,
   ACADEMY_TEMPLATES,
-  APPROVED_IMAGES,
   APPROVED_PRODUCT_LINKS,
   cancelCampaign,
   courageChronicleTemplate,
   createCampaign,
+  renderAcademyTemplate,
   renderCampaign,
   scheduleCampaign,
   schedulerHealth,
 } = require('../../src/lib/crmPhase4Engine');
+const {
+  assembleAssistedEdition,
+  createNewsletterEdition,
+  defaultNewsletterConfig,
+  duplicateNewsletterEdition,
+  emptyManualEdition,
+  generateAutomaticNewsletter,
+  setNewsletterPublishingMode,
+  updateNewsletterEdition,
+} = require('../../src/lib/crmNewsletterEngine');
+const {
+  liveDiscoveryEnabled,
+  moderateNewsletterSubmission,
+  recordCommunityOpportunity,
+  recordNewsletterSubmission,
+  reviewCommunityOpportunity,
+} = require('../../src/lib/crmCommunityDiscovery');
+const {
+  addProspect,
+  advancePipeline,
+  approveOutreach,
+  cancelOutreach,
+  generateWeeklyReport,
+  prepareOutreach,
+  publicGrowthSnapshot,
+  recordResponse,
+  runGrowthDiscovery,
+  scheduleFollowUp,
+  unsubscribeProspect,
+} = require('../../src/lib/crmGrowthEngine');
+const {
+  approvedCampaignImages,
+  listPublicAssets,
+  publicAsset,
+} = require('../../src/lib/crmEmailMedia');
+const {
+  archiveEmailMedia,
+  ensureEmailMediaLibrary,
+  replaceEmailMedia,
+  updateEmailMedia,
+  uploadEmailMedia,
+} = require('./_lib/crmEmailMediaStore');
 const {
   createContactInIsolatedStore,
   getIsolatedStore,
@@ -106,8 +147,30 @@ async function loadStore(deps, env) {
   return { store: liveStore, live: true, available: liveStore.available, limitations: liveStore.limitations, sendsEnabled: false };
 }
 
-function publicTemplates(store) {
-  return Object.values(TEMPLATES).map((template) => applyTemplateOverrides(template, store.templateOverrides || {}));
+function renderAdminTemplate(templateId, store, origin) {
+  const contact = { firstName: 'Jordan', email: 'adult.preview@example.test' };
+  if (TEMPLATES[templateId]) {
+    return renderTemplate(templateId, contact, {
+      templateOverrides: store.templateOverrides,
+      mediaLibrary: store.emailMedia,
+      origin,
+    });
+  }
+  if (ACADEMY_TEMPLATES[templateId]) {
+    return renderAcademyTemplate(templateId, contact, {
+      templateOverrides: store.templateOverrides,
+      mediaLibrary: store.emailMedia,
+      origin,
+    });
+  }
+  if (templateId === 'courage_chronicle') {
+    return courageChronicleTemplate({}, {
+      mediaLibrary: store.emailMedia,
+      origin,
+      templateOverrides: store.templateOverrides,
+    });
+  }
+  return null;
 }
 
 function publicJourneys(store) {
@@ -135,6 +198,9 @@ async function handleAdminCrm(event, deps = {}) {
   const view = queryValue(event, 'view') || 'overview';
   const origin = deps.origin || requestOrigin(event);
   const now = deps.now || new Date();
+  if (!loaded.live || isolatedPreviewEnabled(env) || deps.forceIsolated === true) {
+    await ensureEmailMediaLibrary(store, { env, now });
+  }
 
   if (event.httpMethod === 'GET') {
     if (view === 'overview') {
@@ -162,6 +228,21 @@ async function handleAdminCrm(event, deps = {}) {
     if (view === 'organizations') {
       return jsonResponse(200, { organizations: store.organizations || [] });
     }
+    if (view === 'growth') {
+      if (loaded.live && !isolatedPreviewEnabled(env) && deps.forceIsolated !== true) {
+        return jsonResponse(200, {
+          config: { nationwide: true, liveDiscovery: false, liveOutreach: false, internationalEnabled: false },
+          prospects: [],
+          outreach: [],
+          analytics: {},
+          report: null,
+          limitations: ['growth_tables_unavailable'],
+          sendsEnabled: false,
+          liveOutreach: false,
+        });
+      }
+      return jsonResponse(200, publicGrowthSnapshot(store, now));
+    }
     if (view === 'automations') {
       return jsonResponse(200, {
         journeys: publicJourneys(store),
@@ -175,22 +256,41 @@ async function handleAdminCrm(event, deps = {}) {
     if (view === 'campaigns') {
       return jsonResponse(200, {
         campaigns: store.campaigns || [],
-        images: APPROVED_IMAGES,
+        images: approvedCampaignImages(store.emailMedia, origin),
+        media: listPublicAssets(store.emailMedia, origin, { includeArchived: true }),
         productLinks: APPROVED_PRODUCT_LINKS,
-        newsletter: courageChronicleTemplate(),
+        newsletter: courageChronicleTemplate({}, { mediaLibrary: store.emailMedia, origin }),
+        newsletterConfig: store.newsletterConfig || defaultNewsletterConfig(),
+        communityOpportunities: store.communityOpportunities || [],
+        newsletterSubmissions: store.newsletterSubmissions || [],
+        communityDiscoveryLive: liveDiscoveryEnabled(env),
+        campaignReporting: (store.campaigns || []).map((campaign) => ({
+          id: campaign.id,
+          name: campaign.name,
+          status: campaign.status,
+          reviewed: campaign.reviewed === true,
+          plannedSendAt: campaign.plannedSendAt || campaign.scheduledFor || null,
+          delivered: (store.deliveries || []).filter((row) => String(row.eventKey || '').includes(campaign.id) && ['Delivered', 'delivered', 'sent'].includes(row.status)).length,
+          queued: (store.queue || []).filter((job) => job.journeyId === campaign.id).length,
+        })),
+        leadCaptures: store.leadCaptures || [],
         sendsEnabled: false,
       });
     }
     if (view === 'templates') {
       return jsonResponse(200, {
         templates: [
-          ...publicTemplates(store).map((template) => renderTemplate(template.id, { firstName: 'Jordan', email: 'adult.preview@example.test' }, {
-            templateOverrides: store.templateOverrides,
-            origin,
-          })),
-          courageChronicleTemplate(),
-          ...Object.values(ACADEMY_TEMPLATES),
+          ...Object.keys(TEMPLATES).map((templateId) => renderAdminTemplate(templateId, store, origin)),
+          renderAdminTemplate('courage_chronicle', store, origin),
+          ...Object.keys(ACADEMY_TEMPLATES).map((templateId) => renderAdminTemplate(templateId, store, origin)),
         ],
+        media: listPublicAssets(store.emailMedia, origin, { includeArchived: true }),
+      });
+    }
+    if (view === 'media') {
+      return jsonResponse(200, {
+        assets: listPublicAssets(store.emailMedia, origin, { includeArchived: true }),
+        seededFrom: 'BookPreview_CaidenVale',
       });
     }
     if (view === 'activity') {
@@ -230,6 +330,8 @@ async function handleAdminCrm(event, deps = {}) {
       now,
       journeyState: store.journeyStates?.[body.journeyId] || 'Active',
       templateOverrides: store.templateOverrides || {},
+      mediaLibrary: store.emailMedia,
+      origin,
     });
     return jsonResponse(200, {
       preview: plan.preview || renderTemplate(body.journeyId, contact || {}, {
@@ -243,6 +345,37 @@ async function handleAdminCrm(event, deps = {}) {
 
   if (!isolatedPreviewEnabled(env) && deps.forceIsolated !== true) {
     return jsonResponse(403, { error: 'crm_writes_disabled', sendsEnabled: false });
+  }
+
+  if (body.action === 'update_community_preferences') {
+    const contact = findDuplicate(store.contacts, body.email);
+    if (!contact) return jsonResponse(404, { error: 'contact_not_found' });
+    if (contact.isChild) return jsonResponse(400, { error: 'child_contact_rejected', sendsEnabled: false });
+    const zipCode = String(body.zipCode || '').replace(/\D/g, '').slice(0, 5);
+    contact.zipCode = zipCode;
+    contact.communityRecommendationsOptIn = body.communityRecommendationsOptIn === true && zipCode.length === 5;
+    contact.communityPreferencesUpdatedAt = now.toISOString();
+    return jsonResponse(200, { contact, sendsEnabled: false });
+  }
+
+  if (body.action === 'record_community_opportunity') {
+    const recorded = recordCommunityOpportunity(store, body, now);
+    return jsonResponse(recorded.ok ? 200 : 400, { ...recorded, sendsEnabled: false });
+  }
+
+  if (body.action === 'review_community_opportunity') {
+    const reviewed = reviewCommunityOpportunity(store, body.opportunityId, body.decision, now);
+    return jsonResponse(reviewed.ok ? 200 : 400, { ...reviewed, sendsEnabled: false });
+  }
+
+  if (body.action === 'record_newsletter_submission') {
+    const recorded = recordNewsletterSubmission(store, body, now);
+    return jsonResponse(recorded.ok ? 200 : 400, { ...recorded, sendsEnabled: false });
+  }
+
+  if (body.action === 'moderate_newsletter_submission') {
+    const moderated = moderateNewsletterSubmission(store, body.submissionId, body.decision, now);
+    return jsonResponse(moderated.ok ? 200 : 400, { ...moderated, sendsEnabled: false });
   }
 
   if (body.action === 'create_contact') {
@@ -274,17 +407,46 @@ async function handleAdminCrm(event, deps = {}) {
   }
 
   if (body.action === 'update_template') {
-    if (!TEMPLATES[body.templateId]) return jsonResponse(400, { error: 'unknown_template' });
+    if (!TEMPLATES[body.templateId] && !ACADEMY_TEMPLATES[body.templateId] && body.templateId !== 'courage_chronicle') {
+      return jsonResponse(400, { error: 'unknown_template' });
+    }
     store.templateOverrides = store.templateOverrides || {};
     store.templateOverrides[body.templateId] = {
       subject: body.subject,
       preheader: body.preheader,
+      imageBlocks: Array.isArray(body.imageBlocks) ? body.imageBlocks : store.templateOverrides[body.templateId]?.imageBlocks,
     };
     return jsonResponse(200, {
-      template: renderTemplate(body.templateId, { firstName: 'Jordan', email: 'adult.preview@example.test' }, {
-        templateOverrides: store.templateOverrides,
-        origin,
-      }),
+      template: renderAdminTemplate(body.templateId, store, origin),
+      sendsEnabled: false,
+    });
+  }
+
+  if (body.action === 'upload_media') {
+    const uploaded = await uploadEmailMedia(store.emailMedia, body, { env, now });
+    if (!uploaded.ok) return jsonResponse(400, { ...uploaded, sendsEnabled: false });
+    return jsonResponse(200, { asset: publicAsset(uploaded.asset, origin), sendsEnabled: false });
+  }
+
+  if (body.action === 'update_media') {
+    const updated = updateEmailMedia(store.emailMedia, body.assetId, body, now);
+    if (!updated.ok) return jsonResponse(404, { ...updated, sendsEnabled: false });
+    return jsonResponse(200, { asset: publicAsset(updated.asset, origin), sendsEnabled: false });
+  }
+
+  if (body.action === 'archive_media' || body.action === 'restore_media') {
+    const archived = archiveEmailMedia(store.emailMedia, body.assetId, body.action === 'archive_media', now);
+    if (!archived.ok) return jsonResponse(404, { ...archived, sendsEnabled: false });
+    return jsonResponse(200, { asset: publicAsset(archived.asset, origin), sendsEnabled: false });
+  }
+
+  if (body.action === 'replace_media') {
+    const replaced = await replaceEmailMedia(store.emailMedia, body.assetId, body, { env, now });
+    if (!replaced.ok) return jsonResponse(replaced.error === 'asset_not_found' ? 404 : 400, { ...replaced, sendsEnabled: false });
+    return jsonResponse(200, {
+      asset: publicAsset(replaced.asset, origin),
+      previousVersion: replaced.previousVersion,
+      previousUrl: `/.netlify/functions/email-media-asset?assetId=${encodeURIComponent(body.assetId)}&version=${replaced.previousVersion}`,
       sendsEnabled: false,
     });
   }
@@ -325,7 +487,46 @@ async function handleAdminCrm(event, deps = {}) {
   }
 
   if (body.action === 'create_campaign') {
+    if (body.kind === 'newsletter' || body.creationMode) {
+      return jsonResponse(200, { ...createNewsletterEdition(store, body, now), sendsEnabled: false });
+    }
     return jsonResponse(200, { ...createCampaign(store, body, now), sendsEnabled: false });
+  }
+
+  if (body.action === 'prepare_newsletter') {
+    const mode = body.creationMode || 'manual';
+    const draft = mode === 'assisted'
+      ? { ok: true, campaign: assembleAssistedEdition(now, store.emailMedia, origin) }
+      : mode === 'automatic'
+        ? generateAutomaticNewsletter(store, now)
+        : { ok: true, campaign: emptyManualEdition(now) };
+    return jsonResponse(200, { ...draft, sendsEnabled: false });
+  }
+
+  if (body.action === 'generate_newsletter') {
+    return jsonResponse(200, { ...generateAutomaticNewsletter(store, now), sendsEnabled: false });
+  }
+
+  if (body.action === 'set_newsletter_publishing') {
+    return jsonResponse(200, {
+      newsletterConfig: setNewsletterPublishingMode(store, body.publishingMode === true),
+      sendsEnabled: false,
+    });
+  }
+
+  if (body.action === 'update_campaign') {
+    const updated = updateNewsletterEdition(store, body.campaignId, body, now);
+    if (!updated.ok) return jsonResponse(404, { ...updated, sendsEnabled: false });
+    return jsonResponse(200, {
+      ...updated,
+      preview: renderCampaign(updated.campaign, { firstName: 'Jordan' }, { mediaLibrary: store.emailMedia, origin, store, now }),
+      sendsEnabled: false,
+    });
+  }
+
+  if (body.action === 'duplicate_campaign') {
+    const duplicated = duplicateNewsletterEdition(store, body.campaignId, now);
+    return jsonResponse(duplicated.ok ? 200 : 404, { ...duplicated, sendsEnabled: false });
   }
 
   if (body.action === 'review_campaign') {
@@ -335,10 +536,25 @@ async function handleAdminCrm(event, deps = {}) {
     campaign.subject = body.subject || campaign.subject;
     campaign.preheader = body.preheader || campaign.preheader;
     campaign.imageId = body.imageId || campaign.imageId;
+    campaign.imageBlocks = Array.isArray(body.imageBlocks) ? body.imageBlocks : campaign.imageBlocks;
+    campaign.imageAlign = body.imageAlign || campaign.imageAlign;
+    campaign.imageHref = body.imageHref || campaign.imageHref;
+    campaign.imageAlt = body.imageAlt || campaign.imageAlt;
+    campaign.imageWidth = body.imageWidth || campaign.imageWidth;
     campaign.productLinkId = body.productLinkId || campaign.productLinkId;
     campaign.discountCode = body.discountCode || campaign.discountCode;
     campaign.body = body.body || campaign.body;
-    return jsonResponse(200, { campaign, preview: renderCampaign(campaign, { firstName: 'Jordan' }), sendsEnabled: false });
+    campaign.headline = body.headline || campaign.headline;
+    campaign.editionTitle = body.editionTitle || campaign.editionTitle;
+    campaign.holidayNotice = body.holidayNotice || campaign.holidayNotice;
+    campaign.discountNote = body.discountNote || campaign.discountNote;
+    if (Array.isArray(body.contentBlocks)) campaign.contentBlocks = body.contentBlocks;
+    if (Array.isArray(body.ctas)) campaign.ctas = body.ctas;
+    campaign.allowLocalizedRecommendations = campaign.includeLocalizedRecommendations === true;
+    campaign.requiresEditorialReview = false;
+    const preview = renderCampaign(campaign, { firstName: 'Jordan' }, { mediaLibrary: store.emailMedia, origin, store, now });
+    campaign.imageBlocks = preview.imageBlocks;
+    return jsonResponse(200, { campaign, preview, sendsEnabled: false });
   }
 
   if (body.action === 'schedule_campaign') {
@@ -352,8 +568,12 @@ async function handleAdminCrm(event, deps = {}) {
   }
 
   if (body.action === 'preview_campaign') {
-    const campaign = (store.campaigns || []).find((row) => row.id === body.campaignId) || body;
-    return jsonResponse(200, { preview: renderCampaign(campaign, { firstName: 'Jordan' }), sendsEnabled: false });
+    const stored = (store.campaigns || []).find((row) => row.id === (body.campaignId || body.id));
+    const campaign = stored ? { ...stored, ...body, id: stored.id, kind: stored.kind || body.kind } : body;
+    const previewContact = body.previewEmail
+      ? ((store.contacts || []).find((row) => row.email === body.previewEmail) || { firstName: 'Jordan' })
+      : { firstName: 'Jordan' };
+    return jsonResponse(200, { preview: renderCampaign(campaign, previewContact, { mediaLibrary: store.emailMedia, origin, store, now }), sendsEnabled: false });
   }
 
   if (body.action === 'test_campaign') {
@@ -368,6 +588,62 @@ async function handleAdminCrm(event, deps = {}) {
       reason: 'live_test_send_requires_separate_approval',
       inbox: authorizedInbox,
     });
+  }
+
+  if (body.action === 'run_growth_discovery') {
+    return jsonResponse(200, { ...runGrowthDiscovery(store, now, { state: body.state }), sendsEnabled: false });
+  }
+
+  if (body.action === 'add_prospect') {
+    const added = addProspect(store, body.prospect || body, now);
+    if (!added.ok) return jsonResponse(400, { ...added, sendsEnabled: false });
+    return jsonResponse(200, { ...added, sendsEnabled: false });
+  }
+
+  if (body.action === 'advance_pipeline') {
+    const advanced = advancePipeline(store, body.prospectId, body.status, now);
+    if (!advanced.ok) return jsonResponse(400, { ...advanced, sendsEnabled: false });
+    return jsonResponse(200, { ...advanced, sendsEnabled: false });
+  }
+
+  if (body.action === 'prepare_outreach') {
+    const prepared = prepareOutreach(store, body.prospectId, now);
+    if (!prepared.ok) return jsonResponse(400, { ...prepared, sendsEnabled: false });
+    return jsonResponse(200, { ...prepared, sendsEnabled: false });
+  }
+
+  if (body.action === 'approve_outreach') {
+    const approved = approveOutreach(store, body.prospectId, now);
+    if (!approved.ok) return jsonResponse(400, { ...approved, sendsEnabled: false });
+    return jsonResponse(200, { ...approved, sendsEnabled: false });
+  }
+
+  if (body.action === 'cancel_outreach') {
+    const cancelled = cancelOutreach(store, body.prospectId, now);
+    if (!cancelled.ok) return jsonResponse(400, { ...cancelled, sendsEnabled: false });
+    return jsonResponse(200, { ...cancelled, sendsEnabled: false });
+  }
+
+  if (body.action === 'schedule_follow_up') {
+    const scheduled = scheduleFollowUp(store, body.prospectId, body.followUpAt, now);
+    if (!scheduled.ok) return jsonResponse(400, { ...scheduled, sendsEnabled: false });
+    return jsonResponse(200, { ...scheduled, sendsEnabled: false });
+  }
+
+  if (body.action === 'record_outreach_response') {
+    const recorded = recordResponse(store, body.prospectId, now);
+    if (!recorded.ok) return jsonResponse(400, { ...recorded, sendsEnabled: false });
+    return jsonResponse(200, { ...recorded, sendsEnabled: false });
+  }
+
+  if (body.action === 'unsubscribe_prospect') {
+    const unsubscribed = unsubscribeProspect(store, body.prospectId, now);
+    if (!unsubscribed.ok) return jsonResponse(400, { ...unsubscribed, sendsEnabled: false });
+    return jsonResponse(200, { ...unsubscribed, sendsEnabled: false });
+  }
+
+  if (body.action === 'generate_growth_report') {
+    return jsonResponse(200, { report: generateWeeklyReport(store, now), sendsEnabled: false });
   }
 
   if (body.action === 'run_scheduler') {

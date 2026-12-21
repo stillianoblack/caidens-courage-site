@@ -45,6 +45,7 @@ import {
   ChatWithB4Page,
   ClassicHomePage,
   ContactPage,
+  CourageResourcesPage,
   FacilitatorAdultGuideHubPage,
   FacilitatorAdultGuideMissionPage,
   FacilitatorBaselineCheckPage,
@@ -539,6 +540,7 @@ const appRouteChildren = (
       <Route path="/world" element={<WorldPage />} />
       <Route path="/journey" element={<JourneyPage />} />
       <Route path="/contact" element={<ContactPage />} />
+      <Route path="/courage-resources" element={<CourageResourcesPage />} />
       <Route path="/chat" element={<ChatWithB4Page />} />
   </>
 );

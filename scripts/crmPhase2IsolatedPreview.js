@@ -16,6 +16,8 @@ const handlers = {
   'crm-scheduler': require('../netlify/functions/crm-scheduler').handler,
   'portal-engagement-dispatch': require('../netlify/functions/portal-engagement-dispatch').handler,
   'crm-engagement-scheduler': require('../netlify/functions/crm-engagement-scheduler').handler,
+  'email-media-asset': require('../netlify/functions/email-media-asset').handler,
+  'crm-lead-capture': require('../netlify/functions/crm-lead-capture').handler,
 };
 
 function readBody(req) {
@@ -68,6 +70,10 @@ const server = http.createServer(async (req, res) => {
     rawQuery: url.search.replace(/^\?/, ''),
   });
   res.writeHead(result.statusCode || 200, result.headers || { 'Content-Type': 'application/json' });
+  if (result.isBase64Encoded) {
+    res.end(Buffer.from(result.body || '', 'base64'));
+    return;
+  }
   res.end(result.body || '');
 });
 

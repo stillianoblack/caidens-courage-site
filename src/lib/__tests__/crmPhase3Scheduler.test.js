@@ -43,6 +43,7 @@ describe('CRM Phase 3 templates, scheduling, and suppression', () => {
       ['welcome_focus_flame_academy', 'adult.academy@example.test', 'Welcome to Focus Flame Academy'],
       ['reignite_your_flame', 'adult.idle@example.test', 'Reignite Your Flame'],
       ['classroom_courage', 'educator.one@example.test', 'Bring Courage to Your Classroom'],
+      ['referral_invitation', 'adult.buyer@example.test', 'Share Caiden’s Courage'],
     ];
     for (const [journeyId, email, subject] of cases) {
       const rendered = renderTemplate(journeyId, contact(store, email));

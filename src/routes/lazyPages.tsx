@@ -32,6 +32,7 @@ export const ChatWithB4Page = lazy(() => import('../pages/ChatWithB4'));
 export const TrainingGuidesPage = lazy(() => import('../pages/TrainingGuides'));
 export const JourneyPage = lazy(() => import('../pages/Journey'));
 export const ContactPage = lazy(() => import('../pages/Contact'));
+export const CourageResourcesPage = lazy(() => import('../pages/CourageResourcesPage'));
 export const PilotProgramSignupPage = lazy(() => import('../pages/PilotProgramSignupPage'));
 export const PilotInfoPage = lazy(() => import('../pages/PilotInfoPage'));
 export const PrivacyPolicyPage = lazy(() => import('../pages/PrivacyPolicy'));

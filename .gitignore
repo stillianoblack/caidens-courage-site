@@ -39,6 +39,9 @@ Thumbs.db
 **/* 2/
 
 
+# Isolated email media library files
+.crm-email-media/
+
 # Local Netlify folder
 .netlify
 netlify/functions/_lib/generatedRuntimeContext.js
