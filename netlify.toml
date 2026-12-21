@@ -10,6 +10,9 @@
     "public/images/CaidensCourage_SocialImage.png"
   ]
 
+[functions."crm-engagement-scheduler"]
+  schedule = "*/15 * * * *"
+
 # CRA already emits optimized hashed assets. Avoid Netlify post-processing so
 # dynamic import chunks deploy exactly as the build generated them.
 [build.processing]

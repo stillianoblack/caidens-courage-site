@@ -22,8 +22,13 @@ describe('restored production functions', () => {
       'admin-pilot-program-edit',
       'admin-stripe-purchaser-audience',
       'engagement-unsubscribe',
+      'admin-crm',
+      'resend-webhook',
+      'crm-scheduler',
+      'crm-engagement-scheduler',
+      'portal-engagement-dispatch',
     ]));
-    expect(names).toHaveLength(63);
+    expect(names).toHaveLength(68);
   });
 
   test('engagement sends stay disabled and live reads require admin', async () => {

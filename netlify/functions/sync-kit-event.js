@@ -4,6 +4,7 @@ const {
   upsertKitSubscriber,
   writeIntegrationLog,
 } = require('./_lib/kitService');
+const { authorizeInternalOrAdmin, rateLimit } = require('./_lib/crmPhase2Security');
 
 function json(statusCode, body) {
   return {
@@ -20,6 +21,15 @@ function normalizeEmail(value) {
 exports.handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return json(405, { success: false, error: 'Method not allowed.' });
+  }
+
+  const limited = rateLimit(event, 'sync-kit-event', 10);
+  if (!limited.ok) {
+    return json(429, { success: false, error: 'rate_limited' });
+  }
+  const authorized = authorizeInternalOrAdmin(event);
+  if (!authorized.ok) {
+    return json(401, { success: false, error: 'authorization_required' });
   }
 
   let payload;
@@ -47,6 +57,12 @@ exports.handler = async (event) => {
   const parentEmail = normalizeEmail(payload.parentEmail);
   const facilitatorEmail = normalizeEmail(payload.facilitatorEmail);
   const targetEmail = parentEmail || facilitatorEmail;
+  if (payload.childAccount === true || payload.recipientRole === 'student' || payload.recipientRole === 'child') {
+    return json(403, { success: false, error: 'child_recipient_rejected' });
+  }
+  if (payload.marketingConsent !== true) {
+    return json(403, { success: false, error: 'marketing_consent_required' });
+  }
 
   if (!isKitEnabled()) {
     await writeIntegrationLog({

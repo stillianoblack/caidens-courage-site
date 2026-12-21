@@ -1,0 +1,366 @@
+.adminCustomerEngagement {
+  --crm-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --crm-email-font: Arial, Helvetica, sans-serif;
+  --crm-ink: #1f2933;
+  --crm-muted: #52606d;
+  --crm-line: #d9e2ec;
+  --crm-line-strong: #bcccdc;
+  --crm-surface: #ffffff;
+  --crm-surface-alt: #f5f7fa;
+  --crm-navy: #243e70;
+  --crm-focus: #243e70;
+  color: var(--crm-ink);
+  font-family: var(--crm-font);
+  font-size: 13px;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+.adminCustomerEngagement h2,
+.adminCustomerEngagement h3,
+.adminCustomerEngagement p,
+.adminCustomerEngagement label,
+.adminCustomerEngagement button,
+.adminCustomerEngagement input,
+.adminCustomerEngagement select,
+.adminCustomerEngagement textarea,
+.adminCustomerEngagement table,
+.adminCustomerEngagement th,
+.adminCustomerEngagement td {
+  font-family: var(--crm-font);
+}
+
+.adminCustomerEngagement-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.adminCustomerEngagement-title {
+  margin: 0;
+  color: var(--crm-navy);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.adminCustomerEngagement-sub {
+  margin: 0.2rem 0 0;
+  color: var(--crm-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.adminCustomerEngagement-meta {
+  margin: 0;
+  color: var(--crm-muted);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.adminCustomerEngagement-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  margin: 0.75rem 0 0.85rem;
+  border-bottom: 1px solid var(--crm-line);
+}
+
+.adminCustomerEngagement-tab {
+  margin: 0 0 -1px;
+  padding: 0.45rem 0.75rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--crm-muted);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.adminCustomerEngagement-tab[aria-selected="true"] {
+  color: var(--crm-navy);
+  border-bottom-color: var(--crm-navy);
+  font-weight: 600;
+}
+
+.adminCustomerEngagement-tab:focus-visible,
+.adminCustomerEngagement-btn:focus-visible,
+.adminCustomerEngagement-link:focus-visible,
+.adminCustomerEngagement input:focus-visible,
+.adminCustomerEngagement select:focus-visible,
+.adminCustomerEngagement textarea:focus-visible {
+  outline: 2px solid var(--crm-focus);
+  outline-offset: 1px;
+}
+
+.adminCustomerEngagement-note,
+.adminCustomerEngagement-status,
+.adminCustomerEngagement-alert {
+  margin: 0 0 0.75rem;
+  color: var(--crm-muted);
+  font-size: 12px;
+}
+
+.adminCustomerEngagement-alert {
+  color: #9b1c1c;
+}
+
+.adminCustomerEngagement-status {
+  color: var(--crm-ink);
+}
+
+.adminCustomerEngagement-tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--crm-line);
+  background: var(--crm-surface);
+}
+
+.adminCustomerEngagement-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.adminCustomerEngagement-table th,
+.adminCustomerEngagement-table td {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--crm-line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.adminCustomerEngagement-table th {
+  background: var(--crm-surface-alt);
+  color: var(--crm-muted);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.adminCustomerEngagement-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.adminCustomerEngagement-table tbody tr.is-selected {
+  background: #eef3f8;
+}
+
+.adminCustomerEngagement-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.adminCustomerEngagement-num {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--crm-ink);
+}
+
+.adminCustomerEngagement-unavailable {
+  color: var(--crm-muted);
+  font-weight: 500;
+}
+
+.adminCustomerEngagement-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--crm-navy);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.adminCustomerEngagement-split {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  align-items: start;
+}
+
+.adminCustomerEngagement-panel {
+  border: 1px solid var(--crm-line);
+  background: var(--crm-surface);
+}
+
+.adminCustomerEngagement-panelHead {
+  padding: 0.5rem 0.7rem;
+  border-bottom: 1px solid var(--crm-line);
+  background: var(--crm-surface-alt);
+}
+
+.adminCustomerEngagement-panelHead h3 {
+  margin: 0;
+  color: var(--crm-navy);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.adminCustomerEngagement-panelBody {
+  padding: 0.7rem;
+}
+
+.adminCustomerEngagement-dl {
+  display: grid;
+  grid-template-columns: 8.5rem minmax(0, 1fr);
+  gap: 0.3rem 0.6rem;
+  margin: 0;
+}
+
+.adminCustomerEngagement-dl dt {
+  color: var(--crm-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.adminCustomerEngagement-dl dd {
+  margin: 0;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.adminCustomerEngagement-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem 0.75rem;
+  margin-bottom: 0.85rem;
+  padding: 0.7rem;
+  border: 1px solid var(--crm-line);
+  background: var(--crm-surface);
+}
+
+.adminCustomerEngagement-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.adminCustomerEngagement-field--full {
+  grid-column: 1 / -1;
+}
+
+.adminCustomerEngagement-field label,
+.adminCustomerEngagement-check {
+  color: var(--crm-ink);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.adminCustomerEngagement-field input,
+.adminCustomerEngagement-field select,
+.adminCustomerEngagement-field textarea {
+  width: 100%;
+  padding: 0.35rem 0.45rem;
+  border: 1px solid var(--crm-line-strong);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--crm-ink);
+  font-size: 13px;
+}
+
+.adminCustomerEngagement-field textarea {
+  min-height: 4.2rem;
+  resize: vertical;
+}
+
+.adminCustomerEngagement-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.7rem;
+}
+
+.adminCustomerEngagement-btn {
+  padding: 0.32rem 0.65rem;
+  border: 1px solid var(--crm-line-strong);
+  border-radius: 2px;
+  background: #fff;
+  color: var(--crm-ink);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.adminCustomerEngagement-btn--primary {
+  border-color: var(--crm-navy);
+  background: var(--crm-navy);
+  color: #fff;
+}
+
+.adminCustomerEngagement-email {
+  margin-top: 0.7rem;
+  border: 1px solid var(--crm-line);
+  background: #fff;
+}
+
+.adminCustomerEngagement-emailMeta {
+  padding: 0.45rem 0.65rem;
+  border-bottom: 1px solid var(--crm-line);
+  background: var(--crm-surface-alt);
+  font-size: 12px;
+}
+
+.adminCustomerEngagement-emailBody {
+  padding: 0.85rem 0.9rem;
+  color: #222;
+  font-family: var(--crm-email-font);
+  font-size: 14px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.adminCustomerEngagement-emailBody p {
+  margin: 0 0 0.75rem;
+  font-family: var(--crm-email-font);
+}
+
+.adminCustomerEngagement-template + .adminCustomerEngagement-template {
+  margin-top: 0.75rem;
+}
+
+.adminCustomerEngagement-statusText {
+  font-weight: 600;
+  color: var(--crm-navy);
+}
+
+.adminCustomerEngagement-previewFrame {
+  background: #faf9f7;
+  overflow: auto;
+}
+
+.adminCustomerEngagement-previewFrame iframe {
+  display: block;
+  width: 100%;
+  min-height: 520px;
+  border: 0;
+  background: #fff;
+}
+
+.adminCustomerEngagement-previewFrame--desktop {
+  max-width: 640px;
+}
+
+.adminCustomerEngagement-previewFrame--mobile {
+  max-width: 375px;
+}
+
+.adminCustomerEngagement-previewFrame--mobile iframe {
+  min-height: 640px;
+}
+
+@media (max-width: 860px) {
+  .adminCustomerEngagement-form {
+    grid-template-columns: 1fr;
+  }
+
+  .adminCustomerEngagement-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

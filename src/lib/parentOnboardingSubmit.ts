@@ -188,6 +188,7 @@ export async function submitParentOnboarding(
       parentFirstName: input.parentFirstName,
       familyOrProgramName: activeProgram?.programName ?? programCode,
       familyAccessCode: accessCode || null,
+      programCode,
       childName: childDisplayName,
       templateType: independentFamily ? 'family' : 'camp_parent',
       programType: independentFamily ? 'independent_family' : 'Camp / Youth Program',

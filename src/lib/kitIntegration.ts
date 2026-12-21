@@ -7,6 +7,7 @@ import {
 } from './kitTags';
 import { resolveParentEmailsForStudent } from './kitParentEmails';
 import { queueWelcomeEmail, type WelcomeEmailInput } from './welcomeEmailService';
+import { postEngagementDispatch } from './engagementDispatch';
 
 export type TrackKitEventInput = {
   eventName: KitEventName | string;
@@ -15,6 +16,7 @@ export type TrackKitEventInput = {
   facilitatorEmail?: string;
   tags?: string[];
   metadata?: Record<string, string | number | boolean | null | undefined>;
+  marketingConsent?: boolean;
 };
 
 function normalizeEmail(value?: string): string {
@@ -23,10 +25,9 @@ function normalizeEmail(value?: string): string {
 
 async function postKitEvent(body: Record<string, unknown>): Promise<void> {
   try {
-    await fetch('/.netlify/functions/sync-kit-event', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
+    await postEngagementDispatch({
+      action: 'kit',
+      ...body,
     });
   } catch (error) {
     console.warn('[KIT_INTEGRATION]', body.eventName, error);
@@ -48,6 +49,7 @@ export function trackKitEvent(input: TrackKitEventInput): void {
     parentEmail: parentEmail || undefined,
     facilitatorEmail: facilitatorEmail || undefined,
     tags,
+    marketingConsent: input.marketingConsent === true,
     metadata: {
       ...input.metadata,
       participant_id: input.participantId?.trim() || null,

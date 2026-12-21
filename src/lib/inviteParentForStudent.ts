@@ -93,6 +93,7 @@ export async function inviteParentForStudent(
       parentFirstName: input.parentFirstName,
       familyOrProgramName: programCode,
       familyAccessCode: familyClaimCode,
+      programCode,
       childName,
       loginUrl: familyClaimUrl,
       templateType: 'camp_parent',

@@ -112,6 +112,7 @@ export async function createCampChildWithOptionalParent(
           parentFirstName,
           familyOrProgramName: campProgramCode,
           familyAccessCode: created.familyClaimCode,
+          programCode: campProgramCode,
           childName: displayName,
           loginUrl: familyClaimUrl,
           templateType: 'camp_parent',

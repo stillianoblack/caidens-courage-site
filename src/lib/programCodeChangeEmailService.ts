@@ -1,3 +1,5 @@
+import { postEngagementDispatch } from './engagementDispatch';
+
 export type ProgramCodeChangeEmailInput = {
   adminEmail?: string | null;
   programName?: string | null;
@@ -74,33 +76,17 @@ export async function queueProgramCodeChangeEmail(
   const programCode = input.programCode?.trim() || 'Updated in your admin portal';
   const familyAccessCode = input.familyAccessCode?.trim() || 'Updated in your admin portal';
   const facilitatorAccessCode = input.facilitatorAccessCode?.trim() || 'Updated in your admin portal';
-  const body = buildProgramCodeChangeBody({
-    programName,
-    programCode,
-    familyAccessCode,
-    facilitatorAccessCode,
-  });
-  const html = buildProgramCodeChangeHtml({
-    programName,
-    programCode,
-    familyAccessCode,
-    facilitatorAccessCode,
-  });
 
   try {
-    const response = await fetch('/.netlify/functions/send-welcome-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        recipientEmail,
-        emailType: 'program_code_changed',
-        subject: `Updated access codes for ${programName}`,
-        body,
-        html,
-        programName,
-        familyAccessCode,
-        relatedProgramId: input.relatedProgramId?.trim() || programCode,
-      }),
+    const response = await postEngagementDispatch({
+      action: 'welcome',
+      recipientEmail,
+      emailType: 'program_code_changed',
+      programName,
+      programCode,
+      familyAccessCode,
+      facilitatorAccessCode,
+      relatedProgramId: input.relatedProgramId?.trim() || programCode,
     });
 
     if (!response.ok) {

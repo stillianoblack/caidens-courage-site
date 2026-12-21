@@ -33,7 +33,10 @@ exports.handler = async (event) => {
   }
 
   if (event.httpMethod === 'GET') {
-    const auth = await requireAdmin(event);
+    const isolatedClient = (process.env.CRM_ISOLATED_PREVIEW === 'true' || process.env.LOCAL_SUPABASE_ISOLATED === 'true')
+      ? { from() { throw new Error('database_not_permitted'); } }
+      : undefined;
+    const auth = await requireAdmin(event, isolatedClient);
     if (auth.response) return auth.response;
     return json(200, { authenticated: true }, auth.context.correlationId);
   }

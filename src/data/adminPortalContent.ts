@@ -21,7 +21,7 @@ export const ADMIN_PORTAL_TABS: Array<{ id: AdminPortalTabId; label: string }> =
   { id: 'pilot-programs', label: 'Pilot Programs' },
   { id: 'pilot-outcomes', label: 'Pilot Outcomes' },
   { id: 'adventures', label: 'Adventures' },
-  { id: 'engagement', label: 'Engagement' },
+  { id: 'engagement', label: 'Customer Engagement' },
   { id: 'data-cleanup', label: 'Data Cleanup' },
   { id: 'commerce', label: 'Commerce' },
 ];

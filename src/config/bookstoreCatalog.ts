@@ -32,6 +32,9 @@ export const AMAZON_KINDLE_ASIN = 'B0HNDXXRBV';
 
 export const AMAZON_KINDLE_LINK_LABEL = 'Buy on Amazon Kindle';
 
+/** Temporary bookstore visibility switch. Keep the Amazon URLs and markup so the links can be restored. */
+export const BOOKSTORE_AMAZON_LINKS_VISIBLE = false;
+
 export const FOUNDERS_EDITION_MESSAGE =
   "Thank you to everyone who believed in Caiden from the very beginning. Every Founder's Edition preorder has been upgraded to the new hardcover edition as a thank-you for helping bring this world to life. You'll always be the first Guardians of the Focus Flame.";
 

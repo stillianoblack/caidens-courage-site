@@ -40,7 +40,10 @@ function createSupabaseMock({ existing = null } = {}) {
 function request(overrides = {}) {
   return {
     httpMethod: 'POST',
-    headers: { 'x-correlation-id': 'welcome-test-1234' },
+    headers: {
+      'x-correlation-id': 'welcome-test-1234',
+      'x-internal-email-secret': 'isolated-internal-secret',
+    },
     body: JSON.stringify({
       recipientEmail: ' Parent@Example.com ',
       emailType: 'welcome',
@@ -71,11 +74,22 @@ describe('send-welcome-email endpoint', () => {
       CONTEXT: 'production',
       PRODUCTION_SUPABASE_PROJECT_REF: 'bnopaocdqkknjzmmkaen',
       RESEND_API_KEY: 'test-resend-key',
+      INTERNAL_EMAIL_SECRET: 'isolated-internal-secret',
     };
   });
 
+
   afterAll(() => {
     process.env = originalEnv;
+  });
+
+  test('rejects an unauthenticated welcome request', async () => {
+    const response = await handler({
+      httpMethod: 'POST',
+      headers: {},
+      body: JSON.stringify({ recipientEmail: 'parent@example.com', emailType: 'welcome' }),
+    });
+    expect(response.statusCode).toBe(401);
   });
 
   test('builds and sends one branded email with durable metadata', async () => {

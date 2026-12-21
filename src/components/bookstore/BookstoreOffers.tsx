@@ -5,6 +5,7 @@ import {
   AMAZON_AUTHOR_LINK_NOTE,
   AMAZON_AUTHOR_PAGE_URL,
   AMAZON_KINDLE_LINK_LABEL,
+  BOOKSTORE_AMAZON_LINKS_VISIBLE,
   BOOKSTORE_KEYS,
   BOOKSTORE_PRODUCTS,
   DIGITAL_SALES_CLOSED_NOTE,
@@ -327,27 +328,31 @@ export default function BookstoreOffers() {
         <p className="text-sm leading-relaxed text-navy-600">
           Ordering directly through Caiden&apos;s Courage helps support future stories, interactive adventures, and animation.
         </p>
-        <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-          {selected?.kindleProductUrl || byKey[BOOKSTORE_KEYS.digitalEdition]?.kindleProductUrl ? (
-            <a
-              href={(selected?.kindleProductUrl || byKey[BOOKSTORE_KEYS.digitalEdition]?.kindleProductUrl) as string}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center justify-center rounded-full border border-gray-300 bg-white px-6 py-3 text-center text-[15px] font-medium text-navy-600 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-300 focus-visible:ring-offset-2"
-            >
-              {AMAZON_KINDLE_LINK_LABEL}
-            </a>
-          ) : null}
-          <a
-            href={AMAZON_AUTHOR_PAGE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center rounded-full border border-gray-300 bg-white px-6 py-3 text-center text-[15px] font-medium text-navy-600 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-300 focus-visible:ring-offset-2"
-          >
-            {AMAZON_AUTHOR_LINK_LABEL}
-          </a>
-        </div>
-        <p className="mt-3 text-xs leading-relaxed text-navy-400">{AMAZON_AUTHOR_LINK_NOTE}</p>
+        {BOOKSTORE_AMAZON_LINKS_VISIBLE ? (
+          <>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              {selected?.kindleProductUrl || byKey[BOOKSTORE_KEYS.digitalEdition]?.kindleProductUrl ? (
+                <a
+                  href={(selected?.kindleProductUrl || byKey[BOOKSTORE_KEYS.digitalEdition]?.kindleProductUrl) as string}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center rounded-full border border-gray-300 bg-white px-6 py-3 text-center text-[15px] font-medium text-navy-600 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-300 focus-visible:ring-offset-2"
+                >
+                  {AMAZON_KINDLE_LINK_LABEL}
+                </a>
+              ) : null}
+              <a
+                href={AMAZON_AUTHOR_PAGE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center rounded-full border border-gray-300 bg-white px-6 py-3 text-center text-[15px] font-medium text-navy-600 transition hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-navy-300 focus-visible:ring-offset-2"
+              >
+                {AMAZON_AUTHOR_LINK_LABEL}
+              </a>
+            </div>
+            <p className="mt-3 text-xs leading-relaxed text-navy-400">{AMAZON_AUTHOR_LINK_NOTE}</p>
+          </>
+        ) : null}
         <p className="mt-2 text-sm text-navy-500">
           Academy membership for a book on its own is a separate choice.{' '}
           <Link to={PARENTS_PATH} className="font-semibold text-navy-600 underline-offset-2 hover:underline">

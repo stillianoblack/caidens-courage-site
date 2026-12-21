@@ -129,7 +129,7 @@ describe('renamePilotProgramTransaction', () => {
     expect(rememberedDevice?.access_code).toBe('FAM-GDI-2026');
     expect(rememberedDevice?.program?.programCode).toBe('CAMP-GDI-2026');
     expect(global.fetch).toHaveBeenCalledWith(
-      '/.netlify/functions/send-welcome-email',
+      '/.netlify/functions/portal-engagement-dispatch',
       expect.objectContaining({
         method: 'POST',
         body: expect.stringContaining('"emailType":"program_code_changed"'),

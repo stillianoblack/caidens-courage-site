@@ -136,21 +136,38 @@ const Product: React.FC = () => {
   const [helpView, setHelpView] = useState<'kids' | 'parents' | 'teachers'>('kids');
 
   // Gallery images: keep the existing gallery structure; swap source files only.
+  // Original rollback files remain at /images/Caiden-vale-book/Caiden-vale-book.webp,
+  // Caiden-vale-pages.webp, and Caiden-vale-pages_1.webp.
   const galleryImages: { src: string; thumb?: string; alt: string; heroSrcSet?: string; heroSizes?: string }[] = [
     {
-      src: "/images/Caiden-vale-book/Caiden-vale-book.webp",
-      thumb: "/images/Caiden-vale-book/Caiden-vale-book.webp",
+      src: "/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp",
+      thumb: "/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp",
       alt: "Caiden Vale and the Focus Flame: hardcover graphic novel cover",
     },
     {
-      src: "/images/Caiden-vale-book/Caiden-vale-pages.webp",
-      thumb: "/images/Caiden-vale-book/Caiden-vale-pages.webp",
+      src: "/images/Caiden-vale-book/BookPreview_CaidenVale/2_bookslide_opened_2.webp",
+      thumb: "/images/Caiden-vale-book/BookPreview_CaidenVale/2_bookslide_opened_2.webp",
       alt: "Caiden Vale and the Focus Flame: interior spread",
     },
     {
-      src: "/images/Caiden-vale-book/Caiden-vale-pages_1.webp",
-      thumb: "/images/Caiden-vale-book/Caiden-vale-pages_1.webp",
-      alt: "Caiden Vale and the Focus Flame: sample page",
+      src: "/images/Caiden-vale-book/BookPreview_CaidenVale/3_workbook_video.webp",
+      thumb: "/images/Caiden-vale-book/BookPreview_CaidenVale/3_workbook_video.webp",
+      alt: "Courage Companion Activity Workbook cover",
+    },
+    {
+      src: "/images/Caiden-vale-book/BookPreview_CaidenVale/4_coloring_pages_mobile.webp",
+      thumb: "/images/Caiden-vale-book/BookPreview_CaidenVale/4_coloring_pages_mobile.webp",
+      alt: "Caiden Vale coloring pages and maze activity",
+    },
+    {
+      src: "/images/Caiden-vale-book/BookPreview_CaidenVale/5_workbook_opened.webp",
+      thumb: "/images/Caiden-vale-book/BookPreview_CaidenVale/5_workbook_opened.webp",
+      alt: "Courage Companion Activity Workbook opened pages",
+    },
+    {
+      src: "/images/Caiden-vale-book/BookPreview_CaidenVale/6_slide_mobile.webp",
+      thumb: "/images/Caiden-vale-book/BookPreview_CaidenVale/6_slide_mobile.webp",
+      alt: "Focus Flight Simulator Online on a phone",
     },
   ];
 

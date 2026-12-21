@@ -1,4 +1,5 @@
 import { buildStudentLoginUrl } from './familyClaimCode';
+import { postEngagementDispatch } from './engagementDispatch';
 
 export type WelcomeEmailInput = {
   parentEmail?: string | null;
@@ -77,10 +78,9 @@ export async function queueWelcomeEmail(input: WelcomeEmailInput): Promise<Welco
   }
 
   const payload = {
+    action: 'welcome',
     recipientEmail,
     emailType: 'welcome',
-    subject: 'Welcome to Focus Flame Academy — Your Adventure Starts Here',
-    body: buildWelcomeEmailBody(input),
     templateType: input.templateType ?? 'family',
     programType: input.programType ?? 'independent_family',
     recipientRole: input.recipientRole ?? 'parent_guardian',
@@ -98,11 +98,7 @@ export async function queueWelcomeEmail(input: WelcomeEmailInput): Promise<Welco
   };
 
   try {
-    const response = await fetch('/.netlify/functions/send-welcome-email', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
+    const response = await postEngagementDispatch(payload);
     if (!response.ok) {
       let reason = 'send_function_failed';
       try {

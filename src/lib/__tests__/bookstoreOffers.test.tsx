@@ -131,12 +131,12 @@ describe('bookstore release offers', () => {
     expect(screen.getByRole('button', { name: 'Buy Digital Edition — $15.99' })).toBeDisabled();
     expect(screen.getByText('Format: EPUB')).toBeInTheDocument();
 
-    const kindle = screen.getByRole('link', { name: 'Buy on Amazon Kindle' });
-    expect(kindle).toHaveAttribute('href', AMAZON_KINDLE_PRODUCT_URL);
-    expect(kindleAsinFromUrl(kindle.getAttribute('href'))).toBe(AMAZON_KINDLE_ASIN);
-    const author = screen.getByRole('link', { name: 'Visit My Amazon Author Page' });
-    expect(author).toHaveAttribute('href', AMAZON_AUTHOR_PAGE_URL);
-    expect(author.getAttribute('href')).not.toBe(kindle.getAttribute('href'));
+    expect(screen.queryByRole('link', { name: 'Buy on Amazon Kindle' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Visit My Amazon Author Page' })).not.toBeInTheDocument();
+    expect(AMAZON_KINDLE_PRODUCT_URL).toBe('https://www.amazon.com/dp/B0HNDXXRBV');
+    expect(kindleAsinFromUrl(AMAZON_KINDLE_PRODUCT_URL)).toBe(AMAZON_KINDLE_ASIN);
+    expect(AMAZON_AUTHOR_PAGE_URL).toBe('https://www.amazon.com/author/tarusdstills');
+    expect(AMAZON_AUTHOR_PAGE_URL).not.toBe(AMAZON_KINDLE_PRODUCT_URL);
   });
 
   test('opens the paperback checkout and leaves the historical bundle off the storefront', () => {

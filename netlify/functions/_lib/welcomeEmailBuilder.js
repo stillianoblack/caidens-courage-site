@@ -222,10 +222,60 @@ function buildWelcomeEmail(payload) {
   };
 }
 
+function buildProgramCodeChangeEmail(payload) {
+  const programName = text(payload.programName, 'your program');
+  const programCode = text(payload.programCode, 'Updated in your admin portal');
+  const familyAccessCode = text(payload.familyAccessCode, 'Updated in your admin portal');
+  const facilitatorAccessCode = text(payload.facilitatorAccessCode, 'Updated in your admin portal');
+  const subject = `Updated access codes for ${programName}`;
+  const plainText = [
+    `Program codes have been updated for ${programName}.`,
+    '',
+    `Program name: ${programName}`,
+    `New Program Code: ${programCode}`,
+    `New Family Access Code: ${familyAccessCode}`,
+    `New Facilitator Code: ${facilitatorAccessCode}`,
+    '',
+    'Existing student progress, badges, rewards, assessments, family links, and family accounts were preserved.',
+    '',
+    'Use the new codes for future facilitator and family portal access.',
+    '',
+    "The Caiden's Courage Team",
+  ].join('\n');
+  const html = `<!doctype html>
+<html lang="en">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+  <body style="margin:0;background:#faf9f7;font-family:Arial,Helvetica,sans-serif;color:#1f2933;">
+    <div style="max-width:620px;margin:0 auto;padding:28px;">
+      <h1 style="font-size:24px;margin:0 0 16px;color:#243E70;">Program codes updated</h1>
+      <p>Your program codes have been updated for <strong>${escapeHtml(programName)}</strong>.</p>
+      <ul>
+        <li><strong>Program name:</strong> ${escapeHtml(programName)}</li>
+        <li><strong>New Program Code:</strong> ${escapeHtml(programCode)}</li>
+        <li><strong>New Family Access Code:</strong> ${escapeHtml(familyAccessCode)}</li>
+        <li><strong>New Facilitator Code:</strong> ${escapeHtml(facilitatorAccessCode)}</li>
+      </ul>
+      <p>Existing student progress, badges, rewards, assessments, family links, and family accounts were preserved.</p>
+      <p>Use the new codes for future facilitator and family portal access.</p>
+    </div>
+  </body>
+</html>`;
+  return {
+    success: true,
+    subject,
+    html,
+    text: plainText,
+    templateType: 'staff',
+    programType: text(payload.programType, 'Teacher / Classroom'),
+    recipientRole: 'facilitator',
+  };
+}
+
 module.exports = {
   DEFAULT_PORTAL_URL,
   DEFAULT_SUBJECT,
   SUPPORTED_PROGRAM_TYPES,
+  buildProgramCodeChangeEmail,
   buildWelcomeEmail,
   resolveTemplateType,
   safePortalUrl,

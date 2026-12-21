@@ -7,7 +7,8 @@ const {
   recipientIdentifier,
   updateDeliveryAttempt,
 } = require('./_lib/emailDeliveryLog');
-const { buildWelcomeEmail } = require('./_lib/welcomeEmailBuilder');
+const { buildProgramCodeChangeEmail, buildWelcomeEmail } = require('./_lib/welcomeEmailBuilder');
+const { authorizeInternalOrAdmin, rateLimit } = require('./_lib/crmPhase2Security');
 
 function json(statusCode, body) {
   return {
@@ -33,6 +34,15 @@ exports.handler = async (event) => {
     return json(405, { success: false, error: 'Method not allowed.' });
   }
 
+  const limited = rateLimit(event, 'send-welcome-email', 10);
+  if (!limited.ok) {
+    return json(429, { success: false, error: 'rate_limited' });
+  }
+  const authorized = authorizeInternalOrAdmin(event);
+  if (!authorized.ok) {
+    return json(401, { success: false, error: 'authorization_required' });
+  }
+
   let payload;
   try {
     payload = JSON.parse(event.body || '{}');
@@ -44,20 +54,15 @@ exports.handler = async (event) => {
   if (!payload.recipientEmail) {
     return json(400, { success: false, error: 'Missing email payload.' });
   }
+  if (payload.subject || payload.body || payload.html) {
+    return json(400, { success: false, error: 'custom_email_content_rejected' });
+  }
   const transactionalWelcome = !payload.emailType || payload.emailType === 'welcome';
-  const built = transactionalWelcome
-    ? buildWelcomeEmail(payload)
-    : payload.subject && payload.body && payload.html
-      ? {
-          success: true,
-          subject: payload.subject,
-          text: payload.body,
-          html: payload.html,
-          programType: payload.programType || 'compatibility',
-          recipientRole: payload.recipientRole || 'admin',
-          templateType: payload.templateType || payload.emailType,
-        }
-      : { success: false, error: 'missing_email_content' };
+  const built = payload.emailType === 'program_code_changed'
+    ? buildProgramCodeChangeEmail(payload)
+    : transactionalWelcome
+      ? buildWelcomeEmail(payload)
+      : { success: false, error: 'unsupported_email_type' };
   if (!built.success) {
     return json(400, {
       success: false,
