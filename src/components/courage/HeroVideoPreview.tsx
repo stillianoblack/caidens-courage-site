@@ -116,7 +116,7 @@ export default function HeroVideoPreview() {
 
   useEffect(() => {
     const video = videoRef.current;
-    if (!video) return;
+    if (!video || typeof IntersectionObserver === 'undefined') return;
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -152,7 +152,7 @@ export default function HeroVideoPreview() {
               src={HERO_VIDEO_POSTER}
               alt=""
               className="cc-hero-video-poster"
-              loading="eager"
+              loading="lazy"
               decoding="async"
               aria-hidden
             />

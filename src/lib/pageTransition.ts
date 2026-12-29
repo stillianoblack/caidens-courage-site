@@ -8,7 +8,7 @@ const CANONICAL_PORTAL_URL = 'https://caidenscourage.com/portal';
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)')?.matches);
 }
 
 function normalizePath(path: string): string {

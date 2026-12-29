@@ -2,13 +2,7 @@ import React, { createContext, useCallback, useContext, useMemo, useState } from
 import { createPortal } from 'react-dom';
 import { useNavigate, useLocation } from 'react-router-dom';
 import Button from '../ui/Button';
-import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccess';
-import {
-  trackB4WaitlistSubmitted,
-  trackFocusFlamePilotClicked,
-  trackFocusFlameWaitlistSubmitted,
-} from '../../lib/analytics';
-import { submitPilotWaitlist } from '../../lib/pilotWaitlistService';
+import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccessCopy';
 import { useModalScrollLock } from '../../hooks/useModalScrollLock';
 import type { PilotInterestType, PilotWaitlistSource } from '../../types/pilotWaitlist';
 import { PILOT_WAITLIST_SOURCE_OPTIONS } from '../../types/pilotWaitlist';
@@ -85,6 +79,7 @@ function PilotAccessModal({
 
     setSubmitting(true);
     const pagePath = `${location.pathname}${location.search}${location.hash}`;
+    const { submitPilotWaitlist } = await import('../../lib/pilotWaitlistService');
     const result = await submitPilotWaitlist({
       parent_name: trimmedName,
       parent_email: trimmedEmail,
@@ -100,10 +95,11 @@ function PilotAccessModal({
       return;
     }
 
+    const analytics = await import('../../lib/analytics');
     if (interestType === 'b4_tools') {
-      trackB4WaitlistSubmitted({ source, interest_type: interestType });
+      analytics.trackB4WaitlistSubmitted({ source, interest_type: interestType });
     } else {
-      trackFocusFlameWaitlistSubmitted({ source, interest_type: interestType });
+      analytics.trackFocusFlameWaitlistSubmitted({ source, interest_type: interestType });
     }
     setSuccess(true);
   };
@@ -239,9 +235,11 @@ export function PilotAccessProvider({ children }: { children: React.ReactNode })
     setOptions(nextOptions);
     setOpen(true);
     if (nextOptions.interestType !== 'b4_tools') {
-      trackFocusFlamePilotClicked({
-        click_source: nextOptions.clickSource ?? 'unknown',
-        interest_type: nextOptions.interestType ?? 'general_pilot',
+      void import('../../lib/analytics').then((analytics) => {
+        analytics.trackFocusFlamePilotClicked({
+          click_source: nextOptions.clickSource ?? 'unknown',
+          interest_type: nextOptions.interestType ?? 'general_pilot',
+        });
       });
     }
   }, []);

@@ -2,10 +2,8 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
-import { initAnalytics } from './lib/analytics';
 import { APP_VERSION, logAppVersion } from './lib/appVersion';
 import { installInternalLinkReloadFallback } from './lib/internalLinkReloadFallback';
-import { installPortalClickDebug } from './lib/portalClickDebug';
 import App from './App';
 import reportWebVitals from './reportWebVitals';
 import { clearInsecureFacilitatorCredentialStorage } from './lib/facilitatorCredentialStorage';
@@ -26,7 +24,11 @@ function isRecoverableChunkLoadError(reason) {
 }
 
 function initAnalyticsAfterFirstPaint() {
-  const run = () => initAnalytics();
+  const run = () => {
+    void import('./lib/analytics').then((module) => {
+      module.initAnalytics();
+    });
+  };
 
   if ('requestIdleCallback' in window) {
     window.requestIdleCallback(run, { timeout: 2500 });
@@ -38,7 +40,11 @@ function initAnalyticsAfterFirstPaint() {
 
 installInternalLinkReloadFallback();
 clearInsecureFacilitatorCredentialStorage();
-installPortalClickDebug();
+if (process.env.NODE_ENV !== 'production') {
+  void import('./lib/portalClickDebug').then((module) => {
+    module.installPortalClickDebug();
+  });
+}
 initAnalyticsAfterFirstPaint();
 logAppVersion();
 

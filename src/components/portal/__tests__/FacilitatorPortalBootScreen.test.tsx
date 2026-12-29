@@ -35,10 +35,11 @@ describe('FacilitatorPortalBootScreen', () => {
     expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument();
   });
 
-  test('keeps the facilitator route eager so no outer loader can flash first', () => {
+  test('lazy-loads the facilitator route behind the Academy portal loader', () => {
     const app = read('src/App.tsx');
-    expect(app).toContain("import ProgramDashboardPage from './pages/ProgramDashboardPage'");
-    expect(app).not.toContain("React.lazy(() => import('./pages/ProgramDashboardPage'))");
+    expect(app).toContain("React.lazy(() => import('./pages/ProgramDashboardPage'))");
+    expect(app).toContain('isPortalShellRoute ? (');
+    expect(app).toContain('<PortalRouteLoader message={portalLoaderMessage} academy={portalLoaderAcademy} fullScreen />');
   });
 
   test('keeps the branded transition active while the primary dashboard route loads', () => {

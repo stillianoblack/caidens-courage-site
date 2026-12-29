@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { CAMPS_PATH } from '../../config/courageNav';
 import { VALE_CLASSIC_HOME_URL } from '../../config/valeLinks';
-import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccess';
+import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccessCopy';
 import type { PilotInterestType } from '../../types/pilotWaitlist';
 import { usePilotAccess } from './PilotAccessProvider';
 import PilotAccessBadge from './PilotAccessBadge';

@@ -1,4 +1,5 @@
-import { ACTIVE_ACCESS_CODE_KEY, ACTIVE_PORTAL_ROLE_KEY } from '../config/portalContext';
+const ACTIVE_ACCESS_CODE_KEY = 'activeAccessCode';
+const ACTIVE_PORTAL_ROLE_KEY = 'activePortalRole';
 
 const FACILITATOR_LAST_PROGRAM_KEY = 'lastPilotProgram:facilitator';
 const LEGACY_LAST_PROGRAM_KEY = 'lastPilotProgram';

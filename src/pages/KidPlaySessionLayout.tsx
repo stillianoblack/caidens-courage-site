@@ -355,7 +355,7 @@ function KidPlaySessionLayoutContent() {
                 showArcadeNewBadge={showArcadeNewBadge}
                 onExitClick={() => setExitOpen(true)}
               />
-              <Suspense fallback={null}>
+              <Suspense fallback={<KidPlayShellLoader fullScreen={false} />}>
                 {isProtectedAcademyPath(location.pathname) ? (
                   <AcademyMembershipGate programCode={readActivePilotProgram()?.programCode || ''}>
                     <Outlet key={location.pathname} />

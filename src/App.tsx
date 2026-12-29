@@ -1,15 +1,13 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, useEffect } from 'react';
 import { Outlet, Route, Routes, Navigate, useLocation } from 'react-router-dom';
 import {
   MissionGamePhaseProvider,
   useMissionGamePhase,
 } from './context/MissionGamePhaseContext';
 import LegacySchoolRouteRedirect, { LegacyCampCourageRedirect } from './components/schools/LegacySchoolRouteRedirect';
-import AnalyticsRouteTracker from './components/analytics/AnalyticsRouteTracker';
 import DeferredB4ChatWidget from './components/DeferredB4ChatWidget';
 import { ENABLE_B4_CHAT } from './config/featureFlags';
 import { shouldMountPortalB4Assistant } from './lib/portalB4Routes';
-import CourageToolsPopup from './components/CourageToolsPopup';
 import NavigationLoader from './components/NavigationLoader';
 import KidPlayShellLoader from './components/kid-play-shell/KidPlayShellLoader';
 import PortalRouteLoader from './components/portal/PortalRouteLoader';
@@ -17,8 +15,7 @@ import { ChunkErrorBoundary } from './components/ChunkErrorBoundary';
 import { resolveAppOutletKey } from './lib/portalOutletKey';
 import { resolvePortalRouteLoaderMessage } from './lib/portalRouteLoaderMessage';
 import ScrollToTop from './components/ScrollToTop';
-import PortalDebugTracker from './components/PortalDebugTracker';
-import { ToastProvider } from './components/portal-design-system';
+import { ToastProvider } from './components/portal-design-system/ToastProvider';
 import { PilotAccessProvider } from './components/courage/PilotAccessProvider';
 import {
   AboutPage,
@@ -144,17 +141,16 @@ import {
 } from './config/courageRoutes';
 import { kidPlayShellChildRoutes } from './routes/kidPlayShellChildRoutes';
 import { ENABLE_DEVELOPMENT_PREVIEWS } from './config/developmentPreview';
-// The facilitator shell owns its complete boot lifecycle. Keeping this route eager
-// prevents the app-level Suspense fallback from flashing before session restoration.
-import ProgramDashboardPage from './pages/ProgramDashboardPage';
-// Kid Shell owns the complete My Adventures readiness lifecycle. Keeping the
-// shell eager prevents a second app-level Focus Flame fallback before its
-// coordinated session loader mounts.
-import KidPlaySessionLayout from './pages/KidPlaySessionLayout';
 // Legacy /claim must resolve on the first commit. A lazy <Navigate> updates
 // the address bar and leaves the router on /claim, so the portal never mounts.
 import FamilyClaimByCodePage from './pages/FamilyClaimByCodePage';
 import FamilyClaimRedirect from './pages/FamilyClaimRedirect';
+
+const AnalyticsRouteTracker = React.lazy(() => import('./components/analytics/AnalyticsRouteTracker'));
+const CourageToolsPopup = React.lazy(() => import('./components/CourageToolsPopup'));
+const PortalDebugTracker = React.lazy(() => import('./components/PortalDebugTracker'));
+const ProgramDashboardPage = React.lazy(() => import('./pages/ProgramDashboardPage'));
+const KidPlaySessionLayout = React.lazy(() => import('./pages/KidPlaySessionLayout'));
 
 const Portal = React.lazy(() => import('./pages/Portal'));
 const PortalDashboard = React.lazy(() => import('./pages/PortalDashboard'));
@@ -252,6 +248,14 @@ const RootRoute: React.FC = () => {
     return <Navigate to="/classic-home" replace />;
   }
   return <HomePage />;
+};
+
+/** Direct route loads are reliable; client-side alias redirects can leave a blank public page. */
+const PublicHardRedirect: React.FC<{ to: string }> = ({ to }) => {
+  useEffect(() => {
+    window.location.replace(to);
+  }, [to]);
+  return <NavigationLoader />;
 };
 
 const appRouteChildren = (
@@ -507,25 +511,25 @@ const appRouteChildren = (
       <Route path="/portal/dashboard" element={<PortalDashboard />} />
 
       {/* Legacy redirects — preserve bookmarks */}
-      <Route path="/braveminds" element={<Navigate to={BRAVE_MIND_CLUB_PATH} replace />} />
+      <Route path="/braveminds" element={<PublicHardRedirect to={BRAVE_MIND_CLUB_PATH} />} />
       <Route path="/braveminds/notify-success" element={<NotifySuccessPage />} />
-      <Route path="/b4-tools" element={<Navigate to={BMC_RESET_TOOLS_PATH} replace />} />
-      <Route path="/comicbook" element={<Navigate to={STORY_BOOKS_PATH} replace />} />
-      <Route path="/comic-book" element={<Navigate to={STORY_BOOKS_PATH} replace />} />
-      <Route path="/product" element={<Navigate to={STORY_BOOKS_PATH} replace />} />
-      <Route path="/characters" element={<Navigate to={STORY_CHARACTERS_PATH} replace />} />
-      <Route path="/resources" element={<Navigate to={BRAVE_MIND_CLUB_PATH} replace />} />
-      <Route path="/resources/coloring-pages" element={<Navigate to={BMC_COLORING_PATH} replace />} />
-      <Route path="/resources/wallpapers" element={<Navigate to={`${BRAVE_MIND_CLUB_PATH}?type=wallpaper`} replace />} />
-      <Route path="/resources/teachers" element={<Navigate to={`${BRAVE_MIND_CLUB_PATH}?type=teacher-pack`} replace />} />
-      <Route path="/resources/b4-tools-library" element={<Navigate to="/braveminds/b4-tools-library" replace />} />
+      <Route path="/b4-tools" element={<PublicHardRedirect to={BMC_RESET_TOOLS_PATH} />} />
+      <Route path="/comicbook" element={<PublicHardRedirect to={STORY_BOOKS_PATH} />} />
+      <Route path="/comic-book" element={<PublicHardRedirect to={STORY_BOOKS_PATH} />} />
+      <Route path="/product" element={<PublicHardRedirect to={STORY_BOOKS_PATH} />} />
+      <Route path="/characters" element={<PublicHardRedirect to={STORY_CHARACTERS_PATH} />} />
+      <Route path="/resources" element={<CourageResourcesPage />} />
+      <Route path="/resources/coloring-pages" element={<PublicHardRedirect to={BMC_COLORING_PATH} />} />
+      <Route path="/resources/wallpapers" element={<PublicHardRedirect to={`${BRAVE_MIND_CLUB_PATH}?type=wallpaper`} />} />
+      <Route path="/resources/teachers" element={<PublicHardRedirect to={`${BRAVE_MIND_CLUB_PATH}?type=teacher-pack`} />} />
+      <Route path="/resources/b4-tools-library" element={<PublicHardRedirect to="/braveminds/b4-tools-library" />} />
       <Route path="/braveminds/b4-tools-library" element={<B4ToolsLibraryPage />} />
 
       <Route path="/focus-flame-academy" element={<LegacySchoolRouteRedirect />} />
       <Route path="/classic-home" element={<ClassicHomePage />} />
       <Route path="/camp-courage" element={<LegacyCampCourageRedirect />} />
       <Route path="/camp-courage/toolkit-success" element={<ToolkitSuccessPage />} />
-      <Route path="/classroom-pilots" element={<Navigate to="/schools#pilot" replace />} />
+      <Route path="/classroom-pilots" element={<PublicHardRedirect to="/schools#pilot" />} />
       <Route path="/training-guides" element={<TrainingGuidesPage />} />
       <Route path="/privacy" element={<PrivacyPolicyPage />} />
       <Route path="/terms" element={<TermsPage />} />
@@ -534,13 +538,13 @@ const appRouteChildren = (
       <Route path="/cancelled" element={<CancelledPage />} />
       <Route path="/form-success" element={<FormSuccessPage />} />
       <Route path="/preview" element={<PreviewPage />} />
-      <Route path="/book/preview" element={<Navigate to="/preview" replace />} />
+      <Route path="/book/preview" element={<PublicHardRedirect to="/preview" />} />
       <Route path="/mission" element={<MissionPage />} />
       <Route path="/about" element={<AboutPage />} />
       <Route path="/world" element={<WorldPage />} />
       <Route path="/journey" element={<JourneyPage />} />
       <Route path="/contact" element={<ContactPage />} />
-      <Route path="/courage-resources" element={<CourageResourcesPage />} />
+      <Route path="/courage-resources" element={<PublicHardRedirect to="/resources" />} />
       <Route path="/chat" element={<ChatWithB4Page />} />
   </>
 );
@@ -605,8 +609,14 @@ const AppLayout: React.FC = () => {
   return (
     <>
       <ScrollToTop />
-      {process.env.NODE_ENV === 'development' ? <PortalDebugTracker /> : null}
-      <AnalyticsRouteTracker />
+      {process.env.NODE_ENV === 'development' ? (
+        <Suspense fallback={null}>
+          <PortalDebugTracker />
+        </Suspense>
+      ) : null}
+      <Suspense fallback={null}>
+        <AnalyticsRouteTracker />
+      </Suspense>
       <ChunkErrorBoundary>
         <Suspense
           fallback={
@@ -622,7 +632,11 @@ const AppLayout: React.FC = () => {
           <Outlet key={resolveAppOutletKey(location.pathname, location.search, location.hash)} />
         </Suspense>
       </ChunkErrorBoundary>
-      {!isImmersiveKidsGame ? <CourageToolsPopup /> : null}
+      {!isImmersiveKidsGame ? (
+        <Suspense fallback={null}>
+          <CourageToolsPopup />
+        </Suspense>
+      ) : null}
       {!hideAskB4Chat ? <DeferredB4ChatWidget /> : null}
     </>
   );

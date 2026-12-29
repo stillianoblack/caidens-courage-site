@@ -4,7 +4,7 @@ import { getRelatedPathCards, type RelatedPathCard } from '../../config/personaP
 import { HOMEPAGE_PATH_CARDS } from '../../config/homePathCards';
 import PilotAccessBadge from './PilotAccessBadge';
 import { usePilotAccess } from './PilotAccessProvider';
-import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccess';
+import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccessCopy';
 
 function isExternalPath(path: string): boolean {
   return path.startsWith('http://') || path.startsWith('https://');

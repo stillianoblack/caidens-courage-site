@@ -1,12 +1,7 @@
 import React from 'react';
-import PortalRouteLoader from './portal/PortalRouteLoader';
+import PublicRouteLoader from './PublicRouteLoader';
 
-/**
- * Global branded route transition. Reuses the approved Focus Flame loader so
- * lazy destinations never reveal an intermediate skeleton screen.
- */
-const NavigationLoader: React.FC = () => (
-  <PortalRouteLoader message="Loading Focus Flame Academy..." academy fullScreen />
-);
+/** Public route transition. Academy routes use PortalRouteLoader instead. */
+const NavigationLoader: React.FC = () => <PublicRouteLoader />;
 
 export default NavigationLoader;

@@ -18,6 +18,7 @@ import { readActivePilotProgram } from '../config/activePilotProgram';
 import { resolveTrackingProgramCode } from '../lib/activeProgramContext';
 import FamilyPortalDevDiagnosticBanner from '../components/family-portal/FamilyPortalDevDiagnosticBanner';
 import { FAMILY_PORTAL_PATH, PORTAL_PATH } from '../config/courageRoutes';
+import { replaceWithPortalRoute } from '../lib/portalHardNavigation';
 import { requestGalleryCountsRefresh } from '../lib/galleryNavCounts';
 import { readLegacyFamilyPortalSession } from '../config/familyPortalAccess';
 import { afterIdle } from '../lib/defer';
@@ -130,7 +131,7 @@ export default function FamilyPortalLayout() {
 
   useEffect(() => {
     if (!canAccessShell) {
-      navigate(PORTAL_PATH, { replace: true, state: { redirect: FAMILY_PORTAL_PATH } });
+      replaceWithPortalRoute(PORTAL_PATH);
     }
   }, [canAccessShell, navigate]);
 

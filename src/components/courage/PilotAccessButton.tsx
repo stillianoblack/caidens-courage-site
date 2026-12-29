@@ -1,6 +1,6 @@
 import React from 'react';
 import Button from '../ui/Button';
-import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccess';
+import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccessCopy';
 import { usePilotAccess } from './PilotAccessProvider';
 import type { PilotAccessModalOptions } from './PilotAccessProvider';
 

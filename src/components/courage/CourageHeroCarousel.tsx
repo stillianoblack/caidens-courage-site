@@ -67,7 +67,7 @@ const SLIDES: HeroSlide[] = [
 
 function prefersReducedMotion(): boolean {
   if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return false;
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return Boolean(window.matchMedia('(prefers-reduced-motion: reduce)')?.matches);
 }
 
 function SlideAction({
@@ -158,6 +158,7 @@ function HeroSlidePanel({
                   : 'cc-story-book-hero'
             }
             decoding="async"
+            loading={active ? 'eager' : 'lazy'}
           />
         </div>
       ) : null}
@@ -184,8 +185,9 @@ export default function CourageHeroCarousel() {
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return undefined;
     const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (!media) return undefined;
     const apply = () => {
-      const reduced = media.matches;
+      const reduced = Boolean(media.matches);
       setReducedMotion(reduced);
       if (reduced) setIndex(STORY_SLIDE_INDEX);
     };
@@ -260,12 +262,14 @@ export default function CourageHeroCarousel() {
           {SLIDES.map((item, slideIndex) => {
             const shift = slideShift(slideIndex, index, motion.from, motion.direction);
             const instant = motion.from != null && slideIndex !== index && slideIndex !== motion.from;
+            const shouldPaintBackground =
+              slideIndex === index || slideIndex === motion.from;
             return item.background ? (
               <div
                 key={`${item.id}-background`}
                 className={`cc-hero-slide-bg cc-hero-slide-bg--${item.id}${slideIndex === index ? ' is-active' : ''}${instant ? ' is-instant' : ''}`}
                 style={{
-                  backgroundImage: `url("${item.background}")`,
+                  backgroundImage: shouldPaintBackground ? `url("${item.background}")` : undefined,
                   ['--slide-offset' as string]: String(shift),
                 }}
                 aria-hidden="true"

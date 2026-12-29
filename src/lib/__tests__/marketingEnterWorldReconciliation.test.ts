@@ -38,7 +38,7 @@ describe('marketing and Enter the World reconciliation', () => {
   it('routes the approved Story page and homepage through the active route tree', () => {
     expect(app).toContain('path={THE_STORY_PATH}');
     expect(lazyPages).toContain("import('../pages/TheStoryPage')");
-    expect(lazyPages).toContain("import('../pages/Home')");
+    expect(lazyPages).toMatch(/from '\.\.\/pages\/Home'|import\('\.\.\/pages\/Home'\)/);
   });
 
   it('uses the same approved shared header on the homepage and portal', () => {

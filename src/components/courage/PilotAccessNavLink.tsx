@@ -1,5 +1,5 @@
 import React from 'react';
-import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccess';
+import { B4_PILOT_MODAL_DESCRIPTION } from '../../config/pilotAccessCopy';
 import type { PilotInterestType } from '../../types/pilotWaitlist';
 import { usePilotAccess } from './PilotAccessProvider';
 

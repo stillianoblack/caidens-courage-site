@@ -17,6 +17,7 @@ import { resolveTrackingProgramCode } from '../lib/activeProgramContext';
 import FamilyPortalDevDiagnosticBanner from '../components/family-portal/FamilyPortalDevDiagnosticBanner';
 import { clearProgramPortalContext } from '../config/portalContext';
 import { FAMILY_HUB_PATH, PORTAL_PATH } from '../config/courageRoutes';
+import { replaceWithPortalRoute } from '../lib/portalHardNavigation';
 import { clearFamilyPortalSession } from '../config/familyPortalAccess';
 import { FAMILY_PORTAL_TITLE, PROGRAM_FAMILY_SIDEBAR_NAV } from '../data/familyPortalContent';
 import { afterIdle } from '../lib/defer';
@@ -159,7 +160,7 @@ function FamilyHubLayoutContent() {
     if (!canAccessShell) {
       clearProgramPortalContext();
       clearFamilyPortalSession();
-      navigate(PORTAL_PATH, { replace: true, state: { redirect: FAMILY_HUB_PATH } });
+      replaceWithPortalRoute(PORTAL_PATH);
     }
   }, [canAccessShell, navigate]);
 

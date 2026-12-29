@@ -18,6 +18,7 @@ import { FACILITATOR_BASELINE_CHECK_PATH, PORTAL_PATH } from '../config/courageR
 import { readActivePilotProgram } from '../config/activePilotProgram';
 import { resolveFacilitatorRosterProgramCode } from '../lib/resolveFacilitatorRosterProgramCode';
 import { readPilotDashboardSession } from '../config/pilotDashboardAccess';
+import { replaceWithPortalRoute } from '../lib/portalHardNavigation';
 import {
   PILOT_DASHBOARD_TITLE,
   PILOT_SIDEBAR_NAV,
@@ -150,9 +151,9 @@ export default function PilotDashboardPage() {
 
   useEffect(() => {
     if (!sessionType) {
-      navigate(PORTAL_PATH, { replace: true, state: { redirect: location.pathname } });
+      replaceWithPortalRoute(PORTAL_PATH);
     }
-  }, [location.pathname, navigate, sessionType]);
+  }, [sessionType]);
 
   const didMountRef = useRef(false);
   useEffect(() => {

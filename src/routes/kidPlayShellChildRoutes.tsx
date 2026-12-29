@@ -1,10 +1,5 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import { Navigate, Route } from 'react-router-dom';
-import FamilyContinueLearningPanel from '../components/family-portal/panels/FamilyContinueLearningPanel';
-import FamilyInventoryPanel from '../components/family-portal/panels/FamilyInventoryPanel';
-import FamilyCharacterProfilePage from '../components/family-portal/panels/FamilyCharacterProfilePage';
-import StoryModePage from '../pages/StoryModePage';
-import StoryQuestIntroPage from '../pages/StoryQuestIntroPage';
 import {
   B4FocusFlightPage,
   B4PortalCheckInPage,
@@ -18,25 +13,62 @@ import {
   CharliePortalMissionPage,
   MirandaPortalHubPage,
   MirandaPortalMissionPage,
+  StoryModePage,
+  StoryQuestIntroPage,
   ZekePortalHubPage,
   ZekePortalMissionPage,
 } from '../routes/lazyPages';
-import KidPlayShellComingSoonPanel from '../components/kid-play-shell/KidPlayShellComingSoonPanel';
-import KidPlayCharacterCollectionPanel from '../components/kid-play-shell/KidPlayCharacterCollectionPanel';
-import KidArcadePanel from '../components/kid-play-shell/KidArcadePanel';
-import KidPlayShellPage from '../components/kid-play-shell/KidPlayShellPage';
+import KidPlayShellLoader from '../components/kid-play-shell/KidPlayShellLoader';
+
+const FamilyContinueLearningPanel = React.lazy(
+  () => import('../components/family-portal/panels/FamilyContinueLearningPanel'),
+);
+const FamilyInventoryPanel = React.lazy(
+  () => import('../components/family-portal/panels/FamilyInventoryPanel'),
+);
+const FamilyCharacterProfilePage = React.lazy(
+  () => import('../components/family-portal/panels/FamilyCharacterProfilePage'),
+);
+const KidPlayShellComingSoonPanel = React.lazy(
+  () => import('../components/kid-play-shell/KidPlayShellComingSoonPanel'),
+);
+const KidPlayCharacterCollectionPanel = React.lazy(
+  () => import('../components/kid-play-shell/KidPlayCharacterCollectionPanel'),
+);
+const KidArcadePanel = React.lazy(() => import('../components/kid-play-shell/KidArcadePanel'));
+const KidPlayShellPage = React.lazy(() => import('../components/kid-play-shell/KidPlayShellPage'));
+
+function KidPlayLazy({ children }: { children: React.ReactNode }) {
+  return <Suspense fallback={<KidPlayShellLoader fullScreen={false} />}>{children}</Suspense>;
+}
 
 /** Nested kid play shell routes — missions stay under /play/session/:id/kids/... */
 export const kidPlayShellChildRoutes = (
   <>
-    <Route index element={<FamilyContinueLearningPanel kidPlayShell />} />
-    <Route path="weekly-adventures" element={<FamilyContinueLearningPanel kidPlayShell />} />
+    <Route
+      index
+      element={
+        <KidPlayLazy>
+          <FamilyContinueLearningPanel kidPlayShell />
+        </KidPlayLazy>
+      }
+    />
+    <Route
+      path="weekly-adventures"
+      element={
+        <KidPlayLazy>
+          <FamilyContinueLearningPanel kidPlayShell />
+        </KidPlayLazy>
+      }
+    />
     <Route
       path="collections"
       element={
-        <KidPlayShellPage>
-          <FamilyInventoryPanel kidPlayShell />
-        </KidPlayShellPage>
+        <KidPlayLazy>
+          <KidPlayShellPage>
+            <FamilyInventoryPanel kidPlayShell />
+          </KidPlayShellPage>
+        </KidPlayLazy>
       }
     />
     <Route path="inventory" element={<Navigate to="../collections" replace />} />
@@ -44,20 +76,31 @@ export const kidPlayShellChildRoutes = (
       <Route
         index
         element={
-          <KidPlayShellPage>
-            <KidPlayCharacterCollectionPanel />
-          </KidPlayShellPage>
+          <KidPlayLazy>
+            <KidPlayShellPage>
+              <KidPlayCharacterCollectionPanel />
+            </KidPlayShellPage>
+          </KidPlayLazy>
         }
       />
-      <Route path=":characterId" element={<FamilyCharacterProfilePage />} />
+      <Route
+        path=":characterId"
+        element={
+          <KidPlayLazy>
+            <FamilyCharacterProfilePage />
+          </KidPlayLazy>
+        }
+      />
     </Route>
     <Route path="arcade">
       <Route
         index
         element={
-          <KidPlayShellPage>
-            <KidArcadePanel />
-          </KidPlayShellPage>
+          <KidPlayLazy>
+            <KidPlayShellPage>
+              <KidArcadePanel />
+            </KidPlayShellPage>
+          </KidPlayLazy>
         }
       />
       <Route path="b4-focus-flight" element={<B4FocusFlightPage />} />
@@ -67,9 +110,11 @@ export const kidPlayShellChildRoutes = (
     <Route
       path="rewards"
       element={
-        <KidPlayShellPage>
-          <KidPlayShellComingSoonPanel moduleLabel="Rewards" />
-        </KidPlayShellPage>
+        <KidPlayLazy>
+          <KidPlayShellPage>
+            <KidPlayShellComingSoonPanel moduleLabel="Rewards" />
+          </KidPlayShellPage>
+        </KidPlayLazy>
       }
     />
     <Route path="kids/caiden" element={<CaidenQuestHubPage />} />
