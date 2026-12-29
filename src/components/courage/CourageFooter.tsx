@@ -82,31 +82,10 @@ const FOOTER_SIGNATURE_SRCSET = [
   `${FOOTER_SIGNATURE_SRC} 2800w`,
 ].join(', ');
 
-const FOOTER_TEXTURE_SRC = '/images/caidenscourage/Heros/footer_background.webp';
-const FOOTER_TEXTURE_SRCSET = [
-  '/images/caidenscourage/Heros/footer_background_960.webp 960w',
-  '/images/caidenscourage/Heros/footer_background_1440.webp 1440w',
-  '/images/caidenscourage/Heros/footer_background_1920.webp 1920w',
-  `${FOOTER_TEXTURE_SRC} 2800w`,
-].join(', ');
-
-export default function CourageFooter({ textured = false }: { textured?: boolean }) {
+export default function CourageFooter({ heritage = false }: { heritage?: boolean }) {
   return (
-    <footer className={`cc-brand-footer${textured ? ' cc-brand-footer--textured' : ''}`}>
+    <footer className={`cc-brand-footer${heritage ? ' cc-brand-footer--heritage' : ''}`}>
       <div className="cc-brand-footer__nav">
-        {textured ? (
-          <img
-            className="cc-brand-footer__texture"
-            src={FOOTER_TEXTURE_SRC}
-            srcSet={FOOTER_TEXTURE_SRCSET}
-            sizes="100vw"
-            alt=""
-            width={2800}
-            height={1423}
-            loading="lazy"
-            decoding="async"
-          />
-        ) : null}
         <div className="cc-brand-footer__inner">
           <div className="mb-6 text-left">
             <Link

@@ -351,15 +351,6 @@
   background: #fff;
 }
 
-.cc-brand-btn--navy {
-  background: #0c1d32;
-  color: #f6f3eb;
-}
-
-.cc-brand-btn--navy:hover {
-  background: #163154;
-}
-
 .cc-brand-btn--outline {
   background: transparent;
   color: var(--cc-heritage-navy);
@@ -712,15 +703,9 @@
   background: #1a1f32;
 }
 
-.cc-brand-footer__texture {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center bottom;
-  pointer-events: none;
+.cc-brand-footer--heritage,
+.cc-brand-footer--heritage .cc-brand-footer__nav {
+  background: var(--cc-academy-green);
 }
 
 .cc-brand-footer__inner {
@@ -850,22 +835,12 @@
 }
 
 @media (max-width: 767px) {
-  .cc-brand-hero {
-    min-height: 0;
-    background: #fff;
-  }
-
   .cc-brand-hero__image {
-    position: relative;
-    inset: auto;
-    height: auto;
-    object-fit: contain;
-    object-position: center;
+    object-position: 74% 42%;
   }
 
-  .cc-brand-hero .cc-brand-caption--overlay {
-    position: static;
-    padding: 1.25rem 16px 0;
+  .cc-brand-hero {
+    min-height: 82vh;
   }
 
   .cc-brand-caption--overlay {

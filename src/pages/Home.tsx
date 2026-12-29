@@ -69,7 +69,7 @@ const Home: React.FC = () => {
         />
         <CourageCampaignCaption
           overlay
-          tone="dark"
+          tone="light"
           eyebrow="2027 Campaign"
           heading="Courage Begins Within."
           headingAs="h1"
@@ -77,7 +77,7 @@ const Home: React.FC = () => {
           support="For extraordinary minds and fearless hearts."
           actions={
             <>
-              <Link to={STORY_BOOKS_PATH} className="cc-brand-btn cc-brand-btn--navy">
+              <Link to={STORY_BOOKS_PATH} className="cc-brand-btn cc-brand-btn--solid">
                 Shop Now
               </Link>
               <Link to={STORY_PATH} className="cc-brand-link">
@@ -116,7 +116,7 @@ const Home: React.FC = () => {
         />
         <CourageCampaignCaption
           overlay
-          tone="dark"
+          tone="light"
           eyebrow="The Collection"
           heading="Wear Your Courage."
           headingId="wear-courage-heading"
@@ -202,7 +202,7 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      <CourageFooter textured />
+      <CourageFooter heritage />
     </div>
   );
 };

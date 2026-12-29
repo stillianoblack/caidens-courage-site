@@ -46,9 +46,12 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('caiden_hover_sketch.webp');
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('b_4_hover_sketch.webp');
     expect(read('src/components/courage/CourageFooter.tsx')).toContain('footer.webp');
-    expect(read('src/components/courage/CourageFooter.tsx')).toContain('footer_background.webp');
+    expect(read('src/components/courage/CourageFooter.tsx')).not.toContain('footer_background.webp');
     expect(read('src/styles/brand-2027.css')).not.toContain('linear-gradient(180deg, rgba(12, 29, 50, 0) 38%');
     expect(read('src/styles/brand-2027.css')).toContain('#f0eee6');
+    expect(read('src/styles/brand-2027.css')).toContain('cc-brand-footer--heritage');
+    expect(home).toContain('cc-brand-btn--solid');
+    expect(home).not.toContain('cc-brand-btn--navy');
     expect(home).not.toContain('Ollie Buck');
     expect(home).toContain('<CourageEmailSignup />');
     expect(styles).toContain('backgroundFocusFlame.webp');
