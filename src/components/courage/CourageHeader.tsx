@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
-import { COURAGE_LOGO_SRC } from '../../config/courageNav';
 import {
   PORTAL_PATH,
   SCHOOLS_PATH,
@@ -15,9 +14,14 @@ const PRIMARY_NAV = [
   { label: 'Story', to: STORY_PATH },
 ] as const;
 
+const WORDMARK_NAVY = '/images/icons/courage_wordmark_navy.svg';
+const WORDMARK_WHITE = '/images/icons/courage_wordmark_white.svg';
+
 export default function CourageHeader() {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const overHero = location.pathname === '/';
 
   useEffect(() => {
     setMenuOpen(false);
@@ -27,54 +31,92 @@ export default function CourageHeader() {
     if (!menuOpen) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setMenuOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
     return () => {
       document.body.style.overflow = prev;
+      window.removeEventListener('keydown', onKey);
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   const closeMenu = () => setMenuOpen(false);
+  const solid = !overHero || scrolled || menuOpen;
+  const headerClass = [
+    'cc-brand-header',
+    'z-50 w-full',
+    overHero ? 'cc-brand-header--over-hero' : '',
+    solid ? 'cc-brand-header--solid' : 'cc-brand-header--transparent',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
-    <header className="cc-brand-header sticky top-0 z-50 w-full" aria-label="Caiden's Courage header">
+    <>
+    <header className={headerClass} aria-label="Caiden's Courage header">
       <div className="cc-brand-header__inner">
+        <div className="cc-brand-header__start">
+          <nav className="cc-brand-header__nav" aria-label="Caiden's Courage navigation">
+            {PRIMARY_NAV.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={'end' in item ? item.end : false}
+                className="cc-brand-header__link"
+              >
+                {item.label}
+              </NavLink>
+            ))}
+          </nav>
+
+          <button
+            type="button"
+            className="cc-brand-header__menu"
+            aria-expanded={menuOpen}
+            aria-controls="courage-mobile-nav"
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span>
+            {menuOpen ? (
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            ) : (
+              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            )}
+          </button>
+        </div>
+
         <Link to="/" className="cc-brand-header__logo" aria-label="Caiden's Courage home">
-          <img src={COURAGE_LOGO_SRC} alt="Caiden's Courage" decoding="async" />
+          <img
+            className="cc-brand-header__wordmark cc-brand-header__wordmark--light"
+            src={WORDMARK_WHITE}
+            alt=""
+            decoding="async"
+          />
+          <img
+            className="cc-brand-header__wordmark cc-brand-header__wordmark--dark"
+            src={WORDMARK_NAVY}
+            alt="Caiden's Courage"
+            decoding="async"
+          />
         </Link>
 
-        <nav className="cc-brand-header__nav" aria-label="Caiden's Courage navigation">
-          {PRIMARY_NAV.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={'end' in item ? item.end : false}
-              className="cc-brand-header__link"
-            >
-              {item.label}
-            </NavLink>
-          ))}
+        <div className="cc-brand-header__end">
           <NavLink to={PORTAL_PATH} className="cc-brand-header__account">
             Account
           </NavLink>
-        </nav>
-
-        <button
-          type="button"
-          className="cc-brand-header__menu"
-          aria-expanded={menuOpen}
-          aria-controls="courage-mobile-nav"
-          onClick={() => setMenuOpen((open) => !open)}
-        >
-          <span className="sr-only">{menuOpen ? 'Close menu' : 'Open menu'}</span>
-          {menuOpen ? (
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          ) : (
-            <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden>
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
-            </svg>
-          )}
-        </button>
+        </div>
       </div>
 
       {menuOpen ? (
@@ -101,5 +143,7 @@ export default function CourageHeader() {
         </nav>
       ) : null}
     </header>
+    {overHero ? null : <div className="cc-brand-header__spacer" aria-hidden="true" />}
+    </>
   );
 }

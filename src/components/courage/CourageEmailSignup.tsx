@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import Button from '../ui/Button';
 import { submitNetlifyForm } from '../../utils/netlifyForms';
 
 export default function CourageEmailSignup() {
@@ -41,7 +40,7 @@ export default function CourageEmailSignup() {
       method="POST"
       data-netlify="true"
       data-netlify-honeypot="bot-field"
-      className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center"
+      className="cc-brand-club__form"
     >
       <input type="hidden" name="form-name" value="resource_notify" />
       <input type="hidden" name="source" value="courage-club" />
@@ -61,14 +60,15 @@ export default function CourageEmailSignup() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="you@example.com"
-        className="h-12 w-full flex-1 rounded-full border border-navy-200 bg-white px-5 text-navy-600 placeholder:text-navy-400 focus:border-golden-500 focus:outline-none focus:ring-2 focus:ring-golden-500/30"
+        className="cc-brand-club__input"
       />
-      <Button type="submit" variant="primary" size="lg" className="w-full shrink-0 sm:w-auto" disabled={submitting}>
-        {success ? 'Subscribed!' : submitting ? 'Joining…' : 'Join'}
-      </Button>
-      {error ? <p className="text-sm text-red-600 sm:basis-full">{error}</p> : null}
+      <button type="submit" className="cc-brand-club__submit" disabled={submitting}>
+        <img src="/images/icons/button_icon.svg" alt="" aria-hidden="true" decoding="async" />
+        <span>{success ? 'Subscribed!' : submitting ? 'Joining…' : 'Join the Courage Club'}</span>
+      </button>
+      {error ? <p className="cc-brand-club__status cc-brand-club__status--error">{error}</p> : null}
       {success ? (
-        <p className="text-sm text-navy-600 sm:basis-full">Thanks for joining the Courage Club!</p>
+        <p className="cc-brand-club__status">Thanks for joining the Courage Club!</p>
       ) : null}
     </form>
   );

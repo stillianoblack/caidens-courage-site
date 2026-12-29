@@ -183,6 +183,19 @@ export default function SchoolsPage() {
           </div>
         </PersonaContainer>
       </section>
+
+      <section className="cc-schools-section cc-schools-section--compact bg-white">
+        <PersonaContainer>
+          <figure className="cc-brand-academy-support cc-brand-academy-support--framed">
+            <img
+              src="/images/Caiden-vale-book/BookPreview_CaidenVale/focus_flame_academy.webp"
+              alt="Focus Flame Academy open on a laptop in a quiet study"
+              loading="lazy"
+              decoding="async"
+            />
+          </figure>
+        </PersonaContainer>
+      </section>
     </PersonaMarketingPage>
   );
 }

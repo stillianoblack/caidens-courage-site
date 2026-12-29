@@ -8,27 +8,31 @@ import { productLinks } from '../../config/externalLinks';
 
 const COLLECTION_KEYS = [
   BOOKSTORE_KEYS.hardcover,
-  BOOKSTORE_KEYS.adventureBundle,
   BOOKSTORE_KEYS.paperback,
+  BOOKSTORE_KEYS.adventureBundle,
   BOOKSTORE_KEYS.paperbackBundle,
 ] as const;
 
-const COLLECTION_IMAGES: Record<string, { src: string; alt: string }> = {
+const COLLECTION_IMAGES: Record<string, { src: string; alt: string; framed?: boolean }> = {
   [BOOKSTORE_KEYS.hardcover]: {
-    src: '/images/backgrounds/caidenvale_book_hero.webp',
-    alt: 'Caiden Vale and the Focus Flame hardcover graphic novel',
-  },
-  [BOOKSTORE_KEYS.adventureBundle]: {
     src: '/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp',
-    alt: 'Hardcover Courage collection with the graphic novel',
+    alt: 'Hardcover Caiden Vale and the Focus Flame resting on a leather chair',
+    framed: true,
   },
   [BOOKSTORE_KEYS.paperback]: {
-    src: '/images/Caiden-vale-book/Caiden-vale-book.webp',
-    alt: 'Caiden Vale and the Focus Flame paperback graphic novel',
+    src: '/images/Caiden-vale-book/BookPreview_CaidenVale/2_bookslide_opened_2.webp',
+    alt: 'Opened paperback graphic novel on a leather ottoman',
+    framed: true,
+  },
+  [BOOKSTORE_KEYS.adventureBundle]: {
+    src: '/images/Caiden-vale-book/BookPreview_CaidenVale/hardbackbundle.webp',
+    alt: 'Hardcover Courage bundle with the graphic novel, workbook, and character pieces',
+    framed: true,
   },
   [BOOKSTORE_KEYS.paperbackBundle]: {
     src: '/images/Caiden-vale-book/BookPreview_CaidenVale/5_workbook_opened.webp',
     alt: 'Courage Companion Activity Workbook included with the paperback bundle',
+    framed: true,
   },
 };
 
@@ -67,7 +71,7 @@ export default function CourageCollectionGrid() {
 
         return (
           <Link key={definition.key} to={STORY_BOOKS_PATH} className="cc-brand-product">
-            <div className="cc-brand-product__media">
+            <div className={`cc-brand-product__media${image?.framed ? ' cc-brand-product__media--framed' : ''}`}>
               {image ? (
                 <img src={image.src} alt={image.alt} loading="lazy" decoding="async" />
               ) : null}
