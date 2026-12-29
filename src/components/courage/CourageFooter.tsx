@@ -74,10 +74,18 @@ const FOOTER_COLUMNS: FooterColumn[] = [
   },
 ];
 
+const FOOTER_SIGNATURE_SRC = '/images/caidenscourage/Heros/footer.webp';
+const FOOTER_SIGNATURE_SRCSET = [
+  '/images/caidenscourage/Heros/footer_960.webp 960w',
+  '/images/caidenscourage/Heros/footer_1440.webp 1440w',
+  '/images/caidenscourage/Heros/footer_1920.webp 1920w',
+  `${FOOTER_SIGNATURE_SRC} 2800w`,
+].join(', ');
+
 export default function CourageFooter() {
   return (
     <footer className="cc-brand-footer">
-      <div className="cc-site-container mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="cc-brand-footer__inner">
         <div className="mb-6 text-left">
           <Link
             to="/"
@@ -103,10 +111,21 @@ export default function CourageFooter() {
           ))}
         </div>
 
-        <p className="mt-10 border-t border-white/10 pt-8 text-left text-sm text-white/55">
+        <p className="cc-brand-footer__legal">
           © {new Date().getFullYear()} The Focus Engine, LLC. All rights reserved.
         </p>
       </div>
+      <img
+        className="cc-brand-footer__signature"
+        src={FOOTER_SIGNATURE_SRC}
+        srcSet={FOOTER_SIGNATURE_SRCSET}
+        sizes="100vw"
+        alt=""
+        width={2800}
+        height={786}
+        loading="lazy"
+        decoding="async"
+      />
     </footer>
   );
 }

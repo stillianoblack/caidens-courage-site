@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
 import CourageCollectionGrid from '../components/courage/CourageCollectionGrid';
+import CourageCharacterGrid from '../components/courage/CourageCharacterGrid';
 import useHashScroll from '../hooks/useHashScroll';
 import {
   SCHOOLS_PATH,
@@ -17,31 +18,30 @@ const HERO_SRC = '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1.webp
 const HERO_SRCSET = [
   '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1_960.webp 960w',
   '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1_1440.webp 1440w',
-  `${HERO_SRC} 1920w`,
+  '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1_1920.webp 1920w',
+  `${HERO_SRC} 2800w`,
 ].join(', ');
 
-const CHARACTERS = [
-  {
-    name: 'Caiden',
-    src: '/images/caidenscourage/Game-Hub/characters/caiden-hotspot.webp',
-    alt: 'Caiden, illustrated character from Caiden\'s Courage',
-  },
-  {
-    name: 'Miranda',
-    src: '/images/caidenscourage/Game-Hub/characters/miranda-hotspot.webp',
-    alt: 'Miranda character artwork',
-  },
-  {
-    name: 'Ezekiel',
-    src: '/images/caidenscourage/Game-Hub/characters/zeke-hotspot.webp',
-    alt: 'Ezekiel character artwork',
-  },
-  {
-    name: 'Charlie',
-    src: '/images/caidenscourage/Game-Hub/characters/charlie-hotspot.webp',
-    alt: 'Charlie character artwork',
-  },
-] as const;
+const BRAND_COLLAGE_SRC = '/images/caidenscourage/Heros/Caiden_brandsystem_cards-web.webp';
+const BRAND_COLLAGE_SRCSET = [
+  '/images/caidenscourage/Heros/Caiden_brandsystem_cards-web_960.webp 960w',
+  '/images/caidenscourage/Heros/Caiden_brandsystem_cards-web_1440.webp 1440w',
+  `${BRAND_COLLAGE_SRC} 1920w`,
+].join(', ');
+
+const WEAR_SRC = '/images/caidenscourage/Heros/wearyourcourage.webp';
+const WEAR_SRCSET = [
+  '/images/caidenscourage/Heros/wearyourcourage_960.webp 960w',
+  `${WEAR_SRC} 1354w`,
+].join(', ');
+
+const BEYOND_SRC = '/images/caidenscourage/Heros/caiden_clippers.webp';
+const BEYOND_SRCSET = [
+  '/images/caidenscourage/Heros/caiden_clippers_960.webp 960w',
+  '/images/caidenscourage/Heros/caiden_clippers_1440.webp 1440w',
+  '/images/caidenscourage/Heros/caiden_clippers_1920.webp 1920w',
+  `${BEYOND_SRC} 2800w`,
+].join(', ');
 
 const Home: React.FC = () => {
   useHashScroll();
@@ -61,8 +61,8 @@ const Home: React.FC = () => {
           srcSet={HERO_SRCSET}
           sizes="100vw"
           alt="The creator seated in an orange chair beside illustrated Caiden"
-          width={1920}
-          height={1080}
+          width={2800}
+          height={1600}
           {...{ fetchpriority: 'high' }}
           decoding="async"
         />
@@ -95,47 +95,59 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      <section className="cc-brand-campaign cc-brand-wear" aria-labelledby="wear-courage-heading">
+      <section className="cc-brand-wear" aria-labelledby="wear-courage-heading">
         <img
-          className="cc-brand-campaign__image"
-          src="/images/caidenscourage/wearbles/tshirt_grid_image_3.webp"
-          alt="Caiden's Courage graphic tees photographed on a wood table"
+          className="cc-brand-natural-image"
+          src={WEAR_SRC}
+          srcSet={WEAR_SRCSET}
+          sizes="100vw"
+          alt="A child walking toward elementary school wearing a navy Focus on Your Flame shirt"
+          width={1354}
+          height={761}
           loading="lazy"
           decoding="async"
         />
-        <div className="cc-brand-campaign__copy">
+        <div className="cc-brand-wear__copy">
           <p className="cc-brand-kicker">The Collection</p>
           <h2 id="wear-courage-heading">Wear Your Courage.</h2>
         </div>
       </section>
 
-      <section className="cc-brand-campaign cc-brand-academy" aria-labelledby="academy-heading">
+      <section className="cc-brand-academy" aria-labelledby="academy-heading">
         <img
-          className="cc-brand-campaign__image"
-          src="/images/Caiden-vale-book/BookPreview_CaidenVale/focus_flame_academy.webp"
-          alt="Focus Flame Academy open on a laptop in a quiet study"
+          className="cc-brand-natural-image"
+          src={BRAND_COLLAGE_SRC}
+          srcSet={BRAND_COLLAGE_SRCSET}
+          sizes="100vw"
+          alt="Courage brand collage of student artwork, characters, and campaign cards"
+          width={1920}
+          height={1357}
           loading="lazy"
           decoding="async"
         />
-        <div className="cc-brand-campaign__copy">
-          <p className="cc-brand-kicker">Focus Flame Academy</p>
+        <div className="cc-brand-editorial">
+          <p className="cc-brand-kicker cc-brand-kicker--ink">Focus Flame Academy</p>
           <h2 id="academy-heading">Different minds have extraordinary powers.</h2>
-          <p>Building confidence, creativity and character.</p>
-          <Link to={SCHOOLS_PATH} className="cc-brand-btn cc-brand-btn--solid">
+          <p>Building confidence, creativity and character through storytelling, learning and play.</p>
+          <Link to={SCHOOLS_PATH} className="cc-brand-btn cc-brand-btn--outline">
             Discover the Academy
           </Link>
         </div>
       </section>
 
-      <section className="cc-brand-campaign cc-brand-world" aria-labelledby="world-heading">
+      <section className="cc-brand-world" aria-labelledby="world-heading">
         <img
-          className="cc-brand-campaign__image"
-          src="/images/heroes/hero-bg_img_2.webp"
-          alt="Caiden moving through a storm of clouds, light, and floating objects"
+          className="cc-brand-natural-image"
+          src={BEYOND_SRC}
+          srcSet={BEYOND_SRCSET}
+          sizes="100vw"
+          alt="Illustrated Caiden dribbling past a Clippers defender on a professional basketball court"
+          width={2800}
+          height={1600}
           loading="lazy"
           decoding="async"
         />
-        <div className="cc-brand-campaign__copy">
+        <div className="cc-brand-world__copy">
           <p className="cc-brand-kicker">The World of Courage</p>
           <h2 id="world-heading">Beyond the Pages.</h2>
           <Link to={STORY_PATH} className="cc-brand-btn cc-brand-btn--solid">
@@ -149,19 +161,18 @@ const Home: React.FC = () => {
           <h2 id="characters-heading" className="cc-brand-section__heading">
             Meet the Characters
           </h2>
-          <div className="cc-brand-characters__grid">
-            {CHARACTERS.map((character) => (
-              <Link key={character.name} to={STORY_CHARACTERS_PATH} className="cc-brand-character">
-                <img src={character.src} alt={character.alt} loading="lazy" decoding="async" />
-                <h3>{character.name}</h3>
-              </Link>
-            ))}
+          <CourageCharacterGrid />
+          <div className="cc-brand-shop-all">
+            <Link to={STORY_CHARACTERS_PATH} className="cc-brand-btn cc-brand-btn--outline">
+              See All Characters
+            </Link>
           </div>
         </div>
       </section>
 
       <section className="cc-brand-club" aria-labelledby="courage-club-heading">
         <div className="cc-brand-club__inner">
+          <p className="cc-brand-kicker">The Courage Club</p>
           <h2 id="courage-club-heading">A world of extraordinary minds.</h2>
           <p>New adventures, exclusive collections and stories from the world of Courage.</p>
           <Suspense fallback={null}>
