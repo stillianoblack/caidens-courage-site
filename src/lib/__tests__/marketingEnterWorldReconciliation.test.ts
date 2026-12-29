@@ -40,11 +40,15 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(home).toContain('STORY_BOOKS_PATH');
     expect(home).toContain('STORY_CHARACTERS_PATH');
     expect(home).toContain('CourageCharacterGrid');
+    expect(home).toContain('CourageCampaignCaption');
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('caiden-hotspot.webp');
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('b4-hotspot.webp');
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('caiden_hover_sketch.webp');
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('b_4_hover_sketch.webp');
     expect(read('src/components/courage/CourageFooter.tsx')).toContain('footer.webp');
+    expect(read('src/components/courage/CourageFooter.tsx')).toContain('footer_background.webp');
+    expect(read('src/styles/brand-2027.css')).not.toContain('linear-gradient(180deg, rgba(12, 29, 50, 0) 38%');
+    expect(read('src/styles/brand-2027.css')).toContain('#f0eee6');
     expect(home).not.toContain('Ollie Buck');
     expect(home).toContain('<CourageEmailSignup />');
     expect(styles).toContain('backgroundFocusFlame.webp');

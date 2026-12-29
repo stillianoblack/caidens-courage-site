@@ -4,6 +4,7 @@ import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
 import CourageCollectionGrid from '../components/courage/CourageCollectionGrid';
 import CourageCharacterGrid from '../components/courage/CourageCharacterGrid';
+import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
 import useHashScroll from '../hooks/useHashScroll';
 import {
   SCHOOLS_PATH,
@@ -66,19 +67,25 @@ const Home: React.FC = () => {
           {...{ fetchpriority: 'high' }}
           decoding="async"
         />
-        <div className="cc-brand-hero__copy">
-          <p className="cc-brand-kicker">2027 Campaign</p>
-          <h1 id="courage-hero-heading">Courage Begins Within.</h1>
-          <p className="cc-brand-hero__lede">For extraordinary minds and fearless hearts.</p>
-          <div className="cc-brand-hero__actions">
-            <Link to={STORY_BOOKS_PATH} className="cc-brand-btn cc-brand-btn--solid">
-              Shop Now
-            </Link>
-            <Link to={STORY_PATH} className="cc-brand-link">
-              Explore the World
-            </Link>
-          </div>
-        </div>
+        <CourageCampaignCaption
+          overlay
+          tone="dark"
+          eyebrow="2027 Campaign"
+          heading="Courage Begins Within."
+          headingAs="h1"
+          headingId="courage-hero-heading"
+          support="For extraordinary minds and fearless hearts."
+          actions={
+            <>
+              <Link to={STORY_BOOKS_PATH} className="cc-brand-btn cc-brand-btn--navy">
+                Shop Now
+              </Link>
+              <Link to={STORY_PATH} className="cc-brand-link">
+                Explore the World
+              </Link>
+            </>
+          }
+        />
       </section>
 
       <section className="cc-brand-collection" aria-labelledby="courage-collection-heading">
@@ -107,10 +114,13 @@ const Home: React.FC = () => {
           loading="lazy"
           decoding="async"
         />
-        <div className="cc-brand-wear__copy">
-          <p className="cc-brand-kicker">The Collection</p>
-          <h2 id="wear-courage-heading">Wear Your Courage.</h2>
-        </div>
+        <CourageCampaignCaption
+          overlay
+          tone="dark"
+          eyebrow="The Collection"
+          heading="Wear Your Courage."
+          headingId="wear-courage-heading"
+        />
       </section>
 
       <section className="cc-brand-academy" aria-labelledby="academy-heading">
@@ -126,12 +136,18 @@ const Home: React.FC = () => {
           decoding="async"
         />
         <div className="cc-brand-editorial">
-          <p className="cc-brand-kicker cc-brand-kicker--ink">Focus Flame Academy</p>
-          <h2 id="academy-heading">Different minds have extraordinary powers.</h2>
-          <p>Building confidence, creativity and character through storytelling, learning and play.</p>
-          <Link to={SCHOOLS_PATH} className="cc-brand-btn cc-brand-btn--outline">
-            Discover the Academy
-          </Link>
+          <CourageCampaignCaption
+            tone="dark"
+            eyebrow="Focus Flame Academy"
+            heading="Different minds have extraordinary powers."
+            headingId="academy-heading"
+            support="Building confidence, creativity and character through storytelling, learning and play."
+            actions={
+              <Link to={SCHOOLS_PATH} className="cc-brand-btn cc-brand-btn--outline">
+                Discover the Academy
+              </Link>
+            }
+          />
         </div>
       </section>
 
@@ -147,13 +163,18 @@ const Home: React.FC = () => {
           loading="lazy"
           decoding="async"
         />
-        <div className="cc-brand-world__copy">
-          <p className="cc-brand-kicker">The World of Courage</p>
-          <h2 id="world-heading">Beyond the Pages.</h2>
-          <Link to={STORY_PATH} className="cc-brand-btn cc-brand-btn--solid">
-            Explore the Story
-          </Link>
-        </div>
+        <CourageCampaignCaption
+          overlay
+          tone="light"
+          eyebrow="The World of Courage"
+          heading="Beyond the Pages."
+          headingId="world-heading"
+          actions={
+            <Link to={STORY_PATH} className="cc-brand-btn cc-brand-btn--solid">
+              Explore the Story
+            </Link>
+          }
+        />
       </section>
 
       <section className="cc-brand-characters" aria-labelledby="characters-heading">
@@ -181,7 +202,7 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      <CourageFooter />
+      <CourageFooter textured />
     </div>
   );
 };
