@@ -31,6 +31,10 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(home).toContain('Courage Begins Within.');
     expect(home).toContain('The Courage Collection');
     expect(home).toContain('tshirt_grid_image_3.webp');
+    expect(home).toContain('focus_flame_academy.webp');
+    expect(home).toContain('hero-bg_img_2.webp');
+    expect(home).toContain('Shop All');
+    expect(home).toContain('STORY_BOOKS_PATH');
     expect(home).toContain('caiden-hotspot.webp');
     expect(home).not.toContain('Ollie Buck');
     expect(home).toContain('<CourageEmailSignup />');

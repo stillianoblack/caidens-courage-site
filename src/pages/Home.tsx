@@ -83,10 +83,15 @@ const Home: React.FC = () => {
 
       <section className="cc-brand-collection" aria-labelledby="courage-collection-heading">
         <div className="cc-brand-retail">
-          <h2 id="courage-collection-heading" className="cc-brand-section__heading">
+          <h2 id="courage-collection-heading" className="sr-only">
             The Courage Collection
           </h2>
           <CourageCollectionGrid />
+          <div className="cc-brand-shop-all">
+            <Link to={STORY_BOOKS_PATH} className="cc-brand-btn cc-brand-btn--outline">
+              Shop All
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -99,6 +104,7 @@ const Home: React.FC = () => {
           decoding="async"
         />
         <div className="cc-brand-campaign__copy">
+          <p className="cc-brand-kicker">The Collection</p>
           <h2 id="wear-courage-heading">Wear Your Courage.</h2>
         </div>
       </section>
@@ -106,15 +112,15 @@ const Home: React.FC = () => {
       <section className="cc-brand-campaign cc-brand-academy" aria-labelledby="academy-heading">
         <img
           className="cc-brand-campaign__image"
-          src="/images/caidenscourage/How_It_Works/The Opportunity_kid_Courage.webp"
-          alt="A child drawing while watching Caiden's Courage on a laptop"
+          src="/images/Caiden-vale-book/BookPreview_CaidenVale/focus_flame_academy.webp"
+          alt="Focus Flame Academy open on a laptop in a quiet study"
           loading="lazy"
           decoding="async"
         />
         <div className="cc-brand-campaign__copy">
           <p className="cc-brand-kicker">Focus Flame Academy</p>
           <h2 id="academy-heading">Different minds have extraordinary powers.</h2>
-          <p>Building confidence, creativity and character through storytelling, learning and play.</p>
+          <p>Building confidence, creativity and character.</p>
           <Link to={SCHOOLS_PATH} className="cc-brand-btn cc-brand-btn--solid">
             Discover the Academy
           </Link>
@@ -124,8 +130,8 @@ const Home: React.FC = () => {
       <section className="cc-brand-campaign cc-brand-world" aria-labelledby="world-heading">
         <img
           className="cc-brand-campaign__image"
-          src="/images/backgrounds/holiday_carousel_slide_1.webp"
-          alt="A lantern-lit path through the Ember Forest"
+          src="/images/heroes/hero-bg_img_2.webp"
+          alt="Caiden moving through a storm of clouds, light, and floating objects"
           loading="lazy"
           decoding="async"
         />
