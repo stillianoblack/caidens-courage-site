@@ -76,7 +76,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
 
 export default function CourageFooter() {
   return (
-    <footer className="border-t border-navy-100 bg-[#050B18] py-12 text-white sm:py-14">
+    <footer className="cc-brand-footer">
       <div className="cc-site-container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="mb-6 text-left">
           <Link
@@ -91,7 +91,7 @@ export default function CourageFooter() {
         <div className="grid grid-cols-2 gap-8 sm:grid-cols-2 md:grid-cols-4 lg:gap-12">
           {FOOTER_COLUMNS.map((column) => (
             <div key={column.title}>
-              <h3 className="text-xs font-semibold uppercase tracking-[0.14em] text-golden-500/90">{column.title}</h3>
+              <h3>{column.title}</h3>
               <ul className="mt-4 space-y-2.5">
                 {column.links.map((link) => (
                   <li key={link.label}>
@@ -103,7 +103,7 @@ export default function CourageFooter() {
           ))}
         </div>
 
-        <p className="mt-10 border-t border-white/10 pt-8 text-left text-sm text-white/50">
+        <p className="mt-10 border-t border-white/10 pt-8 text-left text-sm text-white/55">
           © {new Date().getFullYear()} The Focus Engine, LLC. All rights reserved.
         </p>
       </div>

@@ -15,24 +15,23 @@ describe('marketing and Enter the World reconciliation', () => {
   const styles = read('src/index.css');
 
   it('keeps the approved shared marketing navigation', () => {
-    expect(header).toContain('label="The Story"');
+    expect(header).toContain("label: 'Home'");
+    expect(header).toContain("label: 'Store'");
+    expect(header).toContain("label: 'Academy'");
+    expect(header).toContain("label: 'Story'");
+    expect(header).toContain('Account');
     expect(nav).toContain("label: 'Characters'");
     expect(nav).toContain("label: 'The World'");
     expect(nav).not.toContain('Read the First Chapter');
-    expect(header).toContain('Enter the World <span className="ml-2"');
-    expect(header).not.toContain('>\n              Portal\n');
-    expect(header).toContain('onToggle={() =>');
     expect(header).toContain('courage-mobile-nav');
   });
 
-  it('keeps the Season of Courage hero and the existing lower homepage', () => {
-    const hero = read('src/components/courage/CourageHeroCarousel.tsx');
-    expect(home).toContain('<CourageHeroCarousel />');
-    expect(hero).toContain('Order the Book');
+  it('keeps the 2027 campaign hero and collection homepage', () => {
+    expect(home).toContain('heroimage_new_brand_caiden_1.webp');
+    expect(home).toContain('Courage Begins Within.');
+    expect(home).toContain('The Courage Collection');
+    expect(home).toContain('<CourageEmailSignup />');
     expect(styles).toContain('backgroundFocusFlame.webp');
-    expect(home).toContain("See Caiden&apos;s Courage in Action");
-    expect(home.indexOf('<ThreeWaysSection />')).toBeLessThan(home.indexOf('cc-home-video-section'));
-    expect(home).not.toContain('cc-hero-video-preview');
   });
 
   it('routes the approved Story page and homepage through the active route tree', () => {
