@@ -829,17 +829,6 @@
     padding: 0 32px 40px;
   }
 
-  .cc-brand-caption {
-    flex-direction: row;
-    align-items: flex-end;
-    gap: 3.5rem;
-  }
-
-  .cc-brand-caption__actions {
-    flex: 0 0 auto;
-    padding-bottom: 0.2rem;
-  }
-
   .cc-brand-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.5rem 0.85rem;
@@ -888,10 +877,6 @@
 
   .cc-brand-caption--overlay {
     padding: 0 40px 44px;
-  }
-
-  .cc-brand-caption {
-    gap: 5.5rem;
   }
 
   .cc-brand-caption--overlay h1,

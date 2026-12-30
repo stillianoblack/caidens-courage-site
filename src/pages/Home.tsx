@@ -15,27 +15,27 @@ import {
 
 const CourageEmailSignup = React.lazy(() => import('../components/courage/CourageEmailSignup'));
 
-const HERO_SRC = '/images/caidenscourage/Heros/caiden-me-pose_stool.webp';
+const HERO_SRC = '/images/caidenscourage/Heros/caiden-me-pose_stool.webp?v=20261230';
 const HERO_SRCSET = [
-  '/images/caidenscourage/Heros/caiden-me-pose_stool_960.webp 960w',
-  '/images/caidenscourage/Heros/caiden-me-pose_stool_1440.webp 1440w',
-  '/images/caidenscourage/Heros/caiden-me-pose_stool_1920.webp 1920w',
+  '/images/caidenscourage/Heros/caiden-me-pose_stool_960.webp?v=20261230 960w',
+  '/images/caidenscourage/Heros/caiden-me-pose_stool_1440.webp?v=20261230 1440w',
+  '/images/caidenscourage/Heros/caiden-me-pose_stool_1920.webp?v=20261230 1920w',
   `${HERO_SRC} 2800w`,
 ].join(', ');
 
-const ORIGIN_SRC = '/images/caidenscourage/Heros/td_caiden_bike.webp';
+const ORIGIN_SRC = '/images/caidenscourage/Heros/td_caiden_bike.webp?v=20261230';
 const ORIGIN_SRCSET = [
-  '/images/caidenscourage/Heros/td_caiden_bike_960.webp 960w',
-  '/images/caidenscourage/Heros/td_caiden_bike_1440.webp 1440w',
-  '/images/caidenscourage/Heros/td_caiden_bike_1920.webp 1920w',
+  '/images/caidenscourage/Heros/td_caiden_bike_960.webp?v=20261230 960w',
+  '/images/caidenscourage/Heros/td_caiden_bike_1440.webp?v=20261230 1440w',
+  '/images/caidenscourage/Heros/td_caiden_bike_1920.webp?v=20261230 1920w',
   `${ORIGIN_SRC} 2800w`,
 ].join(', ');
 
-const MINDS_SRC = '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp';
+const MINDS_SRC = '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20261230';
 const MINDS_SRCSET = [
-  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_960.webp 960w',
-  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1440.webp 1440w',
-  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1920.webp 1920w',
+  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_960.webp?v=20261230 960w',
+  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1440.webp?v=20261230 1440w',
+  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1920.webp?v=20261230 1920w',
   `${MINDS_SRC} 2800w`,
 ].join(', ');
 

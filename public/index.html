@@ -26,12 +26,12 @@
         var p = typeof location !== 'undefined' && location.pathname;
         if (!p || p === '/' || p === '') {
           [
-            '/images/caidenscourage/Heros/caiden-me-pose_stool.webp'
+            '/images/caidenscourage/Heros/caiden-me-pose_stool.webp?v=20261230'
           ].forEach(function(href) {
             var poster = document.createElement('link');
             poster.rel = 'preload';
             poster.as = 'image';
-            poster.setAttribute('imagesrcset', '/images/caidenscourage/Heros/caiden-me-pose_stool_960.webp 960w, /images/caidenscourage/Heros/caiden-me-pose_stool_1440.webp 1440w, /images/caidenscourage/Heros/caiden-me-pose_stool_1920.webp 1920w, ' + href + ' 2800w');
+            poster.setAttribute('imagesrcset', '/images/caidenscourage/Heros/caiden-me-pose_stool_960.webp?v=20261230 960w, /images/caidenscourage/Heros/caiden-me-pose_stool_1440.webp?v=20261230 1440w, /images/caidenscourage/Heros/caiden-me-pose_stool_1920.webp?v=20261230 1920w, ' + href + ' 2800w');
             poster.setAttribute('imagesizes', '100vw');
             poster.href = href;
             poster.type = 'image/webp';
