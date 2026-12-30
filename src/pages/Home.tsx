@@ -141,7 +141,14 @@ const Home: React.FC = () => {
           overlay
           tone="light"
           eyebrow="Focus Flame Academy"
-          heading="Different minds have extraordinary powers."
+          heading={
+            <>
+              Different minds have
+              <br className="cc-brand-caption__desktop-break" />
+              {' '}
+              extraordinary powers.
+            </>
+          }
           headingId="academy-heading"
           support="Inspired by a real kid learning to find his focus."
           actions={

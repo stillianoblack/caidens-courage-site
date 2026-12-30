@@ -14,8 +14,8 @@ export const COURAGE_WORDMARK_WHITE_SRC = asset(
   '/images/caidenscourage/Heros/couragelogo_singleline_white.svg',
 );
 
-/** Standalone CC icon for the solid scrolled header. */
-export const COURAGE_CC_ICON_SRC = asset('/images/caidenscourage/Heros/cc_icon_gold.svg');
+/** Original navy-and-gold CC icon for the solid scrolled header. */
+export const COURAGE_CC_ICON_SRC = asset('/images/caidenscourage/Heros/cc_icon_navy_gold.svg');
 
 /** Dark-footer variant: white icon square + gold mark + gold wordmark (marketing footer only). */
 export const MARKETING_FOOTER_LOGO_SRC = asset('/images/icons/marketing_footer_logo.svg');

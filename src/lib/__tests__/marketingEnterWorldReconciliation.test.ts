@@ -58,7 +58,11 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(read('src/components/courage/CourageHeader.tsx')).toContain('COURAGE_WORDMARK_WHITE_SRC');
     expect(read('src/components/courage/CourageHeader.tsx')).toContain('COURAGE_CC_ICON_SRC');
     expect(read('src/design-system/brand/brandLogos.ts')).toContain('couragelogo_singleline_white.svg');
+    expect(read('src/design-system/brand/brandLogos.ts')).toContain('cc_icon_navy_gold.svg');
     expect(read('src/design-system/brand/brandLogos.ts')).toContain('marketing_page_logo.svg');
+    expect(home).toContain('Different minds have');
+    expect(home).toContain('extraordinary powers.');
+    expect(home).toContain('cc-brand-caption__desktop-break');
     expect(home).toContain('cc-brand-btn--solid');
     expect(home).not.toContain('cc-brand-btn--navy');
     expect(home).not.toContain('Ollie Buck');
