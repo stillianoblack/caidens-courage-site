@@ -15,11 +15,11 @@ import {
 
 const CourageEmailSignup = React.lazy(() => import('../components/courage/CourageEmailSignup'));
 
-const HERO_SRC = '/images/caidenscourage/Heros/td_caiden_regular.webp';
+const HERO_SRC = '/images/caidenscourage/Heros/caiden-me-pose_stool.webp';
 const HERO_SRCSET = [
-  '/images/caidenscourage/Heros/td_caiden_regular_960.webp 960w',
-  '/images/caidenscourage/Heros/td_caiden_regular_1440.webp 1440w',
-  '/images/caidenscourage/Heros/td_caiden_regular_1920.webp 1920w',
+  '/images/caidenscourage/Heros/caiden-me-pose_stool_960.webp 960w',
+  '/images/caidenscourage/Heros/caiden-me-pose_stool_1440.webp 1440w',
+  '/images/caidenscourage/Heros/caiden-me-pose_stool_1920.webp 1920w',
   `${HERO_SRC} 2800w`,
 ].join(', ');
 
@@ -31,11 +31,11 @@ const ORIGIN_SRCSET = [
   `${ORIGIN_SRC} 2800w`,
 ].join(', ');
 
-const MINDS_SRC = '/images/caidenscourage/Heros/Different%20mindshaveextraordinarypowers..webp';
+const MINDS_SRC = '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp';
 const MINDS_SRCSET = [
-  '/images/caidenscourage/Heros/different_minds_extraordinary_960.webp 960w',
-  '/images/caidenscourage/Heros/different_minds_extraordinary_1440.webp 1440w',
-  '/images/caidenscourage/Heros/different_minds_extraordinary_1920.webp 1920w',
+  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_960.webp 960w',
+  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1440.webp 1440w',
+  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1920.webp 1920w',
   `${MINDS_SRC} 2800w`,
 ].join(', ');
 
@@ -134,40 +134,13 @@ const Home: React.FC = () => {
         />
       </section>
 
-      <section className="cc-brand-origin" aria-labelledby="origin-heading">
-        <img
-          className="cc-brand-natural-image"
-          src={ORIGIN_SRC}
-          srcSet={ORIGIN_SRCSET}
-          sizes="100vw"
-          alt="The creator seated on a bicycle beside illustrated Caiden"
-          width={2800}
-          height={1600}
-          loading="lazy"
-          decoding="async"
-        />
-        <CourageCampaignCaption
-          overlay
-          tone="light"
-          eyebrow="Behind the Brand"
-          heading="Every Courage Has a Story."
-          headingId="origin-heading"
-          support="Inspired by a real kid learning to find his focus."
-          actions={
-            <Link to="/mission" className="cc-brand-btn cc-brand-btn--solid">
-              Discover Our Story
-            </Link>
-          }
-        />
-      </section>
-
       <section className="cc-brand-academy" aria-labelledby="academy-heading">
         <img
           className="cc-brand-natural-image"
           src={MINDS_SRC}
           srcSet={MINDS_SRCSET}
           sizes="100vw"
-          alt="Caiden, Miranda, and Ezekiel in a snowy night scene from The Season of Courage"
+          alt="Illustrated Caiden reading in a leather armchair in a heritage library"
           width={2800}
           height={1600}
           loading="lazy"
@@ -216,6 +189,33 @@ const Home: React.FC = () => {
           actions={
             <Link to={STORY_PATH} className="cc-brand-btn cc-brand-btn--solid">
               Explore the Story
+            </Link>
+          }
+        />
+      </section>
+
+      <section className="cc-brand-origin" aria-labelledby="origin-heading">
+        <img
+          className="cc-brand-natural-image"
+          src={ORIGIN_SRC}
+          srcSet={ORIGIN_SRCSET}
+          sizes="100vw"
+          alt="The creator seated on a bicycle beside illustrated Caiden"
+          width={2800}
+          height={1600}
+          loading="lazy"
+          decoding="async"
+        />
+        <CourageCampaignCaption
+          overlay
+          tone="light"
+          eyebrow="Behind the Brand"
+          heading="Every Courage Has a Story."
+          headingId="origin-heading"
+          support="Inspired by a real kid learning to find his focus."
+          actions={
+            <Link to="/mission" className="cc-brand-btn cc-brand-btn--solid">
+              Discover Our Story
             </Link>
           }
         />

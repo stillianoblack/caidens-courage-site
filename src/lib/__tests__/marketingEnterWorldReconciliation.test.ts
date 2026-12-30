@@ -27,15 +27,17 @@ describe('marketing and Enter the World reconciliation', () => {
   });
 
   it('keeps the 2027 campaign hero and collection homepage', () => {
-    expect(home).toContain('td_caiden_regular.webp');
+    expect(home).toContain('caiden-me-pose_stool.webp');
     expect(home).toContain('td_caiden_bike.webp');
     expect(home).toContain('Courage Begins Within.');
     expect(home).toContain('Every Courage Has a Story.');
+    expect(home.indexOf('cc-brand-origin')).toBeGreaterThan(home.indexOf('cc-brand-world'));
+    expect(home.indexOf('cc-brand-origin')).toBeLessThan(home.indexOf('cc-brand-characters'));
     expect(home).toContain('Discover Our Story');
     expect(home).toContain('to="/mission"');
     expect(home).toContain('The Courage Collection');
     expect(home).toContain('wearyourcourage_sweaterupdate.webp');
-    expect(home).toContain('Different%20mindshaveextraordinarypowers..webp');
+    expect(home).toContain('caiden_hertiage_livingroom.webp');
     expect(home).toContain('Inspired by a real kid learning to find his focus.');
     expect(home).toContain('caiden_clippers.webp');
     expect(home).not.toContain('heroimage_new_brand_caiden_1.webp');
