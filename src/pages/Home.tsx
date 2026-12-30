@@ -15,25 +15,27 @@ import {
 
 const CourageEmailSignup = React.lazy(() => import('../components/courage/CourageEmailSignup'));
 
-const HERO_SRC = '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1.webp';
+const HERO_SRC = '/images/caidenscourage/Heros/td_caiden_bike.webp';
 const HERO_SRCSET = [
-  '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1_960.webp 960w',
-  '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1_1440.webp 1440w',
-  '/images/caidenscourage/Heros/heroimage_new_brand_caiden_1_1920.webp 1920w',
+  '/images/caidenscourage/Heros/td_caiden_bike_960.webp 960w',
+  '/images/caidenscourage/Heros/td_caiden_bike_1440.webp 1440w',
+  '/images/caidenscourage/Heros/td_caiden_bike_1920.webp 1920w',
   `${HERO_SRC} 2800w`,
 ].join(', ');
 
-const BRAND_COLLAGE_SRC = '/images/caidenscourage/Heros/Caiden_brandsystem_cards-web.webp';
-const BRAND_COLLAGE_SRCSET = [
-  '/images/caidenscourage/Heros/Caiden_brandsystem_cards-web_960.webp 960w',
-  '/images/caidenscourage/Heros/Caiden_brandsystem_cards-web_1440.webp 1440w',
-  `${BRAND_COLLAGE_SRC} 1920w`,
+const MINDS_SRC = '/images/caidenscourage/Heros/Different%20mindshaveextraordinarypowers..webp';
+const MINDS_SRCSET = [
+  '/images/caidenscourage/Heros/different_minds_extraordinary_960.webp 960w',
+  '/images/caidenscourage/Heros/different_minds_extraordinary_1440.webp 1440w',
+  '/images/caidenscourage/Heros/different_minds_extraordinary_1920.webp 1920w',
+  `${MINDS_SRC} 2800w`,
 ].join(', ');
 
-const WEAR_SRC = '/images/caidenscourage/Heros/wearyourcourage.webp';
+const WEAR_SRC = '/images/caidenscourage/Heros/caiden_brand_sweater_3.webp';
 const WEAR_SRCSET = [
-  '/images/caidenscourage/Heros/wearyourcourage_960.webp 960w',
-  `${WEAR_SRC} 1354w`,
+  '/images/caidenscourage/Heros/caiden_brand_sweater_3_960.webp 960w',
+  '/images/caidenscourage/Heros/caiden_brand_sweater_3_1440.webp 1440w',
+  `${WEAR_SRC} 1920w`,
 ].join(', ');
 
 const BEYOND_SRC = '/images/caidenscourage/Heros/caiden_clippers.webp';
@@ -61,7 +63,7 @@ const Home: React.FC = () => {
           src={HERO_SRC}
           srcSet={HERO_SRCSET}
           sizes="100vw"
-          alt="The creator seated in an orange chair beside illustrated Caiden"
+          alt="The creator seated on a bicycle beside illustrated Caiden"
           width={2800}
           height={1600}
           {...{ fetchpriority: 'high' }}
@@ -108,9 +110,9 @@ const Home: React.FC = () => {
           src={WEAR_SRC}
           srcSet={WEAR_SRCSET}
           sizes="100vw"
-          alt="A child walking toward elementary school wearing a navy Focus on Your Flame shirt"
-          width={1354}
-          height={761}
+          alt="Heritage navy knitwear with gold Courage embroidery and original Caiden artwork"
+          width={1920}
+          height={1080}
           loading="lazy"
           decoding="async"
         />
@@ -126,29 +128,28 @@ const Home: React.FC = () => {
       <section className="cc-brand-academy" aria-labelledby="academy-heading">
         <img
           className="cc-brand-natural-image"
-          src={BRAND_COLLAGE_SRC}
-          srcSet={BRAND_COLLAGE_SRCSET}
+          src={MINDS_SRC}
+          srcSet={MINDS_SRCSET}
           sizes="100vw"
-          alt="Courage brand collage of student artwork, characters, and campaign cards"
-          width={1920}
-          height={1357}
+          alt="Caiden, Miranda, and Ezekiel in a snowy night scene from The Season of Courage"
+          width={2800}
+          height={1600}
           loading="lazy"
           decoding="async"
         />
-        <div className="cc-brand-editorial">
-          <CourageCampaignCaption
-            tone="dark"
-            eyebrow="Focus Flame Academy"
-            heading="Different minds have extraordinary powers."
-            headingId="academy-heading"
-            support="Building confidence, creativity and character through storytelling, learning and play."
-            actions={
-              <Link to={SCHOOLS_PATH} className="cc-brand-btn cc-brand-btn--outline">
-                Discover the Academy
-              </Link>
-            }
-          />
-        </div>
+        <CourageCampaignCaption
+          overlay
+          tone="light"
+          eyebrow="Focus Flame Academy"
+          heading="Different minds have extraordinary powers."
+          headingId="academy-heading"
+          support="Inspired by a real kid learning to find his focus."
+          actions={
+            <Link to={SCHOOLS_PATH} className="cc-brand-btn cc-brand-btn--solid">
+              Discover the Academy
+            </Link>
+          }
+        />
       </section>
 
       <section className="cc-brand-world" aria-labelledby="world-heading">

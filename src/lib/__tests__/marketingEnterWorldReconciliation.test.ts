@@ -27,12 +27,16 @@ describe('marketing and Enter the World reconciliation', () => {
   });
 
   it('keeps the 2027 campaign hero and collection homepage', () => {
-    expect(home).toContain('heroimage_new_brand_caiden_1.webp');
+    expect(home).toContain('td_caiden_bike.webp');
     expect(home).toContain('Courage Begins Within.');
     expect(home).toContain('The Courage Collection');
-    expect(home).toContain('wearyourcourage.webp');
-    expect(home).toContain('Caiden_brandsystem_cards-web.webp');
+    expect(home).toContain('caiden_brand_sweater_3.webp');
+    expect(home).toContain('Different%20mindshaveextraordinarypowers..webp');
+    expect(home).toContain('Inspired by a real kid learning to find his focus.');
     expect(home).toContain('caiden_clippers.webp');
+    expect(home).not.toContain('heroimage_new_brand_caiden_1.webp');
+    expect(home).not.toContain('wearyourcourage.webp');
+    expect(home).not.toContain('Caiden_brandsystem_cards-web.webp');
     expect(home).not.toContain('tshirt_grid_image_3.webp');
     expect(home).not.toContain('beyond_the_pages_.webp');
     expect(home).toContain('Shop All');
@@ -45,12 +49,15 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('b4-hotspot.webp');
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('caiden_hover_sketch.webp');
     expect(read('src/components/courage/CourageCharacterGrid.tsx')).toContain('b_4_hover_sketch.webp');
+    expect(read('src/components/courage/CourageFooter.tsx')).toContain('bluecourage_gold.svg');
     expect(read('src/components/courage/CourageFooter.tsx')).toContain('footer.webp');
     expect(read('src/components/courage/CourageFooter.tsx')).not.toContain('footer_background.webp');
     expect(read('src/styles/brand-2027.css')).not.toContain('linear-gradient(180deg, rgba(12, 29, 50, 0) 38%');
     expect(read('src/styles/brand-2027.css')).toContain('#f0eee6');
     expect(read('src/styles/brand-2027.css')).toContain('cc-brand-footer--navy');
-    expect(read('src/components/courage/CourageHeader.tsx')).toContain('MARKETING_LOGO_SRC');
+    expect(read('src/components/courage/CourageHeader.tsx')).toContain('COURAGE_WORDMARK_WHITE_SRC');
+    expect(read('src/components/courage/CourageHeader.tsx')).toContain('COURAGE_CC_ICON_SRC');
+    expect(read('src/design-system/brand/brandLogos.ts')).toContain('couragelogo_singleline_white.svg');
     expect(read('src/design-system/brand/brandLogos.ts')).toContain('marketing_page_logo.svg');
     expect(home).toContain('cc-brand-btn--solid');
     expect(home).not.toContain('cc-brand-btn--navy');

@@ -79,24 +79,44 @@
   justify-content: center;
   min-height: 2.75rem;
   position: relative;
-}
-
-.cc-brand-header__lockup {
-  display: block;
+  width: min(12.75rem, 46vw);
   height: 2.15rem;
-  width: auto;
 }
 
-.cc-brand-header__lockup--light {
-  display: none;
-}
-
-.cc-brand-header--transparent .cc-brand-header__lockup--light {
+.cc-brand-header__wordmark,
+.cc-brand-header__icon {
+  position: absolute;
+  top: 50%;
+  left: 50%;
   display: block;
+  width: auto;
+  transform: translate(-50%, -50%);
+  transition: opacity 200ms ease;
 }
 
-.cc-brand-header--transparent .cc-brand-header__lockup--dark {
-  display: none;
+.cc-brand-header__wordmark {
+  height: 1.02rem;
+  max-width: 100%;
+}
+
+.cc-brand-header__icon {
+  height: 1.7rem;
+}
+
+.cc-brand-header--transparent .cc-brand-header__wordmark {
+  opacity: 1;
+}
+
+.cc-brand-header--transparent .cc-brand-header__icon {
+  opacity: 0;
+}
+
+.cc-brand-header--solid .cc-brand-header__wordmark {
+  opacity: 0;
+}
+
+.cc-brand-header--solid .cc-brand-header__icon {
+  opacity: 1;
 }
 
 .cc-brand-header__nav {
@@ -181,8 +201,17 @@
     display: none;
   }
 
-  .cc-brand-header__lockup {
+  .cc-brand-header__logo {
+    width: 16.5rem;
     height: 2.4rem;
+  }
+
+  .cc-brand-header__wordmark {
+    height: 1.18rem;
+  }
+
+  .cc-brand-header__icon {
+    height: 1.9rem;
   }
 }
 
@@ -217,7 +246,7 @@
 }
 
 .cc-brand-hero__image {
-  object-position: 68% center;
+  object-position: 84% 42%;
 }
 
 .cc-brand-campaign {
@@ -505,6 +534,7 @@
 }
 
 .cc-brand-wear,
+.cc-brand-academy,
 .cc-brand-world {
   position: relative;
   isolation: isolate;
@@ -741,6 +771,10 @@
   border: 0;
 }
 
+.cc-brand-footer__signature--vector {
+  background: transparent;
+}
+
 .cc-brand-footer a {
   color: rgba(246, 243, 235, 0.82);
   text-decoration: none;
@@ -846,7 +880,7 @@
 
 @media (max-width: 767px) {
   .cc-brand-hero__image {
-    object-position: 74% 42%;
+    object-position: 86% 40%;
   }
 
   .cc-brand-hero {
@@ -921,6 +955,8 @@
   .cc-brand-header,
   .cc-brand-header__link,
   .cc-brand-header__account,
+  .cc-brand-header__wordmark,
+  .cc-brand-header__icon,
   .cc-brand-product__image--hover,
   .cc-brand-character__image,
   .cc-brand-character__image--hover {

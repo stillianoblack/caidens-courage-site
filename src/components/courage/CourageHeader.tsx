@@ -7,8 +7,8 @@ import {
   STORY_PATH,
 } from '../../config/courageRoutes';
 import {
-  MARKETING_FOOTER_LOGO_SRC,
-  MARKETING_LOGO_SRC,
+  COURAGE_CC_ICON_SRC,
+  COURAGE_WORDMARK_WHITE_SRC,
 } from '../../design-system/brand/brandLogos';
 
 const PRIMARY_NAV = [
@@ -100,15 +100,15 @@ export default function CourageHeader() {
 
         <Link to="/" className="cc-brand-header__logo" aria-label="Caiden's Courage home">
           <img
-            className="cc-brand-header__lockup cc-brand-header__lockup--light"
-            src={MARKETING_FOOTER_LOGO_SRC}
-            alt=""
+            className="cc-brand-header__wordmark"
+            src={COURAGE_WORDMARK_WHITE_SRC}
+            alt="Caiden's Courage"
             decoding="async"
           />
           <img
-            className="cc-brand-header__lockup cc-brand-header__lockup--dark"
-            src={MARKETING_LOGO_SRC}
-            alt="Caiden's Courage"
+            className="cc-brand-header__icon"
+            src={COURAGE_CC_ICON_SRC}
+            alt=""
             decoding="async"
           />
         </Link>

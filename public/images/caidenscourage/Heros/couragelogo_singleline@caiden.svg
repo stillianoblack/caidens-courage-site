@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg id="Layer_2" data-name="Layer 2" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1044.76 154.9">
+  <defs>
+    <style>
+      .cls-1, .cls-2, .cls-3 {
+        fill: #121f37;
+        font-family: CanelaTextTrial-Medium, 'Canela Text Trial';
+        font-size: 136px;
+        font-weight: 500;
+      }
+
+      .cls-2, .cls-4 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-3 {
+        letter-spacing: -.02em;
+      }
+
+      .cls-5 {
+        letter-spacing: -.06em;
+      }
+
+      .cls-6 {
+        letter-spacing: -.03em;
+      }
+
+      .cls-7 {
+        letter-spacing: -.03em;
+      }
+    </style>
+  </defs>
+  <g id="Layer_3" data-name="Layer 3">
+    <g>
+      <text class="cls-3" transform="translate(0 117.78) scale(1.02 1)"><tspan x="0" y="0">C</tspan></text>
+      <text class="cls-2" transform="translate(104.14 117.78) scale(.72 .7)"><tspan x="0" y="0">AIDEN</tspan></text>
+      <text class="cls-3" transform="translate(408.5 117.78) scale(1.02 1)"><tspan x="0" y="0">’</tspan></text>
+      <text class="cls-2" transform="translate(438.99 117.78) scale(.72 .7)"><tspan x="0" y="0">S</tspan></text>
+      <text class="cls-3" transform="translate(493.96 117.78) scale(1.02 1)"><tspan x="0" y="0" xml:space="preserve"> C</tspan></text>
+      <text class="cls-1" transform="translate(628.03 117.78) scale(.72 .7)"><tspan class="cls-7" x="0" y="0">O</tspan><tspan class="cls-4" x="107.3" y="0">UR</tspan><tspan class="cls-5" x="296.75" y="0">A</tspan><tspan class="cls-6" x="384.88" y="0">G</tspan><tspan class="cls-4" x="490.01" y="0">E</tspan></text>
+    </g>
+  </g>
+</svg>

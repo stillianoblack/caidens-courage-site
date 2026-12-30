@@ -81,6 +81,7 @@ const FOOTER_SIGNATURE_SRCSET = [
   '/images/caidenscourage/Heros/footer_1920.webp 1920w',
   `${FOOTER_SIGNATURE_SRC} 2800w`,
 ].join(', ');
+const FOOTER_VECTOR_SRC = '/images/caidenscourage/Heros/bluecourage_gold.svg';
 
 export default function CourageFooter({ navy = false }: { navy?: boolean }) {
   return (
@@ -118,17 +119,29 @@ export default function CourageFooter({ navy = false }: { navy?: boolean }) {
         </div>
       </div>
       <div className="cc-brand-footer__close">
-        <img
-          className="cc-brand-footer__signature"
-          src={FOOTER_SIGNATURE_SRC}
-          srcSet={FOOTER_SIGNATURE_SRCSET}
-          sizes="100vw"
-          alt=""
-          width={2800}
-          height={786}
-          loading="lazy"
-          decoding="async"
-        />
+        {navy ? (
+          <img
+            className="cc-brand-footer__signature cc-brand-footer__signature--vector"
+            src={FOOTER_VECTOR_SRC}
+            alt=""
+            width={3260}
+            height={1091}
+            loading="lazy"
+            decoding="async"
+          />
+        ) : (
+          <img
+            className="cc-brand-footer__signature"
+            src={FOOTER_SIGNATURE_SRC}
+            srcSet={FOOTER_SIGNATURE_SRCSET}
+            sizes="100vw"
+            alt=""
+            width={2800}
+            height={786}
+            loading="lazy"
+            decoding="async"
+          />
+        )}
       </div>
     </footer>
   );
