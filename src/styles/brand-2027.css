@@ -540,6 +540,7 @@
 }
 
 .cc-brand-wear,
+.cc-brand-origin,
 .cc-brand-academy,
 .cc-brand-world {
   position: relative;
@@ -548,6 +549,7 @@
   background: #0c1d32;
 }
 
+.cc-brand-origin,
 .cc-brand-academy,
 .cc-brand-world {
   margin-top: 16px;
@@ -812,6 +814,7 @@
     min-height: 86vh;
   }
 
+  .cc-brand-origin,
   .cc-brand-academy,
   .cc-brand-world {
     margin-top: 32px;

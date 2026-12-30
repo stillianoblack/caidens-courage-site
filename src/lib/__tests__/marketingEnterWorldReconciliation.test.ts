@@ -27,8 +27,12 @@ describe('marketing and Enter the World reconciliation', () => {
   });
 
   it('keeps the 2027 campaign hero and collection homepage', () => {
+    expect(home).toContain('td_caiden_regular.webp');
     expect(home).toContain('td_caiden_bike.webp');
     expect(home).toContain('Courage Begins Within.');
+    expect(home).toContain('Every Courage Has a Story.');
+    expect(home).toContain('Discover Our Story');
+    expect(home).toContain('to="/mission"');
     expect(home).toContain('The Courage Collection');
     expect(home).toContain('wearyourcourage_sweaterupdate.webp');
     expect(home).toContain('Different%20mindshaveextraordinarypowers..webp');

@@ -15,12 +15,20 @@ import {
 
 const CourageEmailSignup = React.lazy(() => import('../components/courage/CourageEmailSignup'));
 
-const HERO_SRC = '/images/caidenscourage/Heros/td_caiden_bike.webp';
+const HERO_SRC = '/images/caidenscourage/Heros/td_caiden_regular.webp';
 const HERO_SRCSET = [
+  '/images/caidenscourage/Heros/td_caiden_regular_960.webp 960w',
+  '/images/caidenscourage/Heros/td_caiden_regular_1440.webp 1440w',
+  '/images/caidenscourage/Heros/td_caiden_regular_1920.webp 1920w',
+  `${HERO_SRC} 2800w`,
+].join(', ');
+
+const ORIGIN_SRC = '/images/caidenscourage/Heros/td_caiden_bike.webp';
+const ORIGIN_SRCSET = [
   '/images/caidenscourage/Heros/td_caiden_bike_960.webp 960w',
   '/images/caidenscourage/Heros/td_caiden_bike_1440.webp 1440w',
   '/images/caidenscourage/Heros/td_caiden_bike_1920.webp 1920w',
-  `${HERO_SRC} 2800w`,
+  `${ORIGIN_SRC} 2800w`,
 ].join(', ');
 
 const MINDS_SRC = '/images/caidenscourage/Heros/Different%20mindshaveextraordinarypowers..webp';
@@ -34,7 +42,9 @@ const MINDS_SRCSET = [
 const WEAR_SRC = '/images/caidenscourage/Heros/wearyourcourage_sweaterupdate.webp';
 const WEAR_SRCSET = [
   '/images/caidenscourage/Heros/wearyourcourage_sweaterupdate_960.webp 960w',
-  `${WEAR_SRC} 1012w`,
+  '/images/caidenscourage/Heros/wearyourcourage_sweaterupdate_1440.webp 1440w',
+  '/images/caidenscourage/Heros/wearyourcourage_sweaterupdate_1920.webp 1920w',
+  `${WEAR_SRC} 3036w`,
 ].join(', ');
 
 const BEYOND_SRC = '/images/caidenscourage/Heros/caiden_clippers.webp';
@@ -62,7 +72,7 @@ const Home: React.FC = () => {
           src={HERO_SRC}
           srcSet={HERO_SRCSET}
           sizes="100vw"
-          alt="The creator seated on a bicycle beside illustrated Caiden"
+          alt="The creator seated beside illustrated Caiden"
           width={2800}
           height={1600}
           {...{ fetchpriority: 'high' }}
@@ -110,8 +120,8 @@ const Home: React.FC = () => {
           srcSet={WEAR_SRCSET}
           sizes="100vw"
           alt="Heritage navy knitwear with gold Courage embroidery and original Caiden artwork"
-          width={1012}
-          height={569}
+          width={3036}
+          height={1707}
           loading="lazy"
           decoding="async"
         />
@@ -121,6 +131,33 @@ const Home: React.FC = () => {
           eyebrow="The Collection"
           heading="Wear Your Courage."
           headingId="wear-courage-heading"
+        />
+      </section>
+
+      <section className="cc-brand-origin" aria-labelledby="origin-heading">
+        <img
+          className="cc-brand-natural-image"
+          src={ORIGIN_SRC}
+          srcSet={ORIGIN_SRCSET}
+          sizes="100vw"
+          alt="The creator seated on a bicycle beside illustrated Caiden"
+          width={2800}
+          height={1600}
+          loading="lazy"
+          decoding="async"
+        />
+        <CourageCampaignCaption
+          overlay
+          tone="light"
+          eyebrow="Behind the Brand"
+          heading="Every Courage Has a Story."
+          headingId="origin-heading"
+          support="Inspired by a real kid learning to find his focus."
+          actions={
+            <Link to="/mission" className="cc-brand-btn cc-brand-btn--solid">
+              Discover Our Story
+            </Link>
+          }
         />
       </section>
 
