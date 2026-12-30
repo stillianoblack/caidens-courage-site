@@ -1,10 +1,11 @@
 import React, { Suspense, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
 import CourageCollectionGrid from '../components/courage/CourageCollectionGrid';
 import CourageCharacterGrid from '../components/courage/CourageCharacterGrid';
 import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
+import CourageCampaignImage, { CourageMobileImage } from '../components/courage/CourageCampaignImage';
 import useHashScroll from '../hooks/useHashScroll';
 import {
   SCHOOLS_PATH,
@@ -12,6 +13,7 @@ import {
   STORY_CHARACTERS_PATH,
   STORY_PATH,
 } from '../config/courageRoutes';
+import { ENABLE_DEVELOPMENT_PREVIEWS } from '../config/developmentPreview';
 
 const CourageEmailSignup = React.lazy(() => import('../components/courage/CourageEmailSignup'));
 
@@ -55,8 +57,20 @@ const BEYOND_SRCSET = [
   `${BEYOND_SRC} 2800w`,
 ].join(', ');
 
+// Optional mobile-only artwork. Unset entries fall back to the desktop image.
+// When adding `hero`, also set `mobileHero` in the preload script in public/index.html.
+const MOBILE_IMAGES: Partial<Record<'hero' | 'wear' | 'minds' | 'beyond' | 'origin', CourageMobileImage>> = {};
+
+// Mobile hero exploration, pending creative approval: ?hero=a (overlay) or ?hero=b (editorial).
+const getMobileHeroTreatment = (search: string) => {
+  if (!ENABLE_DEVELOPMENT_PREVIEWS) return '';
+  const option = new URLSearchParams(search).get('hero');
+  return option === 'a' ? ' cc-brand-hero--mobile-overlay' : ' cc-brand-hero--mobile-editorial';
+};
+
 const Home: React.FC = () => {
   useHashScroll();
+  const { search } = useLocation();
 
   useEffect(() => {
     document.title = "Caiden's Courage";
@@ -66,8 +80,9 @@ const Home: React.FC = () => {
     <div className="cc-brand-2027 min-h-screen">
       <CourageHeader />
 
-      <section className="cc-brand-hero" aria-labelledby="courage-hero-heading">
-        <img
+      <section className={`cc-brand-hero${getMobileHeroTreatment(search)}`} aria-labelledby="courage-hero-heading">
+        <CourageCampaignImage
+          mobile={MOBILE_IMAGES.hero}
           className="cc-brand-hero__image"
           src={HERO_SRC}
           srcSet={HERO_SRCSET}
@@ -114,7 +129,8 @@ const Home: React.FC = () => {
       </section>
 
       <section className="cc-brand-wear" aria-labelledby="wear-courage-heading">
-        <img
+        <CourageCampaignImage
+          mobile={MOBILE_IMAGES.wear}
           className="cc-brand-natural-image"
           src={WEAR_SRC}
           srcSet={WEAR_SRCSET}
@@ -135,7 +151,8 @@ const Home: React.FC = () => {
       </section>
 
       <section className="cc-brand-academy" aria-labelledby="academy-heading">
-        <img
+        <CourageCampaignImage
+          mobile={MOBILE_IMAGES.minds}
           className="cc-brand-natural-image"
           src={MINDS_SRC}
           srcSet={MINDS_SRCSET}
@@ -169,7 +186,8 @@ const Home: React.FC = () => {
       </section>
 
       <section className="cc-brand-world" aria-labelledby="world-heading">
-        <img
+        <CourageCampaignImage
+          mobile={MOBILE_IMAGES.beyond}
           className="cc-brand-natural-image"
           src={BEYOND_SRC}
           srcSet={BEYOND_SRCSET}
@@ -195,7 +213,8 @@ const Home: React.FC = () => {
       </section>
 
       <section className="cc-brand-origin" aria-labelledby="origin-heading">
-        <img
+        <CourageCampaignImage
+          mobile={MOBILE_IMAGES.origin}
           className="cc-brand-natural-image"
           src={ORIGIN_SRC}
           srcSet={ORIGIN_SRCSET}

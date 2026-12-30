@@ -24,7 +24,21 @@
     <script>
       (function() {
         var p = typeof location !== 'undefined' && location.pathname;
+        // Optional mobile hero, e.g. { href: '...', srcset: '...' }. Must match MOBILE_IMAGES.hero in src/pages/Home.tsx.
+        var mobileHero = null;
         if (!p || p === '/' || p === '') {
+          if (mobileHero && window.matchMedia && window.matchMedia('(max-width: 767px)').matches) {
+            var mobilePoster = document.createElement('link');
+            mobilePoster.rel = 'preload';
+            mobilePoster.as = 'image';
+            if (mobileHero.srcset) {
+              mobilePoster.setAttribute('imagesrcset', mobileHero.srcset);
+              mobilePoster.setAttribute('imagesizes', '100vw');
+            }
+            mobilePoster.href = mobileHero.href;
+            document.head.appendChild(mobilePoster);
+            return;
+          }
           [
             '/images/caidenscourage/Heros/caiden-me-pose_stool.webp?v=20261230'
           ].forEach(function(href) {
