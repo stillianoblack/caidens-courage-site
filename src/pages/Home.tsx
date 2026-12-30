@@ -31,11 +31,10 @@ const MINDS_SRCSET = [
   `${MINDS_SRC} 2800w`,
 ].join(', ');
 
-const WEAR_SRC = '/images/caidenscourage/Heros/caiden_brand_sweater_3.webp';
+const WEAR_SRC = '/images/caidenscourage/Heros/wearyourcourage_sweaterupdate.webp';
 const WEAR_SRCSET = [
-  '/images/caidenscourage/Heros/caiden_brand_sweater_3_960.webp 960w',
-  '/images/caidenscourage/Heros/caiden_brand_sweater_3_1440.webp 1440w',
-  `${WEAR_SRC} 1920w`,
+  '/images/caidenscourage/Heros/wearyourcourage_sweaterupdate_960.webp 960w',
+  `${WEAR_SRC} 1012w`,
 ].join(', ');
 
 const BEYOND_SRC = '/images/caidenscourage/Heros/caiden_clippers.webp';
@@ -111,8 +110,8 @@ const Home: React.FC = () => {
           srcSet={WEAR_SRCSET}
           sizes="100vw"
           alt="Heritage navy knitwear with gold Courage embroidery and original Caiden artwork"
-          width={1920}
-          height={1080}
+          width={1012}
+          height={569}
           loading="lazy"
           decoding="async"
         />

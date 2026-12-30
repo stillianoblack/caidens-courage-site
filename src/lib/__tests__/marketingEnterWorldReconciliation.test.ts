@@ -30,7 +30,7 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(home).toContain('td_caiden_bike.webp');
     expect(home).toContain('Courage Begins Within.');
     expect(home).toContain('The Courage Collection');
-    expect(home).toContain('caiden_brand_sweater_3.webp');
+    expect(home).toContain('wearyourcourage_sweaterupdate.webp');
     expect(home).toContain('Different%20mindshaveextraordinarypowers..webp');
     expect(home).toContain('Inspired by a real kid learning to find his focus.');
     expect(home).toContain('caiden_clippers.webp');

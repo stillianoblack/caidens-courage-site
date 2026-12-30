@@ -87,8 +87,8 @@ function CharacterMedia({
           src={hoverSrc}
           alt=""
           aria-hidden="true"
-          width={558}
-          height={654}
+          width={800}
+          height={1000}
           decoding="async"
         />
       ) : null}
