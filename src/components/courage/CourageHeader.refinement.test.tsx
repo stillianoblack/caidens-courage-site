@@ -17,7 +17,7 @@ describe('shared Courage navigation refinement', () => {
     expect(screen.getByRole('link', { name: 'Story' })).toHaveAttribute('href', '/story');
     expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/portal');
     expect(screen.getByRole('link', { name: "Caiden's Courage home" })).toHaveAttribute('href', '/');
-    expect(screen.getByAltText("Caiden's Courage")).toHaveAttribute('src', '/images/icons/courage_wordmark_navy.svg');
+    expect(screen.getByAltText("Caiden's Courage")).toHaveAttribute('src', '/images/icons/marketing_page_logo.svg');
   });
 
   it('opens and closes the minimal mobile navigation', () => {

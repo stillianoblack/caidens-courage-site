@@ -6,6 +6,10 @@ import {
   STORY_BOOKS_PATH,
   STORY_PATH,
 } from '../../config/courageRoutes';
+import {
+  MARKETING_FOOTER_LOGO_SRC,
+  MARKETING_LOGO_SRC,
+} from '../../design-system/brand/brandLogos';
 
 const PRIMARY_NAV = [
   { label: 'Home', to: '/', end: true },
@@ -13,9 +17,6 @@ const PRIMARY_NAV = [
   { label: 'Academy', to: SCHOOLS_PATH },
   { label: 'Story', to: STORY_PATH },
 ] as const;
-
-const WORDMARK_NAVY = '/images/icons/courage_wordmark_navy.svg';
-const WORDMARK_WHITE = '/images/icons/courage_wordmark_white.svg';
 
 export default function CourageHeader() {
   const location = useLocation();
@@ -99,14 +100,14 @@ export default function CourageHeader() {
 
         <Link to="/" className="cc-brand-header__logo" aria-label="Caiden's Courage home">
           <img
-            className="cc-brand-header__wordmark cc-brand-header__wordmark--light"
-            src={WORDMARK_WHITE}
+            className="cc-brand-header__lockup cc-brand-header__lockup--light"
+            src={MARKETING_FOOTER_LOGO_SRC}
             alt=""
             decoding="async"
           />
           <img
-            className="cc-brand-header__wordmark cc-brand-header__wordmark--dark"
-            src={WORDMARK_NAVY}
+            className="cc-brand-header__lockup cc-brand-header__lockup--dark"
+            src={MARKETING_LOGO_SRC}
             alt="Caiden's Courage"
             decoding="async"
           />

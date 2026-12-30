@@ -82,9 +82,9 @@ const FOOTER_SIGNATURE_SRCSET = [
   `${FOOTER_SIGNATURE_SRC} 2800w`,
 ].join(', ');
 
-export default function CourageFooter({ heritage = false }: { heritage?: boolean }) {
+export default function CourageFooter({ navy = false }: { navy?: boolean }) {
   return (
-    <footer className={`cc-brand-footer${heritage ? ' cc-brand-footer--heritage' : ''}`}>
+    <footer className={`cc-brand-footer${navy ? ' cc-brand-footer--navy' : ''}`}>
       <div className="cc-brand-footer__nav">
         <div className="cc-brand-footer__inner">
           <div className="mb-6 text-left">
@@ -117,17 +117,19 @@ export default function CourageFooter({ heritage = false }: { heritage?: boolean
           </p>
         </div>
       </div>
-      <img
-        className="cc-brand-footer__signature"
-        src={FOOTER_SIGNATURE_SRC}
-        srcSet={FOOTER_SIGNATURE_SRCSET}
-        sizes="100vw"
-        alt=""
-        width={2800}
-        height={786}
-        loading="lazy"
-        decoding="async"
-      />
+      <div className="cc-brand-footer__close">
+        <img
+          className="cc-brand-footer__signature"
+          src={FOOTER_SIGNATURE_SRC}
+          srcSet={FOOTER_SIGNATURE_SRCSET}
+          sizes="100vw"
+          alt=""
+          width={2800}
+          height={786}
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
     </footer>
   );
 }

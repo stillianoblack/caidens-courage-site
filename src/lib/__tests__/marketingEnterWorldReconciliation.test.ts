@@ -49,7 +49,9 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(read('src/components/courage/CourageFooter.tsx')).not.toContain('footer_background.webp');
     expect(read('src/styles/brand-2027.css')).not.toContain('linear-gradient(180deg, rgba(12, 29, 50, 0) 38%');
     expect(read('src/styles/brand-2027.css')).toContain('#f0eee6');
-    expect(read('src/styles/brand-2027.css')).toContain('cc-brand-footer--heritage');
+    expect(read('src/styles/brand-2027.css')).toContain('cc-brand-footer--navy');
+    expect(read('src/components/courage/CourageHeader.tsx')).toContain('MARKETING_LOGO_SRC');
+    expect(read('src/design-system/brand/brandLogos.ts')).toContain('marketing_page_logo.svg');
     expect(home).toContain('cc-brand-btn--solid');
     expect(home).not.toContain('cc-brand-btn--navy');
     expect(home).not.toContain('Ollie Buck');

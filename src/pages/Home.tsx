@@ -202,7 +202,7 @@ const Home: React.FC = () => {
         </div>
       </section>
 
-      <CourageFooter heritage />
+      <CourageFooter navy />
     </div>
   );
 };
