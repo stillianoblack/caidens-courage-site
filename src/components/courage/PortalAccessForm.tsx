@@ -255,12 +255,12 @@ export default function PortalAccessForm({
                     loading="lazy"
                     aria-hidden="true"
                   />
+                </span>
+                <span className="cc-portal-characterText">
                   <span className={`cc-portal-characterPill cc-portal-characterPill--${item.id}`}>
                     <span className="cc-portal-characterPillDefault">{roleCopy[item.id].guide.pillLabel}</span>
                     <span className="cc-portal-characterPillHover">{hoverLabel}</span>
                   </span>
-                </span>
-                <span className="cc-portal-characterText">
                   <small>{roleCopy[item.id].guide.description}</small>
                 </span>
               </button>

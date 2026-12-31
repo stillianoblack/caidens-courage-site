@@ -1092,120 +1092,217 @@
   }
 }
 
-/* Portal entrance — editorial treatment scoped to /portal. */
+/* Portal entrance — editorial split scoped to /portal. */
 .cc-portal-editorial {
   --cc-heritage-navy: #0c1d32;
   --cc-parchment: #f6f3eb;
-  --cc-antique-gold: #c6a35b;
+  --cc-ink: #1a1714;
+  --cc-muted: #5c564e;
   --cc-serif: "Cormorant Garamond", "Times New Roman", serif;
   --cc-sans: "Quicksand", "Nunito", system-ui, sans-serif;
+  --cc-gutter: 16px;
+  background: #fff;
   font-family: var(--cc-sans);
 }
 
 .cc-portal-editorial .cc-portal-hero--gateway.cc-section-hero--courage {
-  background:
-    url('../../public/images/backgrounds/backgroundFocusFlame.webp') 64% center / cover no-repeat,
-    #0c1d32;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  min-height: calc(100svh - var(--cc-header-h, 3.75rem));
+  padding: 0;
+  background: #fff;
+  color: var(--cc-heritage-navy);
 }
 
-.cc-portal-editorial .cc-portal-hero--gateway::before {
-  background: rgb(12 29 50 / 0.56);
-}
-
-.cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-glow,
-.cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-noise,
-.cc-portal-editorial .cc-portal-ambientMist {
+.cc-portal-editorial .cc-portal-hero--gateway::before,
+.cc-portal-editorial .cc-portal-b4Pass {
   display: none;
 }
 
 .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner {
-  padding-top: clamp(2.5rem, 6vh, 4.5rem);
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  padding: clamp(2.5rem, 6vh, 4.5rem) clamp(1.5rem, 4vw, 4rem);
+}
+
+.cc-portal-editorial .cc-portal-guide-stage {
+  width: 100%;
+  max-width: 58rem;
+  margin: 0;
+}
+
+.cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-copy {
+  max-width: none;
+  margin: 0 0 clamp(2rem, 4.5vh, 3.25rem);
+  text-align: left;
 }
 
 .cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-title {
+  margin: 0;
+  color: var(--cc-heritage-navy);
   font-family: var(--cc-serif);
-  font-size: clamp(2.4rem, 4.6vw, 3.9rem);
+  font-size: clamp(2.4rem, 3.6vw, 3.6rem);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.01em;
-  color: #f8f4ec;
 }
 
 .cc-portal-editorial .cc-portal-hero-atmosphere {
-  margin-top: 0.9rem;
-  color: rgb(248 244 236 / 0.88);
+  display: block;
+  margin: 0.85rem 0 0;
+  color: var(--cc-muted);
   font-family: var(--cc-sans);
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  font-size: 0.95rem;
+  font-weight: 500;
+  letter-spacing: 0;
 }
 
-.cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card,
+.cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-access {
+  max-width: none;
+  margin-top: 0;
+}
+
+/* Guide selection sits directly on the white page. */
 .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card--selector {
+  padding: 0;
   border: 0;
   border-radius: 0;
-  background: var(--cc-parchment);
+  background: transparent;
   box-shadow: none;
   backdrop-filter: none;
 }
 
 .cc-portal-editorial .cc-portal-gatewayEyebrow {
-  color: rgb(12 29 50 / 0.7);
+  color: var(--cc-muted);
   font-weight: 700;
   letter-spacing: 0.2em;
+  text-align: left;
+}
+
+.cc-portal-editorial .cc-portal-characterOptions {
+  gap: clamp(0.85rem, 1.6vw, 1.5rem);
 }
 
 .cc-portal-editorial .cc-portal-characterOption {
   min-height: 0;
 }
 
-.cc-portal-editorial .cc-portal-characterPortrait,
-.cc-portal-editorial .cc-portal-characterPortrait .cc-portal-characterImage,
-.cc-portal-editorial .cc-portal-guideIntroImage {
-  border-radius: 0;
+.cc-portal-editorial .cc-portal-characterOption:hover,
+.cc-portal-editorial .cc-portal-characterOption.is-selected,
+.cc-portal-editorial .cc-portal-characterOption[aria-pressed='true'],
+.cc-portal-editorial .cc-portal-characterOption:focus-visible {
+  transform: none;
 }
 
+.cc-portal-editorial .cc-portal-characterOption:focus-visible {
+  outline: 2px solid var(--cc-heritage-navy);
+  outline-offset: 4px;
+}
+
+/* Khaki image cards matching the homepage character collection. */
+.cc-portal-editorial .cc-portal-characterPortrait,
 .cc-portal-editorial .cc-portal-characterPortrait--student,
 .cc-portal-editorial .cc-portal-characterPortrait--facilitator,
 .cc-portal-editorial .cc-portal-characterPortrait--parent {
-  background: #ece8de;
+  aspect-ratio: 4 / 5;
+  border: 0;
+  border-radius: 0;
+  background: #f0eee6;
 }
 
 .cc-portal-editorial .cc-portal-characterOption.is-selected .cc-portal-characterPortrait,
 .cc-portal-editorial .cc-portal-characterOption[aria-pressed='true'] .cc-portal-characterPortrait,
 .cc-portal-editorial .cc-portal-characterOption:focus-visible .cc-portal-characterPortrait {
-  border-color: var(--cc-heritage-navy);
-  background: #ece8de;
+  border-color: transparent;
+  background: #f0eee6;
   box-shadow: none;
 }
 
-.cc-portal-editorial .cc-portal-characterOption:focus-visible,
-.cc-portal-editorial .cc-portal-back:focus-visible {
-  outline-color: var(--cc-heritage-navy);
+.cc-portal-editorial .cc-portal-characterPortrait .cc-portal-characterImage {
+  border-radius: 0;
+}
+
+/* Role labels beneath each card, styled like the homepage character names. */
+.cc-portal-editorial .cc-portal-characterText {
+  min-height: 0;
+  padding: 0.7rem 0 0;
 }
 
 .cc-portal-editorial .cc-portal-characterPill,
 .cc-portal-editorial .cc-portal-characterPill--facilitator,
 .cc-portal-editorial .cc-portal-characterPill--parent {
+  position: static;
+  display: block;
+  min-height: 0;
+  padding: 0;
   border-radius: 0;
-  background: var(--cc-heritage-navy);
-  font-size: 0.62rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
+  background: transparent;
+  color: var(--cc-ink);
+  font-family: var(--cc-sans);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.3;
   box-shadow: none;
 }
 
-.cc-portal-editorial .cc-portal-characterText {
-  min-height: 0;
-  padding-top: 0.85rem;
+.cc-portal-editorial .cc-portal-characterPillHover {
+  display: none;
+}
+
+.cc-portal-editorial .cc-portal-characterOption:hover .cc-portal-characterPillDefault,
+.cc-portal-editorial .cc-portal-characterOption:focus-visible .cc-portal-characterPillDefault,
+.cc-portal-editorial .cc-portal-characterOption.is-selected .cc-portal-characterPillDefault {
+  display: none;
+}
+
+.cc-portal-editorial .cc-portal-characterOption:hover .cc-portal-characterPillHover,
+.cc-portal-editorial .cc-portal-characterOption:focus-visible .cc-portal-characterPillHover,
+.cc-portal-editorial .cc-portal-characterOption.is-selected .cc-portal-characterPillHover {
+  display: inline;
 }
 
 .cc-portal-editorial .cc-portal-characterText small {
-  color: rgb(12 29 50 / 0.82);
-  font-size: 0.86rem;
+  margin-top: 0.2rem;
+  color: var(--cc-muted);
+  font-size: 0.78rem;
   line-height: 1.4;
+}
+
+/* Library panel. */
+.cc-portal-library {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  margin: 0;
+  overflow: hidden;
+  background: #f0eee6;
+}
+
+.cc-portal-library img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 80% center;
+}
+
+/* Access form revealed after choosing a guide. */
+.cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card--form {
+  max-width: 52rem;
+  margin-inline: auto;
+  padding: clamp(1.5rem, 3vw, 2.5rem);
+  border: 1px solid rgb(12 29 50 / 0.14);
+  border-radius: 0;
+  background: #fff;
+  box-shadow: none;
+  backdrop-filter: none;
 }
 
 .cc-portal-editorial .cc-portal-selectedIntro h2,
@@ -1217,12 +1314,22 @@
   line-height: 1.1;
 }
 
+.cc-portal-editorial .cc-portal-guideIntroImage {
+  border-radius: 0;
+  background: #f0eee6;
+}
+
 .cc-portal-editorial .cc-portal-back {
   color: var(--cc-heritage-navy);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cc-portal-editorial .cc-portal-back:focus-visible {
+  outline: 2px solid var(--cc-heritage-navy);
+  outline-offset: 3px;
 }
 
 .cc-portal-editorial .cc-portal-code-input {
@@ -1233,21 +1340,54 @@
   border-radius: 0;
 }
 
-@media (max-width: 1023px) {
-  .cc-portal-editorial .cc-portal-hero--gateway.cc-section-hero--courage {
-    background:
-      url('../../public/images/backgrounds/backgroundFocusFlame.webp') 70% center / cover no-repeat,
-      #0c1d32;
+@media (min-width: 900px) {
+  .cc-portal-editorial {
+    --cc-gutter: 24px;
   }
 }
 
-@media (max-width: 639px) {
-  .cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-title {
-    font-size: 2.3rem;
+@media (max-width: 767px) {
+  .cc-portal-editorial .cc-portal-hero--gateway.cc-section-hero--courage {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
   }
 
-  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card {
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner {
+    padding: 2.25rem 20px 2.5rem;
+  }
+
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-copy {
+    margin-bottom: 1.75rem;
+    text-align: center;
+  }
+
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-title {
+    font-size: clamp(2rem, 8.4vw, 2.4rem);
+  }
+
+  .cc-portal-editorial .cc-portal-gatewayEyebrow {
+    text-align: center;
+  }
+
+  .cc-portal-editorial .cc-portal-characterOptions {
+    gap: 1.5rem;
+  }
+
+  .cc-portal-editorial .cc-portal-characterText {
+    text-align: center;
+  }
+
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card--form {
     padding: 1.25rem;
-    border-radius: 0;
+  }
+
+  .cc-portal-library {
+    grid-column: 1;
+    grid-row: 2;
+    aspect-ratio: 4 / 5;
+  }
+
+  .cc-portal-library img {
+    object-position: 76% center;
   }
 }

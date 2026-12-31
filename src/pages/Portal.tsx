@@ -149,7 +149,7 @@ const Portal: React.FC = () => {
         onSubmit={completePendingParentPinClaim}
       />
 
-      <CourageFooter />
+      <CourageFooter navy />
     </div>
   );
 };
