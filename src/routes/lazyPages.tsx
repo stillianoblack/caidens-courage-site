@@ -17,6 +17,8 @@ export const StoryModePage = lazy(() => import('../pages/StoryModePage'));
 export const StoryQuestIntroPage = lazy(() => import('../pages/StoryQuestIntroPage'));
 export const ResourcesPage = lazy(() => import('../pages/Resources'));
 export const ProductPage = lazy(() => import('../pages/Product'));
+export const StorePage = lazy(() => import('../pages/StorePage'));
+export const StoreProductPage = lazy(() => import('../pages/StoreProductPage'));
 export const BookstoreDownloadPage = lazy(() => import('../pages/BookstoreDownloadPage'));
 export const BookstoreBundleClaimPage = lazy(() => import('../pages/BookstoreBundleClaimPage'));
 export const MyBooksPage = lazy(() => import('../pages/MyBooksPage'));

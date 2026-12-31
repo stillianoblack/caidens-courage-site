@@ -66,6 +66,8 @@ import {
   PreviewPage,
   PrivacyPolicyPage,
   ProductPage,
+  StorePage,
+  StoreProductPage,
   BookstoreDownloadPage,
   BookstoreBundleClaimPage,
   MyBooksPage,
@@ -93,6 +95,8 @@ import {
   BMC_RESET_TOOLS_PATH,
   BRAVE_MIND_CLUB_PATH,
   STORY_BOOKS_PATH,
+  STORE_PATH,
+  STORE_CAIDEN_VALE_PATH,
   STORY_CHARACTERS_PATH,
   STORY_MODE_PATH,
   STORY_PATH,
@@ -145,6 +149,8 @@ import { ENABLE_DEVELOPMENT_PREVIEWS } from './config/developmentPreview';
 // the address bar and leaves the router on /claim, so the portal never mounts.
 import FamilyClaimByCodePage from './pages/FamilyClaimByCodePage';
 import FamilyClaimRedirect from './pages/FamilyClaimRedirect';
+import CourageStoreGate from './components/store/CourageStoreGate';
+import { isCaidenValeHost } from './lib/siteHost';
 
 const AnalyticsRouteTracker = React.lazy(() => import('./components/analytics/AnalyticsRouteTracker'));
 const CourageToolsPopup = React.lazy(() => import('./components/CourageToolsPopup'));
@@ -236,13 +242,6 @@ const FamilyAdultGuideMissionPage = React.lazy(() =>
   import('./pages/FamilyAdultGuideMissionPage'),
 );
 
-/** Vale domains must not render the Courage hub at `/` (client navigations skip Netlify root redirect). */
-const isCaidenValeHost = (): boolean => {
-  if (typeof window === 'undefined') return false;
-  const host = window.location.hostname.toLowerCase();
-  return host === 'caidenvale.com' || host === 'www.caidenvale.com';
-};
-
 const RootRoute: React.FC = () => {
   if (isCaidenValeHost()) {
     return <Navigate to="/classic-home" replace />;
@@ -268,6 +267,8 @@ const appRouteChildren = (
       <Route path={STORY_PATH} element={<StoryHubPage />} />
       <Route path={THE_STORY_PATH} element={<TheStoryPage />} />
       <Route path={STORY_BOOKS_PATH} element={<ProductPage />} />
+      <Route path={STORE_PATH} element={<CourageStoreGate><StorePage /></CourageStoreGate>} />
+      <Route path={STORE_CAIDEN_VALE_PATH} element={<CourageStoreGate><StoreProductPage /></CourageStoreGate>} />
       <Route path={STORY_BOOKS_DOWNLOAD_PATH} element={<BookstoreDownloadPage />} />
       <Route path={STORY_BOOKS_LIBRARY_PATH} element={<MyBooksPage />} />
       <Route path={STORY_BOOKS_CLAIM_PATH} element={<BookstoreBundleClaimPage />} />

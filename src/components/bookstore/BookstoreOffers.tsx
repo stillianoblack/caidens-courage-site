@@ -7,7 +7,6 @@ import {
   AMAZON_KINDLE_LINK_LABEL,
   BOOKSTORE_AMAZON_LINKS_VISIBLE,
   BOOKSTORE_KEYS,
-  BOOKSTORE_PRODUCTS,
   DIGITAL_SALES_CLOSED_NOTE,
   HARDCOVER_BUNDLE_UPGRADE_NOTE,
   BUNDLE_ACTIVATION_DISCLOSURE,
@@ -15,14 +14,8 @@ import {
   FOUNDERS_EDITION_MESSAGE,
 } from '../../config/bookstoreCatalog';
 import { PARENTS_PATH } from '../../config/courageRoutes';
-import { productLinks, openExternalUrl } from '../../config/externalLinks';
-import { useBookstoreProducts } from '../../hooks/useBookstoreProducts';
-import { isApprovedStripeCheckoutUrl } from '../../lib/commerceProductsService';
-import { navigateToVerifiedTestCheckout, paymentLinkCheckoutAllowed } from '../../lib/checkoutEnvironment';
-import {
-  resolveBookstoreOffer,
-  type ResolvedBookstoreOffer,
-} from '../../lib/bookstoreOffers';
+import { useBookstoreCheckout } from '../../hooks/useBookstoreCheckout';
+import type { ResolvedBookstoreOffer } from '../../lib/bookstoreOffers';
 
 type BookFormat = 'digital' | 'paperback' | 'hardcover';
 
@@ -76,13 +69,6 @@ function defaultEdition(format: BookFormat): string {
   return BOOKSTORE_KEYS.adventureBundle;
 }
 
-function openBookstorePaymentLink(url: string) {
-  if (!paymentLinkCheckoutAllowed()) return;
-  if (!isApprovedStripeCheckoutUrl(url)) return;
-  if (url.includes('cs_test_') || url.includes('cs_live_')) return;
-  openExternalUrl(url);
-}
-
 function displayDetails(offer: ResolvedBookstoreOffer): string[] {
   const details = offer.key === BOOKSTORE_KEYS.adventureBundle
     ? offer.details.filter((detail) => !/^90 days of Focus Flame Academy access/i.test(detail))
@@ -95,25 +81,21 @@ function displayDetails(offer: ResolvedBookstoreOffer): string[] {
 }
 
 export default function BookstoreOffers() {
-  const { products, loading, error } = useBookstoreProducts();
+  const {
+    loading,
+    error,
+    byKey,
+    liveCheckoutOpen,
+    previewCheckoutClosed,
+    digitalMessage,
+    digitalPending,
+    startCheckout,
+  } = useBookstoreCheckout();
   const location = useLocation();
   const bundleReturned = new URLSearchParams(location.search).get('bundle') === 'submitted';
   const [format, setFormat] = useState<BookFormat>('hardcover');
   const [editionKey, setEditionKey] = useState<string>(BOOKSTORE_KEYS.adventureBundle);
-  const [digitalMessage, setDigitalMessage] = useState<string | null>(null);
-  const [digitalPending, setDigitalPending] = useState(false);
-  const kindleEnvUrl = process.env.REACT_APP_KINDLE_PRODUCT_URL;
-  const liveCheckoutOpen = paymentLinkCheckoutAllowed();
-  const previewCheckoutClosed = !liveCheckoutOpen;
 
-  const offers = BOOKSTORE_PRODUCTS.map((definition) =>
-    resolveBookstoreOffer(definition, products[definition.key] ?? null, {
-      paperbackFallbackLink: productLinks.paperback,
-      kindleEnvUrl,
-      checkoutLocked: loading,
-    }),
-  );
-  const byKey = Object.fromEntries(offers.map((offer) => [offer.key, offer]));
   const visibleKeys = FORMAT_OPTIONS.find((option) => option.id === format)?.keys || [];
   const selected = byKey[editionKey] && visibleKeys.includes(editionKey)
     ? byKey[editionKey]
@@ -151,32 +133,6 @@ export default function BookstoreOffers() {
   const onEditionKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (!selected) return;
     moveRadio(event, visibleKeys, selected.key, setEditionKey);
-  };
-
-  const startDigitalCheckout = async () => {
-    setDigitalMessage(null);
-    setDigitalPending(true);
-    try {
-      const response = await fetch('/.netlify/functions/bookstore-checkout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ productKey: 'digital_edition' }),
-      });
-      const payload = await response.json().catch(() => ({}));
-      if (!response.ok || !payload.url || !navigateToVerifiedTestCheckout(payload.url)) {
-        setDigitalMessage(payload.message || 'Digital checkout is not open.');
-        return;
-      }
-    } catch {
-      setDigitalMessage('Digital checkout is not open.');
-    } finally {
-      setDigitalPending(false);
-    }
-  };
-
-  const startCheckout = (offer: ResolvedBookstoreOffer) => {
-    if (offer.checkoutMode === 'digital_session') void startDigitalCheckout();
-    if (offer.checkoutMode === 'payment_link' && offer.paymentLink) openBookstorePaymentLink(offer.paymentLink);
   };
 
   const productionCheckoutClosedCopy = 'Checkout is temporarily unavailable. Please try again shortly.';
