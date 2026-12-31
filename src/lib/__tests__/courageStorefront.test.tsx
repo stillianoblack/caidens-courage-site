@@ -14,6 +14,7 @@ import { productLinks } from '../../config/externalLinks';
 
 const mockCheckoutAllowed = jest.fn(() => false);
 const mockStoreEnabled = jest.fn(() => true);
+const mockPreviewHost = jest.fn(() => true);
 
 const mockBookstoreProducts: { products: Record<string, CommerceProduct>; loading: boolean; error: Error | null } = {
   products: {},
@@ -38,7 +39,7 @@ jest.mock('../courageStoreAccess', () => {
   return {
     ...actual,
     isCourageStorefrontEnabled: () => mockStoreEnabled(),
-    isCourageStorePreviewHost: () => true,
+    isCourageStorePreviewHost: () => mockPreviewHost(),
   };
 });
 
@@ -68,12 +69,16 @@ function serverProduct(overrides: Partial<CommerceProduct>): CommerceProduct {
   };
 }
 
-function renderStore(ui: React.ReactElement, route = '/') {
-  return render(
+function storeTree(ui: React.ReactElement, route = '/') {
+  return (
     <MemoryRouter initialEntries={[route]}>
       <PilotAccessProvider>{ui}</PilotAccessProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderStore(ui: React.ReactElement, route = '/') {
+  return render(storeTree(ui, route));
 }
 
 function liveCatalog() {
@@ -162,6 +167,7 @@ describe('courage editorial store', () => {
   beforeEach(() => {
     mockCheckoutAllowed.mockReturnValue(false);
     mockStoreEnabled.mockReturnValue(true);
+    mockPreviewHost.mockReturnValue(true);
     mockBookstoreProducts.products = {};
     mockBookstoreProducts.error = null;
     mockBookstoreProducts.loading = false;
@@ -178,7 +184,8 @@ describe('courage editorial store', () => {
     );
     expect(screen.getByText('$49.99 · Pre-order')).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { name: 'Focus Flame Academy' }).length).toBeGreaterThan(0);
-    expect(screen.getByText('Membership is a separate offering')).toBeInTheDocument();
+    expect(screen.getByText('Educational experience')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Focus Flame Academy open on a laptop/ })).toHaveAttribute('href', '/parents');
     expect(screen.queryByText('Digital Edition')).not.toBeInTheDocument();
     expect(STORE_CATALOG_ITEMS.some((item) => item.productKey === BOOKSTORE_KEYS.digitalEdition)).toBe(false);
     expect(STORE_EDITION_KEYS).not.toContain(BOOKSTORE_KEYS.digitalEdition);
@@ -193,6 +200,7 @@ describe('courage editorial store', () => {
     expect(screen.getByText('Premium upgrade')).toBeInTheDocument();
     expect(screen.queryByRole('radio', { name: /Digital/ })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Order Now' })).toBeDisabled();
+    expect(screen.getByText('Purchases are disabled in this preview.')).toBeInTheDocument();
     first.unmount();
 
     renderStore(<StoreProductPage />, '/store/caiden-vale?edition=paperback');
@@ -233,13 +241,60 @@ describe('courage editorial store', () => {
   test('shows catalog fallback prices when live rows are unavailable', () => {
     mockBookstoreProducts.error = new Error('missing supabase configuration');
     renderStore(<StorePage />);
-    expect(screen.getByText(/Live catalog settings could not be loaded/)).toBeInTheDocument();
+    expect(screen.getByText(/Current prices could not be confirmed/)).toBeInTheDocument();
     expect(screen.getByText('$49.99 · Pre-order')).toBeInTheDocument();
+  });
+
+  test('recomputes the default edition when hardcover becomes sold out after load', () => {
+    mockBookstoreProducts.loading = true;
+    mockBookstoreProducts.products = {};
+    const view = renderStore(<StoreProductPage />, '/store/caiden-vale');
+    expect(screen.getByRole('radio', { name: /Hardcover \$49.99/ })).toHaveAttribute('aria-checked', 'true');
+
+    liveCatalog();
+    mockBookstoreProducts.products.hardcover = serverProduct({
+      key: 'hardcover',
+      title: 'Hardcover Edition',
+      displayPriceCents: 4999,
+      availability: 'sold_out',
+      paymentLinkUrl: null,
+    });
+    mockBookstoreProducts.loading = false;
+    view.rerender(storeTree(<StoreProductPage />, '/store/caiden-vale'));
+
+    expect(screen.getByRole('radio', { name: /Hardcover Bundle/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('radio', { name: /Hardcover \$49.99/ })).toHaveAttribute('aria-checked', 'false');
+  });
+
+  test('uses production checkout wording when live checkout is closed outside preview', () => {
+    mockPreviewHost.mockReturnValue(false);
+    mockCheckoutAllowed.mockReturnValue(false);
+    liveCatalog();
+    renderStore(<StoreProductPage />, '/store/caiden-vale');
+    expect(screen.queryByText('Purchases are disabled in this preview.')).not.toBeInTheDocument();
+    expect(screen.getByText('Checkout is temporarily unavailable. Please try again shortly.')).toBeInTheDocument();
+  });
+
+  test('does not call a sold-out edition temporarily unavailable', () => {
+    mockPreviewHost.mockReturnValue(false);
+    mockCheckoutAllowed.mockReturnValue(true);
+    liveCatalog();
+    mockBookstoreProducts.products.hardcover = serverProduct({
+      key: 'hardcover',
+      title: 'Hardcover Edition',
+      displayPriceCents: 4999,
+      availability: 'sold_out',
+      paymentLinkUrl: null,
+    });
+    renderStore(<StoreProductPage />, '/store/caiden-vale?edition=hardcover');
+    expect(screen.getByText('Sold out')).toBeInTheDocument();
+    expect(screen.queryByText('Checkout is temporarily unavailable. Please try again shortly.')).not.toBeInTheDocument();
   });
 });
 
 describe('store seo', () => {
   test('marks preview store pages noindex and restores the previous title', () => {
+    mockPreviewHost.mockReturnValue(true);
     document.title = 'Previous title';
     const { unmount } = renderStore(<StorePage />);
     expect(document.title).toBe("Store | Caiden's Courage");
@@ -250,5 +305,19 @@ describe('store seo', () => {
     );
     unmount();
     expect(document.title).toBe('Previous title');
+  });
+
+  test('emits JSON-LD offers only after live catalog rows load', () => {
+    mockBookstoreProducts.products = {};
+    const empty = renderStore(<StoreProductPage />, '/store/caiden-vale');
+    const emptyLd = JSON.parse(document.head.querySelector('script[data-store-jsonld]')?.textContent || '{}');
+    expect(emptyLd.offers).toBeUndefined();
+    empty.unmount();
+
+    liveCatalog();
+    renderStore(<StoreProductPage />, '/store/caiden-vale');
+    const liveLd = JSON.parse(document.head.querySelector('script[data-store-jsonld]')?.textContent || '{}');
+    expect(liveLd.offers).toHaveLength(4);
+    expect(liveLd.offers[0].price).toBe('49.99');
   });
 });

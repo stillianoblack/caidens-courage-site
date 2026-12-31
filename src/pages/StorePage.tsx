@@ -54,7 +54,7 @@ export default function StorePage() {
     <div className="cc-brand-2027 cc-store min-h-screen">
       <StoreSeo
         title="Store | Caiden's Courage"
-        description="Hardcover, paperback, and bundle editions of Caiden Vale and the Focus Flame, with Focus Flame Academy as a separate offering."
+        description="Hardcover, paperback, and bundle editions of Caiden Vale and the Focus Flame, with Focus Flame Academy for families."
         path={STORE_PATH}
       />
       <CourageHeader />
@@ -64,11 +64,11 @@ export default function StorePage() {
             <p className="cc-store__kicker">The Courage Collection</p>
             <h1>Store</h1>
             <p className="cc-store__lede">
-              The graphic novel and companion editions, presented with the live catalog.
+              Hardcover, paperback, and companion editions of Caiden Vale and the Focus Flame.
             </p>
             {error ? (
               <p className="cc-store-status">
-                Live catalog settings could not be loaded. Prices below use the published catalog until the live settings return.
+                Current prices could not be confirmed. The amounts below are from the published catalog.
               </p>
             ) : null}
           </div>
@@ -92,7 +92,7 @@ export default function StorePage() {
                       <h3>{item.title}</h3>
                       <p>
                         {item.kind === 'academy'
-                          ? 'Membership is a separate offering'
+                          ? 'Educational experience'
                           : price
                             ? `${price}${status ? ` · ${status}` : ''}`
                             : status || 'See edition details'}

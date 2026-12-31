@@ -57,9 +57,13 @@
   padding: 1.5rem 0 3.5rem;
 }
 
-.cc-store__section h2 {
-  margin-bottom: 1.5rem;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+.cc-store__section h2,
+.cc-store-academy h2,
+.cc-store-reviews h2,
+.cc-store-related h2 {
+  margin: 0 0 1.6rem;
+  font-size: clamp(1.85rem, 3.4vw, 2.55rem);
+  line-height: 1.1;
 }
 
 .cc-store__grid {
@@ -95,7 +99,7 @@
 }
 
 .cc-store-card__image:not(.cc-store-card__image--hover) {
-  transform: scale(1.12);
+  transform: scale(1.14);
 }
 
 .cc-store-card__image--hover {
@@ -130,6 +134,10 @@
   padding: 1.5rem 0 3rem;
 }
 
+.cc-store-pdp > * {
+  min-width: 0;
+}
+
 .cc-store-pdp__photo {
   overflow: hidden;
   background: #fff;
@@ -140,7 +148,7 @@
   width: 100%;
   height: auto;
   object-fit: contain;
-  transform: scale(1.12);
+  transform: scale(1.14);
   transform-origin: center;
 }
 
@@ -148,10 +156,12 @@
   display: flex;
   flex-wrap: wrap;
   gap: 0.55rem;
+  max-width: 100%;
   margin-top: 0.85rem;
 }
 
 .cc-store-pdp__thumb {
+  flex: 0 0 auto;
   width: 4.25rem;
   height: 4.25rem;
   padding: 0;
@@ -166,7 +176,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform: scale(1.12);
+  transform: scale(1.14);
 }
 
 .cc-store-pdp__thumb[aria-pressed='true'] {
@@ -201,7 +211,7 @@
 
 .cc-store-editions {
   display: grid;
-  gap: 0.45rem;
+  gap: 0;
   margin: 1.35rem 0 0;
 }
 
@@ -209,8 +219,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  min-height: 44px;
-  padding: 0.55rem 0;
+  min-height: 48px;
+  padding: 0.7rem 0.85rem;
   border: 0;
   border-bottom: 1px solid rgba(12, 29, 50, 0.16);
   background: transparent;
@@ -221,6 +231,8 @@
 }
 
 .cc-store-edition[aria-checked='true'] {
+  background: rgba(12, 29, 50, 0.05);
+  box-shadow: inset 3px 0 0 var(--cc-heritage-navy);
   font-weight: 700;
 }
 
@@ -278,12 +290,32 @@
 }
 
 .cc-store-accordion summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   min-height: 44px;
   padding: 0.85rem 0;
   color: var(--cc-heritage-navy);
   font-family: var(--cc-serif);
   font-size: 1.15rem;
   cursor: pointer;
+  list-style: none;
+}
+
+.cc-store-accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.cc-store-accordion summary::after {
+  content: "+";
+  color: var(--cc-heritage-navy);
+  font-family: var(--cc-sans);
+  font-size: 1.15rem;
+  font-weight: 500;
+}
+
+.cc-store-accordion details[open] summary::after {
+  content: "−";
 }
 
 .cc-store-accordion p,
@@ -299,7 +331,8 @@
 }
 
 .cc-store-lifestyle {
-  padding: 1rem 0 3rem;
+  margin: 0;
+  padding: 0 0 3.5rem;
 }
 
 .cc-store-lifestyle img {
@@ -309,7 +342,8 @@
 }
 
 .cc-store-lifestyle figcaption {
-  padding: 1.4rem 1.1rem 0;
+  width: min(1120px, calc(100% - 40px));
+  margin: 1.4rem auto 0;
   color: var(--cc-heritage-navy);
   font-family: var(--cc-serif);
   font-size: clamp(1.5rem, 4vw, 2rem);
@@ -319,7 +353,7 @@
 .cc-store-academy,
 .cc-store-reviews,
 .cc-store-related {
-  padding: 0 0 3.5rem;
+  padding: 0 0 3.75rem;
 }
 
 .cc-store-academy p {
@@ -330,8 +364,14 @@
   line-height: 1.55;
 }
 
+.cc-store-reviews__grid {
+  display: grid;
+  gap: 0;
+}
+
 .cc-store-review {
-  padding: 1.2rem 0;
+  margin: 0;
+  padding: 1.4rem 0;
   border-top: 1px solid rgba(12, 29, 50, 0.12);
 }
 
@@ -339,12 +379,12 @@
   margin: 0;
   color: var(--cc-heritage-navy);
   font-family: var(--cc-serif);
-  font-size: 1.2rem;
+  font-size: 1.28rem;
   line-height: 1.4;
 }
 
 .cc-store-review footer {
-  margin-top: 0.55rem;
+  margin-top: 0.7rem;
   color: var(--cc-muted);
   font-size: 0.8rem;
 }
@@ -393,15 +433,32 @@
   }
 
   .cc-store-lifestyle figcaption {
+    width: min(1120px, calc(100% - 64px));
     text-align: left;
-    padding-left: 0;
+  }
+
+  .cc-store-reviews__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 2.4rem;
   }
 }
 
 @media (max-width: 767px) {
+  .cc-store-pdp {
+    gap: 1.25rem;
+    padding-top: 0;
+  }
+
   .cc-store-pdp__photo {
     width: calc(100% + 40px);
     margin-left: -20px;
     margin-right: -20px;
+  }
+
+  .cc-store-pdp__thumbs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 0.35rem;
+    -webkit-overflow-scrolling: touch;
   }
 }

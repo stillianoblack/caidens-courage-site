@@ -1,5 +1,5 @@
 import { BOOKSTORE_KEYS } from './bookstoreCatalog';
-import { SCHOOLS_PATH, STORE_CAIDEN_VALE_PATH } from './courageRoutes';
+import { PARENTS_PATH, STORE_CAIDEN_VALE_PATH } from './courageRoutes';
 
 export type StoreCategoryId = 'publishing' | 'academy' | 'apparel' | 'collectibles';
 
@@ -76,7 +76,7 @@ export const STORE_CATALOG_ITEMS: StoreCatalogItem[] = [
     category: 'academy',
     kind: 'academy',
     title: 'Focus Flame Academy',
-    href: SCHOOLS_PATH,
+    href: PARENTS_PATH,
     imageSrc: '/images/Caiden-vale-book/BookPreview_CaidenVale/focus_flame_academy.webp',
     imageAlt: 'Focus Flame Academy open on a laptop in a quiet study',
   },
@@ -165,6 +165,13 @@ export const STORE_REVIEWS = [
 
 export const STORE_LIFESTYLE_IMAGE = {
   src: '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20261230',
+  srcSet: [
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_960.webp?v=20261230 960w',
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1440.webp?v=20261230 1440w',
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1920.webp?v=20261230 1920w',
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20261230 2800w',
+  ].join(', '),
+  sizes: '100vw',
   alt: 'Illustrated Caiden reading in a leather armchair in a heritage library',
 };
 
