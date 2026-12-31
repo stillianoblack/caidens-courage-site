@@ -73,6 +73,8 @@ import {
   MyBooksPage,
   HolidayPage,
   ResourcesPage,
+  AcademyDiscoveryPage,
+  CourageClubPage,
   SchoolsPage,
   StoryHubPage,
   TheStoryPage,
@@ -145,11 +147,19 @@ import {
 } from './config/courageRoutes';
 import { kidPlayShellChildRoutes } from './routes/kidPlayShellChildRoutes';
 import { ENABLE_DEVELOPMENT_PREVIEWS } from './config/developmentPreview';
+import { ENABLE_PUBLIC_ARCHITECTURE_PREVIEW } from './config/publicArchitecturePreview';
 // Legacy /claim must resolve on the first commit. A lazy <Navigate> updates
 // the address bar and leaves the router on /claim, so the portal never mounts.
 import FamilyClaimByCodePage from './pages/FamilyClaimByCodePage';
 import FamilyClaimRedirect from './pages/FamilyClaimRedirect';
 import CourageStoreGate from './components/store/CourageStoreGate';
+import PreviewArchitectureRedirect from './components/courage/PreviewArchitectureRedirect';
+import {
+  ACADEMY_PATH,
+  COURAGE_CLUB_ACTIVITIES_PATH,
+  COURAGE_CLUB_COLORING_PATH,
+  COURAGE_CLUB_PATH,
+} from './config/courageRoutes';
 import { isCaidenValeHost } from './lib/siteHost';
 
 const AnalyticsRouteTracker = React.lazy(() => import('./components/analytics/AnalyticsRouteTracker'));
@@ -277,10 +287,39 @@ const appRouteChildren = (
       <Route path={STORY_MODE_PATH} element={<StoryQuestIntroPage />} />
       <Route path={`${STORY_MODE_PATH}/:chapterId`} element={<StoryModePage />} />
 
-      {/* Brave Mind Club */}
-      <Route path={BRAVE_MIND_CLUB_PATH} element={<ResourcesPage />} />
-      <Route path={BMC_COLORING_PATH} element={<ResourcesPage />} />
-      <Route path={BMC_ACTIVITIES_PATH} element={<ResourcesPage />} />
+      {/* Courage Club and legacy Brave Mind Club resource routes */}
+      {ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? (
+        <>
+          <Route path={ACADEMY_PATH} element={<AcademyDiscoveryPage />} />
+          <Route path={COURAGE_CLUB_PATH} element={<CourageClubPage />} />
+          <Route path={COURAGE_CLUB_COLORING_PATH} element={<CourageClubPage />} />
+          <Route path={COURAGE_CLUB_ACTIVITIES_PATH} element={<CourageClubPage />} />
+        </>
+      ) : null}
+      <Route
+        path={BRAVE_MIND_CLUB_PATH}
+        element={(
+          <PreviewArchitectureRedirect to={COURAGE_CLUB_PATH} preserveSearch>
+            <ResourcesPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
+      <Route
+        path={BMC_COLORING_PATH}
+        element={(
+          <PreviewArchitectureRedirect to={COURAGE_CLUB_COLORING_PATH} preserveSearch>
+            <ResourcesPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
+      <Route
+        path={BMC_ACTIVITIES_PATH}
+        element={(
+          <PreviewArchitectureRedirect to={COURAGE_CLUB_ACTIVITIES_PATH} preserveSearch>
+            <ResourcesPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
       <Route path={BMC_RESET_TOOLS_PATH} element={<B4ClickerPage />} />
 
       {/* Interactive */}
@@ -494,10 +533,50 @@ const appRouteChildren = (
       <Route path={STUDENT_GALLERY_PUBLIC_PATH} element={<StudentGalleryPublicPage />} />
       <Route path="/kids/games/b4-focus-flight" element={<B4FocusFlightPage />} />
       <Route path="/kids" element={<KidsHubPage />} />
-      <Route path="/parents" element={<ParentsPage />} />
-      <Route path="/teachers" element={<TeachersPage />} />
-      <Route path="/camps" element={<CampsPage />} />
-      <Route path="/schools" element={<SchoolsPage />} />
+      <Route
+        path="/parents"
+        element={(
+          <PreviewArchitectureRedirect to={`${ACADEMY_PATH}#families`}>
+            <ParentsPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
+      <Route
+        path="/teachers"
+        element={(
+          <PreviewArchitectureRedirect to={`${ACADEMY_PATH}#teachers`}>
+            <TeachersPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
+      <Route
+        path="/camps"
+        element={(
+          <PreviewArchitectureRedirect to={`${ACADEMY_PATH}#camps`}>
+            <CampsPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
+      <Route
+        path="/schools"
+        element={(
+          <PreviewArchitectureRedirect
+            to={`${ACADEMY_PATH}#schools`}
+            hashMap={{
+              pilot: 'pilot',
+              pricing: 'schools',
+              'teacher-resources': 'resources',
+              'training-guides': 'resources',
+              'who-its-for': 'schools',
+              benefits: 'schools',
+              'whats-included': 'schools',
+              'how-it-works': 'schools',
+            }}
+          >
+            <SchoolsPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
 
       {/* Private admin — not linked in public navigation */}
       <Route path={ADMIN_PORTAL_PATH} element={<AdminRouteLayout />}>

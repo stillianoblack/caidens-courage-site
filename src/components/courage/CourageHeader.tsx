@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation } from 'react-router-dom';
 import {
+  ACADEMY_PATH,
   PORTAL_PATH,
   SCHOOLS_PATH,
   STORY_BOOKS_PATH,
   STORY_PATH,
 } from '../../config/courageRoutes';
+import { ENABLE_PUBLIC_ARCHITECTURE_PREVIEW } from '../../config/publicArchitecturePreview';
 import {
   COURAGE_CC_ICON_SRC,
   COURAGE_WORDMARK_WHITE_SRC,
@@ -14,7 +16,7 @@ import {
 const PRIMARY_NAV = [
   { label: 'Home', to: '/', end: true },
   { label: 'Store', to: STORY_BOOKS_PATH },
-  { label: 'Academy', to: SCHOOLS_PATH },
+  { label: 'Academy', to: ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? ACADEMY_PATH : SCHOOLS_PATH },
   { label: 'Story', to: STORY_PATH },
 ] as const;
 

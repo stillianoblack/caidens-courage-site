@@ -26,7 +26,7 @@ const STORY_CARDS = [
   },
   {
     title: 'Books',
-    description: 'The graphic novel adventure that powers Focus Flame Academy and Brave Mind Club.',
+    description: 'The graphic novel adventure that powers Focus Flame Academy and The Courage Club.',
     cta: 'Explore Books',
     to: STORY_BOOKS_PATH,
     imageSrc: '/images/comic-book/Comic5_Coverpage_header_2.jpg',
@@ -46,7 +46,7 @@ export default function StoryHub() {
         eyebrow="Caiden Vale"
         title="Story World"
         description="Enter the world where the Focus Flame begins — a graphic novel adventure about courage, friendship, hidden worlds, and discovering inner strength."
-        supportingText="Caiden Vale is the story world behind Caiden's Courage™, Brave Mind Club, Focus Flame Lab, and Focus Flame Academy."
+        supportingText="Caiden Vale is the story world behind Caiden's Courage™, The Courage Club, Focus Flame Lab, and Focus Flame Academy."
       >
         <Button variant="primary" size="lg" as={Link} to={STORY_BOOKS_PATH} leftIconSrc={null} className="w-full sm:w-auto">
           Explore the Graphic Novel

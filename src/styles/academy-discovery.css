@@ -1,0 +1,209 @@
+/* Consolidated Focus Flame Academy discovery page. */
+
+.cc-academy-discovery-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #0c1d32;
+  min-height: 0;
+}
+
+.cc-academy-discovery-hero__image {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+  object-position: center;
+}
+
+.cc-academy-discovery-hero .cc-brand-caption--overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+}
+
+.cc-academy-audience-cards {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.55rem;
+  padding: 0.55rem 0.55rem 0;
+  background: #fff;
+}
+
+.cc-academy-audience-cards img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  object-position: center 18%;
+}
+
+.cc-academy-audience-cards article {
+  overflow: hidden;
+  background: #fff;
+}
+
+.cc-academy-audience-cards article > div {
+  padding: 1.4rem 1.1rem 2.2rem;
+  text-align: center;
+}
+
+.cc-academy-audience-cards h2 {
+  margin: 0 0 1.1rem;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: clamp(1.8rem, 3vw, 2.7rem);
+  line-height: 0.96;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-philosophy p:last-child {
+  margin: 1.3rem auto 0;
+  max-width: 36rem;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: rgba(12, 29, 50, 0.82);
+}
+
+.cc-academy-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1.5rem 0 0;
+}
+
+.cc-academy-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0.45rem 0.9rem;
+  border: 1px solid rgba(12, 29, 50, 0.18);
+  color: var(--cc-heritage-navy);
+  text-decoration: none;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.cc-academy-tabs a.is-active {
+  background: #0c1d32;
+  border-color: #0c1d32;
+  color: #f6f3eb;
+}
+
+.cc-academy-audience-panel {
+  margin-top: 1.75rem;
+}
+
+.cc-academy-plan__description,
+.cc-academy-plan__note {
+  margin: 0.8rem 0 0;
+  color: rgba(12, 29, 50, 0.78);
+  line-height: 1.5;
+}
+
+.cc-academy-club-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+  margin-top: 2rem;
+}
+
+.cc-academy-club-card {
+  display: block;
+  background: #f0eee6;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cc-academy-club-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  background: #d9e4ef;
+}
+
+.cc-academy-club-card h3,
+.cc-academy-club-card p {
+  margin: 0;
+  padding: 0 1rem;
+}
+
+.cc-academy-club-card h3 {
+  padding-top: 1rem;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: 1.8rem;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-club-card p {
+  padding-bottom: 1.2rem;
+  color: rgba(12, 29, 50, 0.78);
+}
+
+.cc-academy-club-cta {
+  display: flex;
+  justify-content: center;
+  margin-top: 2rem;
+}
+
+.cc-academy-play-links {
+  display: flex;
+  justify-content: center;
+  gap: 1.2rem;
+  margin-top: 1.2rem;
+}
+
+.cc-academy-play-links a,
+.cc-academy-text-link {
+  color: var(--cc-heritage-navy);
+}
+
+@media (min-width: 768px) {
+  .cc-academy-discovery-hero {
+    min-height: 52vh;
+  }
+
+  .cc-academy-discovery-hero__image {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+
+  .cc-academy-discovery-hero {
+    height: 52vh;
+  }
+}
+
+@media (max-width: 767px) {
+  .cc-academy-discovery-hero .cc-brand-caption--overlay {
+    position: static;
+    background: #fff;
+    padding: 1.4rem 1.1rem 1.8rem;
+    text-align: center;
+    align-items: center;
+  }
+
+  .cc-academy-discovery-hero .cc-brand-caption--overlay,
+  .cc-academy-discovery-hero .cc-brand-caption--overlay :is(h1, .cc-brand-kicker, .cc-brand-caption__support) {
+    color: var(--cc-heritage-navy);
+  }
+
+  .cc-academy-audience-cards,
+  .cc-academy-club-cards,
+  .cc-academy-pricing {
+    grid-template-columns: 1fr;
+  }
+
+  .cc-academy-tabs a,
+  .cc-academy-audience-cards .cc-academy-btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

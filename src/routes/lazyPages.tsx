@@ -8,6 +8,8 @@ export const GamesPage = lazy(() => import('../pages/GamesPage'));
 export const ClassicHomePage = lazy(() => import('../pages/ClassicHome'));
 export const KidsHubPage = lazy(() => import('../pages/KidsHub'));
 export const SchoolsPage = lazy(() => import('../pages/Schools'));
+export const AcademyDiscoveryPage = lazy(() => import('../pages/AcademyDiscoveryPage'));
+export const CourageClubPage = lazy(() => import('../pages/CourageClubPage'));
 export const ParentsPage = lazy(() => import('../pages/ParentsPage'));
 export const TeachersPage = lazy(() => import('../pages/TeachersPage'));
 export const CampsPage = lazy(() => import('../pages/CampsPage'));

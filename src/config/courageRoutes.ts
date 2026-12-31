@@ -14,6 +14,10 @@ export const STORY_MODE_PATH = '/story-mode';
 export const ARCADE_PREVIEW_PATH = '/preview/arcade';
 export const GAMES_PATH = '/games';
 
+export const ACADEMY_PATH = '/academy';
+export const COURAGE_CLUB_PATH = '/courage-club';
+export const COURAGE_CLUB_COLORING_PATH = '/courage-club/coloring-pages';
+export const COURAGE_CLUB_ACTIVITIES_PATH = '/courage-club/activities';
 export const BRAVE_MIND_CLUB_PATH = '/brave-mind-club';
 export const BMC_COLORING_PATH = '/brave-mind-club/coloring-pages';
 export const BMC_RESET_TOOLS_PATH = '/brave-mind-club/reset-tools';

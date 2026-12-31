@@ -5,6 +5,7 @@ import {
   BMC_COLORING_PATH,
   BMC_RESET_TOOLS_PATH,
   BRAVE_MIND_CLUB_PATH,
+  COURAGE_CLUB_PATH,
   FOCUS_FLAME_LAB_PATH,
   PARENTS_PATH,
   STORY_BOOKS_PATH,
@@ -15,6 +16,7 @@ import {
   SCHOOLS_PATH,
 } from '../../config/courageRoutes';
 import FooterLinkItem from './FooterLinkItem';
+import { ENABLE_PUBLIC_ARCHITECTURE_PREVIEW } from '../../config/publicArchitecturePreview';
 
 type FooterLink = {
   label: string;
@@ -40,7 +42,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
   {
     title: 'Kids',
     links: [
-      { label: 'Brave Mind Club', href: BRAVE_MIND_CLUB_PATH },
+      { label: ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? 'Courage Club' : 'Brave Mind Club', href: ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? COURAGE_CLUB_PATH : BRAVE_MIND_CLUB_PATH },
       {
         label: 'Focus Flame Adventures',
         href: FOCUS_FLAME_LAB_PATH,

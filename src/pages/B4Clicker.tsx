@@ -53,7 +53,7 @@ const units: Unit[] = [
 
 const B4Clicker: React.FC = () => {
   useEffect(() => {
-    document.title = "B-4 Reset Tools | Brave Mind Club";
+    document.title = "B-4 Reset Tools | The Courage Club";
   }, []);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -136,11 +136,11 @@ const B4Clicker: React.FC = () => {
 
       <SectionHero
         variant="compact"
-        eyebrow="Brave Mind Club"
+        eyebrow="The Courage Club"
         titleAccent="B-4"
         title="Reset Tools"
         description="B-4 Reset Tools help kids pause, name what they feel, and take one small step back toward calm."
-        supportingText="Powered by Brave Mind Club — free, story-powered focus resets for home and classroom."
+        supportingText="Powered by The Courage Club — free, story-powered focus resets for home and classroom."
         ctaLabel="Get your focus back"
         ctaOnClick={handleOpenModal}
       />

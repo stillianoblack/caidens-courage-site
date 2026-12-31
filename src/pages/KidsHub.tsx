@@ -26,7 +26,7 @@ const KidsHub: React.FC = () => {
         eyebrow="For Kids"
         titleAccent="Caiden's Courage"
         title="Kids"
-        description="Explore Brave Mind Club activities, printable resources, and pilot Focus Flame Adventures for courage and focus."
+        description="Explore Courage Club activities, printable resources, and pilot Focus Flame Adventures for courage and focus."
       >
         <PilotAccessButton
           label="Request Access"
@@ -79,9 +79,9 @@ const KidsHub: React.FC = () => {
           <KidsHubCard
             id="coloring-pages"
             title="Coloring Pages"
-            description="Printable pages from Brave Mind Club for calm focus, creativity, and character connection."
+            description="Printable pages from The Courage Club for calm focus, creativity, and character connection."
             imageSrc="/images/gallery/Caiden_Coloredpage.webp"
-            imageAlt="Brave Mind Club coloring page preview"
+            imageAlt="Courage Club coloring page preview"
             cta={
               <Button
                 variant="secondary"
@@ -98,9 +98,9 @@ const KidsHub: React.FC = () => {
           <KidsHubCard
             id="activities"
             title="Choose a Courage Mission"
-            description="Quick focus challenges, reflection prompts, and brave choice missions from Brave Mind Club."
+            description="Quick focus challenges, reflection prompts, and brave choice missions from The Courage Club."
             imageSrc="/images/camp-courage/stackworksheets.webp"
-            imageAlt="Brave Mind Club activity worksheets stack"
+            imageAlt="Courage Club activity worksheets stack"
             imageFit="contain"
             imagePosition="center"
             cta={
@@ -138,10 +138,10 @@ const KidsHub: React.FC = () => {
           />
 
           <KidsHubCard
-            title="Join Brave Mind Club"
+            title="Join The Courage Club"
             description="Browse the full library of free printables, worksheets, and activities for kids, parents, and educators."
             imageSrc="/images/caidenscourage/backgrounds/community-strategy-story-bg.webp"
-            imageAlt="Brave Mind Club community and printable resources"
+            imageAlt="Courage Club community and printable resources"
             cta={
               <Button variant="secondary" size="lg" as={Link} to={`${BRAVE_MIND_CLUB_PATH}#kids`} className="w-full sm:w-auto">
                 Join the Club
