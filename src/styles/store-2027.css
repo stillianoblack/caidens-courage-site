@@ -356,6 +356,17 @@
   padding: 0 0 3.75rem;
 }
 
+/* Editorial transition from the Academy campaign to the testimonials. */
+.cc-store .cc-store-reviews {
+  padding-top: 36px;
+}
+
+@media (min-width: 768px) {
+  .cc-store .cc-store-reviews {
+    padding-top: 72px;
+  }
+}
+
 .cc-store-academy p {
   max-width: 38rem;
   margin: 0.85rem 0 0;
