@@ -189,7 +189,7 @@ describe('courage editorial store', () => {
     const publishing = screen.getByRole('region', { name: 'The Essentials' });
     const cards = within(publishing).getAllByRole('link');
     expect(screen.queryByRole('heading', { name: 'Publishing' })).not.toBeInTheDocument();
-    ['Apparel', 'Collectibles', 'Focus Flame Academy'].forEach((label) => {
+    ['Apparel', 'Collectibles'].forEach((label) => {
       expect(screen.queryByRole('heading', { name: label })).not.toBeInTheDocument();
     });
     expect(cards.map((card) => [card.querySelector('h3')?.textContent, card.getAttribute('href')])).toEqual([
@@ -208,6 +208,15 @@ describe('courage editorial store', () => {
     expect(within(academy).getByText('Focus Flame Academy')).toBeInTheDocument();
     expect(within(academy).getByAltText(STORE_ACADEMY_IMAGE.alt)).toHaveAttribute('src', STORE_ACADEMY_IMAGE.src);
     expect(within(academy).getByRole('link', { name: 'Discover the Academy' })).toHaveAttribute('href', '/parents');
+    const purpose = screen.getByRole('region', { name: 'Every extraordinary mind deserves to be understood.' });
+    expect(within(purpose).getByText('The Purpose Behind Courage')).toBeInTheDocument();
+    expect(within(purpose).getByText(/the very things that made him different/)).toBeInTheDocument();
+    expect(within(purpose).getByText('Tarus D. Stills')).toBeInTheDocument();
+    expect(purpose.querySelector('a, button')).toBeNull();
+    const membership = screen.getByRole('region', { name: 'Focus Flame Academy.' });
+    expect(within(membership).getByText('A world of stories, games and guided adventures for extraordinary minds.')).toBeInTheDocument();
+    expect(within(membership).getByRole('link', { name: 'Explore Membership' })).toHaveAttribute('href', '/parents');
+    expect(within(membership).getByRole('link', { name: 'For Schools & Educators' })).toHaveAttribute('href', '/schools');
     expect(screen.queryByText('Educational experience')).not.toBeInTheDocument();
     expect(screen.queryByText('Digital Edition')).not.toBeInTheDocument();
     expect(STORE_CATALOG_ITEMS.some((item) => item.productKey === BOOKSTORE_KEYS.digitalEdition)).toBe(false);
@@ -257,6 +266,8 @@ describe('courage editorial store', () => {
     mockPreviewHost.mockReturnValue(false);
     renderStore(<StorePage />, '/store?apparel=preview');
     expect(screen.queryByRole('heading', { name: 'Wear Your Courage.' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Every extraordinary mind deserves to be understood.' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Explore Membership' })).toHaveAttribute('href', '/parents');
   });
 
   test('defaults the product page to hardcover and honors a card edition', () => {

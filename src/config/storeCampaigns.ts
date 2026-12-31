@@ -40,6 +40,22 @@ export const STORE_BANNER_IMAGE: StoreCampaignImage = {
   alt: 'A boy and a girl in heritage knitwear, each holding Caiden Vale and the Focus Flame',
 };
 
+/** Temporary heritage lifestyle photograph for the store membership feature. */
+export const STORE_MEMBERSHIP_IMAGE: StoreCampaignImage = {
+  src: '/images/Caiden-vale-book/BookPreview_CaidenVale/holding_b_4_1.webp',
+  srcSet: '/images/Caiden-vale-book/BookPreview_CaidenVale/holding_b_4_1.webp 1167w',
+  width: 1167,
+  height: 1366,
+  alt: 'A boy in a cream cable knit holding Caiden Vale and the Focus Flame',
+};
+
+/**
+ * Proposed store quote. Shown on isolated previews until the wording is approved.
+ */
+export function showStorePurposeQuote(previewHost: boolean) {
+  return previewHost;
+}
+
 /** Temporarily the library artwork; swap when dedicated store photography is supplied. */
 export const STORE_ACADEMY_IMAGE = campaignImage(
   'caiden_hertiage_livingroom',

@@ -10,8 +10,11 @@ import {
   STORE_ACADEMY_IMAGE,
   STORE_APPAREL_IMAGE,
   STORE_BANNER_IMAGE,
+  STORE_MEMBERSHIP_IMAGE,
   showStoreApparelPreview,
+  showStorePurposeQuote,
 } from '../config/storeCampaigns';
+import { PARENTS_PATH, SCHOOLS_PATH } from '../config/courageRoutes';
 import {
   publishedStoreCategories,
   STORE_CATALOG_ITEMS,
@@ -96,7 +99,9 @@ export default function StorePage() {
   const { byKey, loading, error } = useBookstoreCheckout();
   const { search } = useLocation();
   const hoverCapable = useHoverCapable();
-  const showApparel = showStoreApparelPreview(search, isCourageStorePreviewHost());
+  const previewHost = isCourageStorePreviewHost();
+  const showApparel = showStoreApparelPreview(search, previewHost);
+  const showPurposeQuote = showStorePurposeQuote(previewHost);
   const academy = STORE_CATALOG_ITEMS.find((item) => item.kind === 'academy');
   const collections = publishedStoreCategories().filter((category) => category.id !== 'academy');
 
@@ -202,6 +207,50 @@ export default function StorePage() {
             />
           </section>
         ) : null}
+
+        {showPurposeQuote ? (
+          <section className="cc-store-purpose" aria-labelledby="store-purpose-heading">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">The Purpose Behind Courage</p>
+            <h2 id="store-purpose-heading">Every extraordinary mind deserves to be understood.</h2>
+            <blockquote>
+              <p>
+                “I wanted my nephew to see that the very things that made him different could also become his greatest
+                strengths. Caiden's Courage grew from that belief.”
+              </p>
+              <footer>
+                <cite>Tarus D. Stills</cite>
+                <span>Creator of Caiden's Courage</span>
+              </footer>
+            </blockquote>
+          </section>
+        ) : null}
+
+        <section className="cc-store-membership" aria-labelledby="store-membership-heading">
+          <div className="cc-store-membership__media">
+            <img
+              src={STORE_MEMBERSHIP_IMAGE.src}
+              srcSet={STORE_MEMBERSHIP_IMAGE.srcSet}
+              width={STORE_MEMBERSHIP_IMAGE.width}
+              height={STORE_MEMBERSHIP_IMAGE.height}
+              alt={STORE_MEMBERSHIP_IMAGE.alt}
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+          <div className="cc-store-membership__copy">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">Focus Flame Academy</p>
+            <h2 id="store-membership-heading">Focus Flame Academy.</h2>
+            <p>A world of stories, games and guided adventures for extraordinary minds.</p>
+            <div className="cc-store-membership__actions">
+              <Link to={PARENTS_PATH} className="cc-brand-btn cc-store-btn--navy">
+                Explore Membership
+              </Link>
+              <Link to={SCHOOLS_PATH} className="cc-brand-link cc-store-membership__schools">
+                For Schools &amp; Educators
+              </Link>
+            </div>
+          </div>
+        </section>
 
         {showApparel ? (
           <section className="cc-brand-wear" aria-labelledby="store-apparel-heading">
