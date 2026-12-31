@@ -1100,6 +1100,7 @@
   --cc-muted: #5c564e;
   --cc-serif: "Cormorant Garamond", "Times New Roman", serif;
   --cc-sans: "Quicksand", "Nunito", system-ui, sans-serif;
+  --cc-header-h: 3.75rem;
   --cc-gutter: 16px;
   background: #fff;
   font-family: var(--cc-sans);
@@ -1107,16 +1108,24 @@
 
 .cc-portal-editorial .cc-portal-hero--gateway.cc-section-hero--courage {
   display: grid;
-  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
-  min-height: calc(100svh - var(--cc-header-h, 3.75rem));
+  grid-template-columns: minmax(0, 73fr) minmax(0, 27fr);
+  min-height: calc(100vh - var(--cc-header-h));
+  min-height: calc(100dvh - var(--cc-header-h));
   padding: 0;
   background: #fff;
   color: var(--cc-heritage-navy);
 }
 
-.cc-portal-editorial .cc-portal-hero--gateway::before,
-.cc-portal-editorial .cc-portal-b4Pass {
+.cc-portal-editorial .cc-portal-hero--gateway::before {
   display: none;
+}
+
+/* Original ambient B-4, routed through the open white band below the content. */
+.cc-portal-editorial .cc-portal-b4Pass {
+  grid-area: 1 / 1 / 2 / 2;
+  top: auto;
+  bottom: 0.5rem;
+  z-index: -1;
 }
 
 .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner {
@@ -1126,7 +1135,24 @@
   align-items: center;
   justify-content: center;
   max-width: none;
-  padding: clamp(2.5rem, 6vh, 4.5rem) clamp(1.5rem, 4vw, 4rem);
+  padding: clamp(2.5rem, 6vh, 4.5rem) calc(clamp(1.5rem, 4vw, 4rem) - 1vw);
+}
+
+/* Spacers keep the content centered and reserve the B-4 lane on short screens. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner::before,
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner::after {
+    content: '';
+    flex: 1 1 0;
+  }
+
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner::after {
+    min-height: max(0px, calc(clamp(3.2rem, 5vw, 5rem) * 0.56 + 2.6rem - clamp(2.5rem, 6vh, 4.5rem)));
+  }
+
+  .cc-portal-editorial .cc-portal-guide-stage {
+    flex-shrink: 0;
+  }
 }
 
 .cc-portal-editorial .cc-portal-guide-stage {
@@ -1278,6 +1304,7 @@
   grid-column: 2;
   grid-row: 1;
   position: relative;
+  z-index: 2;
   margin: 0;
   overflow: hidden;
   background: #f0eee6;
@@ -1342,6 +1369,7 @@
 
 @media (min-width: 900px) {
   .cc-portal-editorial {
+    --cc-header-h: 4rem;
     --cc-gutter: 24px;
   }
 }
@@ -1389,5 +1417,15 @@
 
   .cc-portal-library img {
     object-position: 76% center;
+  }
+}
+
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner {
+    padding-bottom: 4.25rem;
+  }
+
+  .cc-portal-editorial .cc-portal-b4Pass {
+    bottom: 0;
   }
 }
