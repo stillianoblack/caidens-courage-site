@@ -5,7 +5,8 @@ import { PilotAccessProvider } from '../../components/courage/PilotAccessProvide
 import BookstoreOffers from '../../components/bookstore/BookstoreOffers';
 import CourageStoreGate from '../../components/store/CourageStoreGate';
 import { BOOKSTORE_KEYS, VERIFIED_HARDCOVER_PAYMENT_LINK } from '../../config/bookstoreCatalog';
-import { STORE_CATALOG_ITEMS, STORE_EDITION_KEYS } from '../../config/storeCatalog';
+import { STORE_CATALOG_ITEMS, STORE_EDITION_KEYS, STORE_REVIEWS } from '../../config/storeCatalog';
+import { PDP_ACADEMY_IMAGE } from '../../config/storeCampaigns';
 import { STORE_ACADEMY_IMAGE, STORE_APPAREL_IMAGE, STORE_BANNER_IMAGE } from '../../config/storeCampaigns';
 import { startBookstoreCheckout } from '../bookstoreCheckout';
 import StorePage from '../../pages/StorePage';
@@ -272,6 +273,40 @@ describe('courage editorial store', () => {
 
     renderStore(<StoreProductPage />, '/store/caiden-vale?edition=paperback');
     expect(screen.getByRole('radio', { name: /Paperback \$30/ })).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('presents the Academy campaign and keeps Academy details in the accordion', () => {
+    liveCatalog();
+    renderStore(<StoreProductPage />, '/store/caiden-vale');
+
+    const academy = screen.getByRole('region', { name: /Different minds have\s+extraordinary powers\./ });
+    expect(within(academy).getByText('Focus Flame Academy')).toBeInTheDocument();
+    expect(within(academy).getByText('Inspired by a real kid learning to find his focus.')).toBeInTheDocument();
+    expect(within(academy).getByAltText(PDP_ACADEMY_IMAGE.alt)).toHaveAttribute('src', PDP_ACADEMY_IMAGE.src);
+    expect(within(academy).getByRole('link', { name: 'Discover the Academy' })).toHaveAttribute('href', '/parents');
+    expect(screen.queryByRole('heading', { level: 2, name: 'Focus Flame Academy' })).not.toBeInTheDocument();
+
+    const access = screen.getByText('Academy Access').closest('details') as HTMLElement;
+    expect(within(access).getByText(/B-4 and Focus Flame Academy give kids games/)).toBeInTheDocument();
+    expect(within(access).getByText(/Academy membership is sold separately/)).toBeInTheDocument();
+  });
+
+  test('lists the other editions and Academy under More from the collection', () => {
+    liveCatalog();
+    renderStore(<StoreProductPage />, '/store/caiden-vale?edition=paperback');
+
+    const related = screen.getByRole('region', { name: 'More from the collection' });
+    expect(within(related).getAllByRole('link').filter((link) => link.querySelector('h3')).map((link) => [link.querySelector('h3')?.textContent, link.getAttribute('href')])).toEqual([
+      ['Hardcover', '/store/caiden-vale?edition=hardcover#purchase'],
+      ['Hardcover Bundle', '/store/caiden-vale?edition=courage_adventure_bundle#purchase'],
+      ['Paperback Bundle', '/store/caiden-vale?edition=courage_adventure_paperback_bundle#purchase'],
+      ['Focus Flame Academy', '/parents'],
+    ]);
+    expect(screen.getByRole('link', { name: 'Back to the store' })).toHaveAttribute('href', '/store');
+    STORE_REVIEWS.forEach((review) => {
+      expect(screen.getByText(review.quote)).toBeInTheDocument();
+      expect(screen.getByText(review.attribution)).toBeInTheDocument();
+    });
   });
 
   test('opens approved hardcover checkout from the editorial purchase button', () => {

@@ -36,12 +36,13 @@
   }
 
   .cc-storefront .cc-storefront-banner .cc-brand-hero__image {
-    top: 50%;
+    top: 0;
     bottom: auto;
     height: auto;
     aspect-ratio: 7 / 4;
     object-fit: cover;
-    transform: translateY(-25%);
+    object-position: center top;
+    transform: translateY(-7%);
   }
 
   .cc-storefront .cc-storefront-banner .cc-brand-caption--overlay {
