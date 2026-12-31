@@ -1,7 +1,7 @@
 /* /store landing page. Builds on the shared brand-2027 campaign and retail system. */
 
 .cc-storefront .cc-storefront-banner {
-  background: #141318;
+  background: #0c1d32;
 }
 
 .cc-storefront .cc-brand-collection {
@@ -29,20 +29,23 @@
 }
 
 @media (min-width: 768px) {
-  /* About a quarter of the homepage hero (86-94vh), bounded so both faces stay in frame. */
+  /* The dedicated 4:1 panorama keeps its full composition and sets the banner height. */
   .cc-storefront .cc-storefront-banner {
     min-height: 0;
-    height: clamp(max(180px, 14.5vw), 23.5vh, max(180px, 18vw));
   }
 
   .cc-storefront .cc-storefront-banner .cc-brand-hero__image {
-    top: 0;
-    bottom: auto;
+    position: relative;
+    display: block;
     height: auto;
-    aspect-ratio: 7 / 4;
+    aspect-ratio: 4 / 1;
     object-fit: cover;
-    object-position: center top;
-    transform: translateY(-7%);
+    object-position: center;
+  }
+
+  /* Keep the caption inside the open navy field on the left of the panorama. */
+  .cc-storefront .cc-storefront-banner .cc-brand-caption__text {
+    max-width: 46%;
   }
 
   .cc-storefront .cc-storefront-banner .cc-brand-caption--overlay {
@@ -73,6 +76,12 @@
 @media (max-width: 767px) {
   .cc-storefront .cc-storefront-banner {
     background: #fff;
+  }
+
+  .cc-storefront .cc-storefront-banner .cc-brand-hero__image {
+    aspect-ratio: 4 / 1;
+    object-fit: cover;
+    object-position: center;
   }
 
   .cc-storefront .cc-brand-collection {

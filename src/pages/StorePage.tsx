@@ -120,7 +120,7 @@ export default function StorePage() {
           <CourageCampaignImage
             className="cc-brand-hero__image"
             {...STORE_BANNER_IMAGE}
-            sizes="(max-width: 767px) 200vw, 100vw"
+            sizes="100vw"
             {...{ fetchpriority: 'high' }}
             decoding="async"
           />

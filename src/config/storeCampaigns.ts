@@ -27,13 +27,18 @@ function campaignImage(
   };
 }
 
-export const STORE_BANNER_IMAGE = campaignImage(
-  'caiden-me-pose_stool',
-  [960, 1440, 1920],
-  { width: 2800, height: 1600 },
-  'The creator seated beside illustrated Caiden',
-  '20261230',
-);
+/** Panoramic store banner: the two heritage holding photographs on navy bookcloth. */
+export const STORE_BANNER_IMAGE: StoreCampaignImage = {
+  src: `${HEROES}/courage_heritage_banner.webp`,
+  srcSet: [
+    `${HEROES}/courage_heritage_banner_960.webp 960w`,
+    `${HEROES}/courage_heritage_banner_1920.webp 1920w`,
+    `${HEROES}/courage_heritage_banner.webp 3840w`,
+  ].join(', '),
+  width: 3840,
+  height: 960,
+  alt: 'A boy and a girl in heritage knitwear, each holding Caiden Vale and the Focus Flame',
+};
 
 /** Temporarily the library artwork; swap when dedicated store photography is supplied. */
 export const STORE_ACADEMY_IMAGE = campaignImage(
