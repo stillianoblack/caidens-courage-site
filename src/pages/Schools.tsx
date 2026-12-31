@@ -1,14 +1,15 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import PersonaMarketingPage from '../components/courage/PersonaMarketingPage';
-import Button from '../components/ui/Button';
+import CourageHeader from '../components/courage/CourageHeader';
+import CourageFooter from '../components/courage/CourageFooter';
+import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
+import CourageCampaignImage from '../components/courage/CourageCampaignImage';
+import { ACADEMY_HERO_IMAGE } from '../config/academyCampaigns';
 import { SCHOOLS_PAGE } from '../config/personaPages';
 import { BRAVE_MIND_CLUB_PATH, BMC_RESET_TOOLS_PATH } from '../config/courageRoutes';
-import {
-  trackContactFormStarted,
-  trackContactFormSubmitted,
-  trackSalesFunnel,
-} from '../lib/analytics';
+import useHashScroll from '../hooks/useHashScroll';
+import { trackContactFormStarted, trackContactFormSubmitted, trackCtaClick, trackSalesFunnel } from '../lib/analytics';
+import '../styles/academy-2027.css';
 
 const PILOT_IMAGE = '/images/camp-courage/stackworksheets.webp';
 
@@ -27,20 +28,12 @@ const TEACHER_RESOURCES = [
   'Facilitator guide',
 ] as const;
 
-function PersonaContainer({ children, className = '' }: { children: React.ReactNode; className?: string }) {
-  return (
-    <div className={`cc-courage-header-shell sm:px-6 lg:px-8 ${className}`.trim()}>
-      <div className="cc-site-container mx-auto">{children}</div>
-    </div>
-  );
-}
-
 function PilotRequestForm({ idPrefix = 'schools-pilot' }: { idPrefix?: string }) {
   const navigate = useNavigate();
 
   return (
     <form
-      className="space-y-4"
+      className="cc-academy-form"
       onSubmit={(e) => {
         e.preventDefault();
         trackContactFormSubmitted('/schools#pilot');
@@ -50,152 +43,255 @@ function PilotRequestForm({ idPrefix = 'schools-pilot' }: { idPrefix?: string })
     >
       {(['Name', 'Email', 'Organization', 'Role'] as const).map((label) => (
         <div key={label}>
-          <label htmlFor={`${idPrefix}-${label.toLowerCase()}`} className="block text-sm font-semibold text-navy-600">
-            {label}
-          </label>
+          <label htmlFor={`${idPrefix}-${label.toLowerCase()}`}>{label}</label>
           <input
             id={`${idPrefix}-${label.toLowerCase()}`}
             type={label === 'Email' ? 'email' : 'text'}
             name={label.toLowerCase()}
-            className="mt-1.5 h-12 w-full rounded-xl border border-navy-200 px-4 text-navy-600 focus:border-golden-500 focus:outline-none focus:ring-2 focus:ring-golden-500/30"
             placeholder={label === 'Email' ? 'you@school.org' : undefined}
             onFocus={() => trackContactFormStarted('/schools#pilot')}
           />
         </div>
       ))}
       <div>
-        <label htmlFor={`${idPrefix}-message`} className="block text-sm font-semibold text-navy-600">
-          Message
-        </label>
+        <label htmlFor={`${idPrefix}-message`}>Message</label>
         <textarea
           id={`${idPrefix}-message`}
           name="message"
           rows={4}
-          className="mt-1.5 w-full rounded-xl border border-navy-200 px-4 py-3 text-navy-600 focus:border-golden-500 focus:outline-none focus:ring-2 focus:ring-golden-500/30"
           placeholder="Tell us about your school, camp, or program…"
         />
       </div>
-      <Button type="submit" variant="primary" size="lg" className="w-full sm:w-auto">
+      <button type="submit" className="cc-brand-btn cc-academy-btn">
         Request Pilot Information
-      </Button>
-      <p className="text-sm text-navy-500">
+      </button>
+      <p className="cc-academy-form__note">
         Or email us at{' '}
-        <a href="mailto:stills@caidenscourage.com" className="font-semibold text-navy-700 underline">
-          stills@caidenscourage.com
-        </a>
+        <a href="mailto:stills@caidenscourage.com">stills@caidenscourage.com</a>
       </p>
     </form>
   );
 }
 
 export default function SchoolsPage() {
-  return (
-    <PersonaMarketingPage config={SCHOOLS_PAGE}>
-      {/* Pilot enrollment — preserved for legacy #pilot links */}
-      <section id="pilot" className="cc-schools-section cc-schools-section--large scroll-mt-24 bg-white">
-        <PersonaContainer>
-          <div className="cc-schools-section-heading">
-            <h2 className="font-display text-2xl font-extrabold text-navy-500 sm:text-3xl lg:text-4xl">
-              Now Enrolling Classroom &amp; Community Pilots
-            </h2>
-            <p className="mt-4 text-base text-navy-600 sm:text-lg lg:text-xl">
-              Bring Focus Flame Academy to your school, classroom, counseling group, camp, or youth program with guided
-              SEL experiences and story-powered learning tools.
-            </p>
-          </div>
+  useHashScroll();
+  const pricingViewedRef = useRef(false);
+  const page = SCHOOLS_PAGE;
 
-          <div className="cc-schools-pilot-form-layout">
-            <div className="min-w-0">
-              <h3 className="font-display text-xl font-bold text-navy-500 sm:text-2xl">What you&apos;ll receive</h3>
-              <ul className="mt-6 space-y-3">
+  useEffect(() => {
+    document.title = page.documentTitle;
+  }, [page.documentTitle]);
+
+  useEffect(() => {
+    const pricingSection = document.getElementById('pricing');
+    if (!pricingSection || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (pricingViewedRef.current) return;
+        if (entries.some((entry) => entry.isIntersecting)) {
+          pricingViewedRef.current = true;
+          trackSalesFunnel('pricing_viewed');
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 },
+    );
+
+    observer.observe(pricingSection);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="cc-brand-2027 cc-academy min-h-screen">
+      <CourageHeader />
+      <main>
+        <section className="cc-brand-hero cc-brand-hero--mobile-editorial cc-academy-hero" aria-labelledby="academy-hero-heading">
+          <CourageCampaignImage
+            className="cc-brand-hero__image"
+            {...ACADEMY_HERO_IMAGE}
+            sizes="100vw"
+            {...{ fetchpriority: 'high' }}
+            decoding="async"
+          />
+          <CourageCampaignCaption
+            overlay
+            tone="light"
+            eyebrow={page.eyebrow}
+            heading="Extraordinary minds belong here."
+            headingAs="h1"
+            headingId="academy-hero-heading"
+            support={page.heroSubtitle}
+            actions={
+              <>
+                <Link
+                  to={page.primaryCta.href}
+                  className="cc-brand-btn cc-brand-btn--solid"
+                  onClick={() => trackCtaClick(page.primaryCta.label, page.primaryCta.href)}
+                >
+                  {page.primaryCta.label}
+                </Link>
+                <Link
+                  to={page.secondaryCta.href}
+                  className="cc-brand-link"
+                  onClick={() => trackCtaClick(page.secondaryCta.label, page.secondaryCta.href)}
+                >
+                  {page.secondaryCta.label}
+                </Link>
+              </>
+            }
+          />
+        </section>
+
+        <section className="cc-academy-philosophy" aria-labelledby="academy-philosophy-heading">
+          <p className="cc-brand-kicker cc-brand-kicker--ink">Focus Flame Academy</p>
+          <h2 id="academy-philosophy-heading">{page.intro}</h2>
+        </section>
+
+        <section id="who-its-for" className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-audience-heading">
+          <div className="cc-academy-shell">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">Who it&apos;s for</p>
+            <h2 id="academy-audience-heading">Built for the people who guide extraordinary minds.</h2>
+            <ul className="cc-academy-audience">
+              {page.whoItsFor.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="benefits" className="cc-academy-section" aria-labelledby="academy-benefits-heading">
+          <div className="cc-academy-shell">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">Learning experience</p>
+            <h2 id="academy-benefits-heading">Benefits</h2>
+            <ul className="cc-academy-included">
+              {page.benefits.map((benefit) => (
+                <li key={benefit}>{benefit}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="whats-included" className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-included-heading">
+          <div className="cc-academy-shell">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">Program details</p>
+            <h2 id="academy-included-heading">What&apos;s included</h2>
+            <ul className="cc-academy-included">
+              {page.whatsIncluded.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        <section id="pricing" className="cc-academy-section" aria-labelledby="academy-pricing-heading">
+          <div className="cc-academy-shell">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">School and district licensing</p>
+            <h2 id="academy-pricing-heading">Pricing</h2>
+            <div className="cc-academy-pricing">
+              {page.pricing.map((tier) => (
+                <article key={tier.title} className={`cc-academy-plan${tier.featured ? ' cc-academy-plan--featured' : ''}`}>
+                  <h3>{tier.title}</h3>
+                  <p className="cc-academy-plan__price">{tier.price}</p>
+                  {tier.includes?.length ? (
+                    <ul>
+                      {tier.includes.map((item) => (
+                        <li key={item}>{item}</li>
+                      ))}
+                    </ul>
+                  ) : null}
+                  {tier.cta ? (
+                    <Link
+                      to={tier.cta.href}
+                      className="cc-brand-btn cc-academy-btn"
+                      onClick={() => trackCtaClick(tier.cta!.label, tier.cta!.href)}
+                    >
+                      {tier.cta.label}
+                    </Link>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="how-it-works" className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-pilot-heading">
+          <div className="cc-academy-shell">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">School pilot</p>
+            <h2 id="academy-pilot-heading">{page.howItWorksTitle}</h2>
+            <div className="cc-academy-groups">
+              {(page.howItWorks ?? []).map((item) => (
+                <details key={item.question} className="cc-academy-detail">
+                  <summary>{item.question}</summary>
+                  <p>{item.answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section id="pilot" className="cc-academy-section" aria-labelledby="academy-enroll-heading">
+          <div className="cc-academy-shell cc-academy-enroll">
+            <div>
+              <p className="cc-brand-kicker cc-brand-kicker--ink">Pilot enrollment</p>
+              <h2 id="academy-enroll-heading">Now Enrolling Classroom &amp; Community Pilots</h2>
+              <p className="cc-academy-lead">
+                Bring Focus Flame Academy to your school, classroom, counseling group, camp, or youth program with guided
+                SEL experiences and story-powered learning tools.
+              </p>
+              <h3>What you&apos;ll receive</h3>
+              <ul className="cc-academy-included">
                 {PILOT_RECEIVE.map((item) => (
-                  <li key={item} className="flex gap-3 text-base text-navy-600 sm:text-lg">
-                    <span className="mt-1 shrink-0 text-golden-600" aria-hidden>
-                      ✓
-                    </span>
-                    {item}
-                  </li>
+                  <li key={item}>{item}</li>
                 ))}
               </ul>
-              <figure className="mt-8 max-w-xs">
+              <figure className="cc-academy-pilot-figure">
                 <img
                   src={PILOT_IMAGE}
                   alt="Printable Caiden's Courage classroom SEL worksheets"
-                  className="block h-auto w-full object-contain"
                   loading="lazy"
                   decoding="async"
                 />
               </figure>
             </div>
-            <div className="cc-schools-pilot-form-panel">
-              <PilotRequestForm />
-            </div>
+            <PilotRequestForm />
           </div>
-        </PersonaContainer>
-      </section>
+        </section>
 
-      {/* Teacher resources — preserved for legacy #teacher-resources links */}
-      <section id="teacher-resources" className="cc-schools-section scroll-mt-24 border-y border-navy-100/80 bg-white">
-        <PersonaContainer>
-          <div className="cc-schools-section-heading">
-            <h2 className="font-display text-2xl font-extrabold text-navy-500 sm:text-3xl lg:text-4xl">Teacher resources</h2>
-            <p className="mt-4 text-base text-navy-600 sm:text-lg lg:text-xl">
+        <section id="teacher-resources" className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-resources-heading">
+          <div className="cc-academy-shell">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">Educator resources</p>
+            <h2 id="academy-resources-heading">Teacher resources and training</h2>
+            <p className="cc-academy-lead">
               Ready-to-use tools for classrooms, counseling groups, and small-group facilitation.
             </p>
-          </div>
-          <ul className="cc-schools-card-grid mt-8">
-            {TEACHER_RESOURCES.map((item) => (
-              <li key={item} className="flex items-center gap-3 rounded-2xl border border-navy-100 bg-cream px-6 py-5 text-base text-navy-600 sm:text-lg">
-                <span className="text-golden-600" aria-hidden>
-                  ✓
-                </span>
-                {item}
-              </li>
-            ))}
-          </ul>
-          <div className="mt-10 flex flex-wrap gap-4">
-            <Button variant="primary" size="lg" as={Link} to={`${BRAVE_MIND_CLUB_PATH}?type=teacher-pack`}>
-              Browse printable resources
-            </Button>
-            <Button variant="secondary" size="lg" as={Link} to="/teachers">
-              View Teacher Portal offer
-            </Button>
-            <Button variant="secondary" size="lg" as={Link} to={BMC_RESET_TOOLS_PATH}>
-              B-4 reset tools
-            </Button>
-          </div>
-        </PersonaContainer>
-      </section>
-
-      {/* Training & guides — preserved for legacy #training-guides links */}
-      <section id="training-guides" className="cc-schools-section cc-schools-section--compact scroll-mt-24">
-        <PersonaContainer>
-          <div className="cc-schools-final-cta-inner">
-            <h2 className="font-display text-2xl font-extrabold text-navy-500 sm:text-3xl lg:text-4xl">Training &amp; guides</h2>
-            <p className="mt-4 text-base text-navy-600 sm:text-lg lg:text-xl">
-              Simple guidance for using Caiden&apos;s Courage tools at home and in the classroom.
-            </p>
-            <div className="mt-8">
-              <Button variant="primary" size="lg" as={Link} to="/training-guides">
+            <ul className="cc-academy-included">
+              {TEACHER_RESOURCES.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+            <div className="cc-academy-resource-links">
+              <Link to={`${BRAVE_MIND_CLUB_PATH}?type=teacher-pack`} className="cc-brand-btn cc-academy-btn">
+                Browse printable resources
+              </Link>
+              <Link to="/teachers" className="cc-brand-link cc-academy-text-link">
+                View Teacher Portal offer
+              </Link>
+              <Link to={BMC_RESET_TOOLS_PATH} className="cc-brand-link cc-academy-text-link">
+                B-4 reset tools
+              </Link>
+            </div>
+            <div id="training-guides" className="cc-academy-training">
+              <h3>Training &amp; guides</h3>
+              <p>Simple guidance for using Caiden&apos;s Courage tools at home and in the classroom.</p>
+              <Link to="/training-guides" className="cc-brand-btn cc-academy-btn">
                 View training &amp; guides
-              </Button>
+              </Link>
             </div>
           </div>
-        </PersonaContainer>
-      </section>
-
-      <section className="cc-schools-section cc-schools-section--compact bg-white">
-        <PersonaContainer>
-          <figure className="cc-brand-academy-support cc-brand-academy-support--framed">
-            <img
-              src="/images/Caiden-vale-book/BookPreview_CaidenVale/focus_flame_academy.webp"
-              alt="Focus Flame Academy open on a laptop in a quiet study"
-              loading="lazy"
-              decoding="async"
-            />
-          </figure>
-        </PersonaContainer>
-      </section>
-    </PersonaMarketingPage>
+        </section>
+      </main>
+      <CourageFooter navy />
+    </div>
   );
 }

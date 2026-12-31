@@ -1,0 +1,344 @@
+/* Public Focus Flame Academy page for schools and districts. */
+
+.cc-academy {
+  background: #fff;
+  color: var(--cc-ink);
+}
+
+.cc-academy-hero {
+  min-height: 0;
+  background: #0c1d32;
+}
+
+.cc-academy-btn {
+  background: #0c1d32;
+  color: #f6f3eb;
+}
+
+.cc-academy-btn:hover {
+  background: #163152;
+}
+
+.cc-academy-philosophy {
+  padding: clamp(4.5rem, 9vw, 7.25rem) 1.5rem;
+  text-align: center;
+  background: #fff;
+}
+
+.cc-academy-philosophy h2 {
+  margin: 0 auto;
+  max-width: 22ch;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: clamp(1.9rem, 3.8vw, 3.1rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-section {
+  padding: clamp(3.5rem, 7vw, 5.75rem) 0;
+  background: #fff;
+  scroll-margin-top: 5.5rem;
+}
+
+.cc-academy-section--khaki {
+  background: #f0eee6;
+}
+
+.cc-academy-shell {
+  width: min(1120px, calc(100% - 2.5rem));
+  margin: 0 auto;
+}
+
+.cc-academy-section h2,
+.cc-academy-enroll h2,
+.cc-academy-training h3 {
+  margin: 0;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  line-height: 0.96;
+  letter-spacing: -0.02em;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-lead,
+.cc-academy-training p {
+  margin: 1rem 0 0;
+  max-width: 38rem;
+  font-size: 1rem;
+  line-height: 1.6;
+  color: rgba(12, 29, 50, 0.82);
+}
+
+.cc-academy-audience,
+.cc-academy-included {
+  list-style: none;
+  margin: 2rem 0 0;
+  padding: 0;
+}
+
+.cc-academy-audience {
+  display: grid;
+  gap: 0;
+  border-top: 1px solid rgba(12, 29, 50, 0.14);
+}
+
+.cc-academy-audience li {
+  padding: 1.15rem 0;
+  border-bottom: 1px solid rgba(12, 29, 50, 0.14);
+  font-family: var(--cc-serif);
+  font-size: clamp(1.35rem, 2.2vw, 1.8rem);
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-included {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 2rem;
+}
+
+.cc-academy-included li {
+  padding: 0.85rem 0;
+  border-bottom: 1px solid rgba(12, 29, 50, 0.12);
+  color: var(--cc-heritage-navy);
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.cc-academy-groups {
+  margin-top: 1.75rem;
+  border-top: 1px solid rgba(12, 29, 50, 0.14);
+}
+
+.cc-academy-detail {
+  border-bottom: 1px solid rgba(12, 29, 50, 0.14);
+}
+
+.cc-academy-detail summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 1.15rem 0;
+  font-family: var(--cc-serif);
+  font-size: clamp(1.25rem, 2vw, 1.6rem);
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-detail summary::-webkit-details-marker {
+  display: none;
+}
+
+.cc-academy-detail p {
+  margin: 0 0 1.15rem;
+  max-width: 40rem;
+  line-height: 1.55;
+  color: rgba(12, 29, 50, 0.82);
+}
+
+.cc-academy-pricing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin-top: 2rem;
+}
+
+.cc-academy-plan {
+  display: flex;
+  flex-direction: column;
+  padding: 2rem 1.75rem 1.75rem;
+  background: #fff;
+  border: 1px solid rgba(12, 29, 50, 0.16);
+}
+
+.cc-academy-plan--featured {
+  background: #f0eee6;
+}
+
+.cc-academy-plan h3 {
+  margin: 0;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: 2rem;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-plan__price {
+  margin: 0.7rem 0 0;
+  font-family: var(--cc-serif);
+  font-size: 1.7rem;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-plan ul {
+  margin: 1.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cc-academy-plan li {
+  padding: 0.55rem 0;
+  border-top: 1px solid rgba(12, 29, 50, 0.1);
+  color: rgba(12, 29, 50, 0.86);
+}
+
+.cc-academy-plan .cc-academy-btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+
+.cc-academy-enroll {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.92fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+.cc-academy-enroll h3 {
+  margin: 2rem 0 0;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: 1.6rem;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-pilot-figure {
+  margin: 1.75rem 0 0;
+  max-width: 16rem;
+}
+
+.cc-academy-pilot-figure img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.cc-academy-form {
+  display: grid;
+  gap: 1rem;
+  padding: 1.75rem;
+  background: #f0eee6;
+  border: 1px solid rgba(12, 29, 50, 0.12);
+}
+
+.cc-academy-form label {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-form input,
+.cc-academy-form textarea {
+  width: 100%;
+  border: 1px solid rgba(12, 29, 50, 0.22);
+  border-radius: 0;
+  background: #fff;
+  color: var(--cc-heritage-navy);
+  font: inherit;
+  padding: 0.8rem 0.9rem;
+}
+
+.cc-academy-form input:focus,
+.cc-academy-form textarea:focus {
+  outline: 2px solid #0c1d32;
+  outline-offset: 2px;
+}
+
+.cc-academy-form__note {
+  margin: 0;
+  font-size: 0.9rem;
+  color: rgba(12, 29, 50, 0.78);
+}
+
+.cc-academy-form__note a {
+  color: var(--cc-heritage-navy);
+  font-weight: 700;
+}
+
+.cc-academy-resource-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.4rem;
+  margin-top: 2rem;
+}
+
+.cc-academy-text-link {
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-training {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(12, 29, 50, 0.14);
+  scroll-margin-top: 5.5rem;
+}
+
+.cc-academy-training .cc-academy-btn {
+  margin-top: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  .cc-academy-hero .cc-brand-hero__image {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    object-position: 72% center;
+  }
+
+  .cc-academy-hero .cc-brand-caption__text {
+    max-width: 28rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .cc-academy-hero {
+    background: #fff;
+  }
+
+  .cc-academy-hero .cc-brand-hero__image {
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 78% center;
+  }
+
+  .cc-academy-philosophy,
+  .cc-academy-section {
+    padding-left: 0;
+    padding-right: 0;
+  }
+
+  .cc-academy-philosophy {
+    padding-top: 2.75rem;
+    padding-bottom: 3rem;
+  }
+
+  .cc-academy-philosophy h2,
+  .cc-academy-section h2 {
+    font-size: 2rem;
+  }
+
+  .cc-academy-included,
+  .cc-academy-pricing,
+  .cc-academy-enroll {
+    grid-template-columns: 1fr;
+  }
+
+  .cc-academy-plan .cc-academy-btn,
+  .cc-academy-form .cc-academy-btn,
+  .cc-academy-resource-links .cc-academy-btn {
+    width: 100%;
+  }
+
+  .cc-academy-resource-links,
+  .cc-academy-training {
+    text-align: left;
+  }
+}
