@@ -1091,3 +1091,163 @@
     transition: none;
   }
 }
+
+/* Portal entrance — editorial treatment scoped to /portal. */
+.cc-portal-editorial {
+  --cc-heritage-navy: #0c1d32;
+  --cc-parchment: #f6f3eb;
+  --cc-antique-gold: #c6a35b;
+  --cc-serif: "Cormorant Garamond", "Times New Roman", serif;
+  --cc-sans: "Quicksand", "Nunito", system-ui, sans-serif;
+  font-family: var(--cc-sans);
+}
+
+.cc-portal-editorial .cc-portal-hero--gateway.cc-section-hero--courage {
+  background:
+    url('../../public/images/backgrounds/backgroundFocusFlame.webp') 64% center / cover no-repeat,
+    #0c1d32;
+}
+
+.cc-portal-editorial .cc-portal-hero--gateway::before {
+  background: rgb(12 29 50 / 0.56);
+}
+
+.cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-glow,
+.cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-noise,
+.cc-portal-editorial .cc-portal-ambientMist {
+  display: none;
+}
+
+.cc-portal-editorial .cc-portal-hero--gateway .cc-portal-hero-inner {
+  padding-top: clamp(2.5rem, 6vh, 4.5rem);
+}
+
+.cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-title {
+  font-family: var(--cc-serif);
+  font-size: clamp(2.4rem, 4.6vw, 3.9rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: #f8f4ec;
+}
+
+.cc-portal-editorial .cc-portal-hero-atmosphere {
+  margin-top: 0.9rem;
+  color: rgb(248 244 236 / 0.88);
+  font-family: var(--cc-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card,
+.cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card--selector {
+  border: 0;
+  border-radius: 0;
+  background: var(--cc-parchment);
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.cc-portal-editorial .cc-portal-gatewayEyebrow {
+  color: rgb(12 29 50 / 0.7);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+
+.cc-portal-editorial .cc-portal-characterOption {
+  min-height: 0;
+}
+
+.cc-portal-editorial .cc-portal-characterPortrait,
+.cc-portal-editorial .cc-portal-characterPortrait .cc-portal-characterImage,
+.cc-portal-editorial .cc-portal-guideIntroImage {
+  border-radius: 0;
+}
+
+.cc-portal-editorial .cc-portal-characterPortrait--student,
+.cc-portal-editorial .cc-portal-characterPortrait--facilitator,
+.cc-portal-editorial .cc-portal-characterPortrait--parent {
+  background: #ece8de;
+}
+
+.cc-portal-editorial .cc-portal-characterOption.is-selected .cc-portal-characterPortrait,
+.cc-portal-editorial .cc-portal-characterOption[aria-pressed='true'] .cc-portal-characterPortrait,
+.cc-portal-editorial .cc-portal-characterOption:focus-visible .cc-portal-characterPortrait {
+  border-color: var(--cc-heritage-navy);
+  background: #ece8de;
+  box-shadow: none;
+}
+
+.cc-portal-editorial .cc-portal-characterOption:focus-visible,
+.cc-portal-editorial .cc-portal-back:focus-visible {
+  outline-color: var(--cc-heritage-navy);
+}
+
+.cc-portal-editorial .cc-portal-characterPill,
+.cc-portal-editorial .cc-portal-characterPill--facilitator,
+.cc-portal-editorial .cc-portal-characterPill--parent {
+  border-radius: 0;
+  background: var(--cc-heritage-navy);
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  box-shadow: none;
+}
+
+.cc-portal-editorial .cc-portal-characterText {
+  min-height: 0;
+  padding-top: 0.85rem;
+}
+
+.cc-portal-editorial .cc-portal-characterText small {
+  color: rgb(12 29 50 / 0.82);
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.cc-portal-editorial .cc-portal-selectedIntro h2,
+.cc-portal-editorial .cc-portal-formIntro h2 {
+  color: var(--cc-heritage-navy);
+  font-family: var(--cc-serif);
+  font-size: clamp(1.6rem, 2.2vw, 2rem);
+  font-weight: 500;
+  line-height: 1.1;
+}
+
+.cc-portal-editorial .cc-portal-back {
+  color: var(--cc-heritage-navy);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-size: 0.7rem;
+}
+
+.cc-portal-editorial .cc-portal-code-input {
+  border-radius: 0;
+}
+
+.cc-portal-editorial .cc-portal-access-card form button[type='submit'] {
+  border-radius: 0;
+}
+
+@media (max-width: 1023px) {
+  .cc-portal-editorial .cc-portal-hero--gateway.cc-section-hero--courage {
+    background:
+      url('../../public/images/backgrounds/backgroundFocusFlame.webp') 70% center / cover no-repeat,
+      #0c1d32;
+  }
+}
+
+@media (max-width: 639px) {
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-section-hero-title {
+    font-size: 2.3rem;
+  }
+
+  .cc-portal-editorial .cc-portal-hero--gateway .cc-portal-access-card {
+    padding: 1.25rem;
+    border-radius: 0;
+  }
+}

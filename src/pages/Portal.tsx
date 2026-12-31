@@ -105,7 +105,7 @@ const Portal: React.FC = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen flex-col overflow-x-clip bg-cream font-body">
+    <div className="cc-portal-editorial flex min-h-screen flex-col overflow-x-clip bg-cream font-body">
       <CourageHeader />
 
       <PortalHero
