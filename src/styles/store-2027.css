@@ -439,7 +439,7 @@
   letter-spacing: 0.02em;
 }
 
-.cc-store .cc-store-related .cc-brand-product__media--framed .cc-brand-product__image {
+.cc-store .cc-store-related .cc-brand-product__image--framed {
   transform: scale(1.12);
 }
 

@@ -5,6 +5,7 @@ import { SCHOOLS_PATH, STORY_BOOKS_PATH } from '../../config/courageRoutes';
 import { useBookstoreProducts } from '../../hooks/useBookstoreProducts';
 import { resolveBookstoreOffer } from '../../lib/bookstoreOffers';
 import { productLinks } from '../../config/externalLinks';
+import { RETAIL_THUMBNAILS } from '../../config/retailThumbnails';
 
 const COLLECTION_KEYS = [
   BOOKSTORE_KEYS.hardcover,
@@ -13,35 +14,34 @@ const COLLECTION_KEYS = [
   BOOKSTORE_KEYS.paperbackBundle,
 ] as const;
 
-const HOLDING_B4_2 = '/images/Caiden-vale-book/BookPreview_CaidenVale/holding_b_4_2.webp';
-const HOLDING_B4_1 = '/images/Caiden-vale-book/BookPreview_CaidenVale/holding_b_4_1.webp';
+const CINEMATIC = '/images/Caiden-vale-book/BookPreview_CaidenVale';
 
 const COLLECTION_IMAGES: Record<
   string,
   { src: string; alt: string; hoverSrc?: string; framed?: boolean }
 > = {
   [BOOKSTORE_KEYS.hardcover]: {
-    src: '/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp',
+    src: RETAIL_THUMBNAILS.hardcover,
     alt: 'Hardcover Caiden Vale and the Focus Flame resting on a leather chair',
-    hoverSrc: HOLDING_B4_2,
+    hoverSrc: `${CINEMATIC}/1_bookslide_video_1.webp`,
     framed: true,
   },
   [BOOKSTORE_KEYS.adventureBundle]: {
-    src: '/images/Caiden-vale-book/BookPreview_CaidenVale/hardbackbundle.webp',
+    src: RETAIL_THUMBNAILS.hardcoverBundle,
     alt: 'Hardcover Courage bundle with the graphic novel, workbook, and character pieces',
-    hoverSrc: HOLDING_B4_1,
+    hoverSrc: `${CINEMATIC}/hardbackbundle.webp`,
     framed: true,
   },
   [BOOKSTORE_KEYS.paperback]: {
-    src: '/images/Caiden-vale-book/BookPreview_CaidenVale/2_bookslide_opened_2.webp',
+    src: RETAIL_THUMBNAILS.paperback,
     alt: 'Opened paperback graphic novel on a leather ottoman',
-    hoverSrc: HOLDING_B4_2,
+    hoverSrc: `${CINEMATIC}/2_bookslide_opened_2.webp`,
     framed: true,
   },
   [BOOKSTORE_KEYS.paperbackBundle]: {
-    src: '/images/Caiden-vale-book/BookPreview_CaidenVale/5_workbook_opened.webp',
+    src: RETAIL_THUMBNAILS.paperbackBundle,
     alt: 'Courage Companion Activity Workbook included with the paperback bundle',
-    hoverSrc: HOLDING_B4_1,
+    hoverSrc: `${CINEMATIC}/5_workbook_opened.webp`,
     framed: true,
   },
 };
@@ -96,14 +96,14 @@ function ProductMedia({
 
   return (
     <div
-      className={`cc-brand-product__media${framed ? ' cc-brand-product__media--framed' : ''}`}
+      className="cc-brand-product__media"
       onMouseEnter={prepareHover}
       onFocus={prepareHover}
     >
       <img className="cc-brand-product__image" src={src} alt={alt} loading="lazy" decoding="async" />
       {hoverCapable && hoverReady && hoverSrc ? (
         <img
-          className="cc-brand-product__image cc-brand-product__image--hover"
+          className={`cc-brand-product__image cc-brand-product__image--hover${framed ? ' cc-brand-product__image--framed' : ''}`}
           src={hoverSrc}
           alt=""
           aria-hidden="true"
@@ -155,8 +155,9 @@ export default function CourageCollectionGrid() {
 
       <Link to={SCHOOLS_PATH} className="cc-brand-product">
         <ProductMedia
-          src="/images/Caiden-vale-book/BookPreview_CaidenVale/focus_flame_academy.webp"
+          src={RETAIL_THUMBNAILS.academy}
           alt="Focus Flame Academy open on a laptop in a quiet study"
+          hoverSrc={`${CINEMATIC}/focus_flame_academy.webp`}
           framed
           hoverCapable={hoverCapable}
         />

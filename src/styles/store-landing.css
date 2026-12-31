@@ -19,8 +19,8 @@
   line-height: 1.5;
 }
 
-/* Crops the baked blue frame on every product photo, including the workbook image. */
-.cc-storefront .cc-brand-product__media--framed .cc-brand-product__image {
+/* Crops the baked blue frame on the cinematic hover photographs, including the workbook image. */
+.cc-storefront .cc-brand-product__image--framed {
   transform: scale(1.12);
 }
 

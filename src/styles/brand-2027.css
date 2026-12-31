@@ -496,7 +496,8 @@
   opacity: 1;
 }
 
-.cc-brand-product__media--framed .cc-brand-product__image {
+/* Cinematic hover photographs carry a baked blue frame; the resting thumbnails do not. */
+.cc-brand-product__image--framed {
   transform: scale(1.1);
 }
 

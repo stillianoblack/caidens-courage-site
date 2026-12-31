@@ -24,7 +24,7 @@ const CHARACTERS = [
   {
     name: 'Charlie',
     src: '/images/caidenscourage/Game-Hub/characters/charlie-hotspot.webp',
-    hoverSrc: '/images/caidenscourage/hover%20states/charlie_hover_sketch.webp',
+    hoverSrc: '/images/caidenscourage/hover%20states/charlie_hover_sketch.webp?v=20261231',
     alt: 'Charlie character artwork',
   },
   {

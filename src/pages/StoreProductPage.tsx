@@ -102,11 +102,11 @@ function RelatedCard({
 
   return (
     <Link to={href} className="cc-brand-product" onMouseEnter={prepareHover} onFocus={prepareHover}>
-      <div className="cc-brand-product__media cc-brand-product__media--framed">
+      <div className="cc-brand-product__media">
         <img className="cc-brand-product__image" src={src} alt={alt} loading="lazy" decoding="async" />
         {hoverCapable && hoverReady && hoverSrc ? (
           <img
-            className="cc-brand-product__image cc-brand-product__image--hover"
+            className="cc-brand-product__image cc-brand-product__image--hover cc-brand-product__image--framed"
             src={hoverSrc}
             alt=""
             aria-hidden="true"
