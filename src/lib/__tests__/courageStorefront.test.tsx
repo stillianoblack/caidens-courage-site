@@ -1,11 +1,12 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { PilotAccessProvider } from '../../components/courage/PilotAccessProvider';
 import BookstoreOffers from '../../components/bookstore/BookstoreOffers';
 import CourageStoreGate from '../../components/store/CourageStoreGate';
 import { BOOKSTORE_KEYS, VERIFIED_HARDCOVER_PAYMENT_LINK } from '../../config/bookstoreCatalog';
 import { STORE_CATALOG_ITEMS, STORE_EDITION_KEYS } from '../../config/storeCatalog';
+import { STORE_ACADEMY_IMAGE, STORE_APPAREL_IMAGE, STORE_BANNER_IMAGE } from '../../config/storeCampaigns';
 import { startBookstoreCheckout } from '../bookstoreCheckout';
 import StorePage from '../../pages/StorePage';
 import StoreProductPage from '../../pages/StoreProductPage';
@@ -177,18 +178,80 @@ describe('courage editorial store', () => {
     liveCatalog();
     renderStore(<StorePage />);
 
-    expect(screen.getByRole('heading', { name: 'Store' })).toBeInTheDocument();
+    const banner = screen.getByRole('region', { name: 'The Courage Collection.' });
+    expect(within(banner).getByRole('heading', { level: 1, name: 'The Courage Collection.' })).toBeInTheDocument();
+    expect(within(banner).getByText("Caiden's Courage")).toBeInTheDocument();
+    expect(within(banner).getByText('For extraordinary minds and fearless hearts.')).toBeInTheDocument();
+    expect(within(banner).getByAltText(STORE_BANNER_IMAGE.alt)).toHaveAttribute('src', STORE_BANNER_IMAGE.src);
+    expect(within(banner).queryByRole('link')).not.toBeInTheDocument();
+
+    const publishing = screen.getByRole('region', { name: 'Publishing' });
+    const cards = within(publishing).getAllByRole('link');
+    expect(cards.map((card) => [card.querySelector('h3')?.textContent, card.getAttribute('href')])).toEqual([
+      ['Hardcover', '/store/caiden-vale?edition=hardcover'],
+      ['Hardcover Bundle', '/store/caiden-vale?edition=courage_adventure_bundle'],
+      ['Paperback', '/store/caiden-vale?edition=paperback'],
+      ['Paperback Bundle', '/store/caiden-vale?edition=courage_adventure_paperback_bundle'],
+    ]);
     expect(screen.getByRole('link', { name: /Hardcover Caiden Vale and the Focus Flame resting on a leather chair/ })).toHaveAttribute(
       'href',
       '/store/caiden-vale?edition=hardcover',
     );
     expect(screen.getByText('$49.99 · Pre-order')).toBeInTheDocument();
-    expect(screen.getAllByRole('heading', { name: 'Focus Flame Academy' }).length).toBeGreaterThan(0);
-    expect(screen.getByText('Educational experience')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Focus Flame Academy open on a laptop/ })).toHaveAttribute('href', '/parents');
+
+    const academy = screen.getByRole('region', { name: /Different minds have\s+extraordinary powers\./ });
+    expect(within(academy).getByText('Focus Flame Academy')).toBeInTheDocument();
+    expect(within(academy).getByAltText(STORE_ACADEMY_IMAGE.alt)).toHaveAttribute('src', STORE_ACADEMY_IMAGE.src);
+    expect(within(academy).getByRole('link', { name: 'Discover the Academy' })).toHaveAttribute('href', '/parents');
+    expect(screen.queryByText('Educational experience')).not.toBeInTheDocument();
     expect(screen.queryByText('Digital Edition')).not.toBeInTheDocument();
     expect(STORE_CATALOG_ITEMS.some((item) => item.productKey === BOOKSTORE_KEYS.digitalEdition)).toBe(false);
     expect(STORE_EDITION_KEYS).not.toContain(BOOKSTORE_KEYS.digitalEdition);
+  });
+
+  test('loads each edition hover image inside the same media container', () => {
+    liveCatalog();
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderStore(<StorePage />);
+      const cards = within(screen.getByRole('region', { name: 'Publishing' })).getAllByRole('link');
+      const editions = STORE_CATALOG_ITEMS.filter((item) => item.category === 'publishing');
+      cards.forEach((card, index) => {
+        const media = card.querySelector('.cc-brand-product__media') as HTMLElement;
+        expect(media.querySelectorAll('img')).toHaveLength(1);
+        fireEvent.mouseEnter(card);
+        expect(Array.from(media.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual([
+          editions[index].imageSrc,
+          editions[index].hoverSrc,
+        ]);
+      });
+    } finally {
+      window.matchMedia = original;
+    }
+  });
+
+  test('shows the apparel campaign only on request in previews, with nothing to buy', () => {
+    liveCatalog();
+    const { unmount } = renderStore(<StorePage />, '/store');
+    expect(screen.queryByRole('heading', { name: 'Wear Your Courage.' })).not.toBeInTheDocument();
+    unmount();
+
+    const preview = renderStore(<StorePage />, '/store?apparel=preview');
+    const apparel = screen.getByRole('region', { name: 'Wear Your Courage.' });
+    expect(within(apparel).getByText('Coming Soon')).toBeInTheDocument();
+    expect(within(apparel).getByAltText(STORE_APPAREL_IMAGE.alt)).toHaveAttribute('src', STORE_APPAREL_IMAGE.src);
+    expect(apparel.querySelector('a, button')).toBeNull();
+    preview.unmount();
+
+    mockPreviewHost.mockReturnValue(false);
+    renderStore(<StorePage />, '/store?apparel=preview');
+    expect(screen.queryByRole('heading', { name: 'Wear Your Courage.' })).not.toBeInTheDocument();
   });
 
   test('defaults the product page to hardcover and honors a card edition', () => {

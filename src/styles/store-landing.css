@@ -1,0 +1,88 @@
+/* /store landing page. Builds on the shared brand-2027 campaign and retail system. */
+
+.cc-storefront .cc-storefront-banner {
+  background: #141318;
+}
+
+.cc-storefront .cc-brand-collection {
+  padding: 3rem 0 4rem;
+}
+
+.cc-storefront .cc-brand-section__heading {
+  margin-bottom: 1.25rem;
+}
+
+.cc-storefront__status {
+  margin: 0 0 1.25rem;
+  color: var(--cc-muted);
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+/* Crops the baked blue frame on every product photo, including the workbook image. */
+.cc-storefront .cc-brand-product__media--framed .cc-brand-product__image {
+  transform: scale(1.12);
+}
+
+.cc-storefront .cc-brand-academy {
+  margin-top: 0;
+}
+
+@media (min-width: 768px) {
+  /* About a quarter of the homepage hero (86-94vh), bounded so both faces stay in frame. */
+  .cc-storefront .cc-storefront-banner {
+    min-height: 0;
+    height: clamp(max(180px, 14.5vw), 23.5vh, max(180px, 18vw));
+  }
+
+  .cc-storefront .cc-storefront-banner .cc-brand-hero__image {
+    top: 50%;
+    bottom: auto;
+    height: auto;
+    aspect-ratio: 7 / 4;
+    object-fit: cover;
+    transform: translateY(-25%);
+  }
+
+  .cc-storefront .cc-storefront-banner .cc-brand-caption--overlay {
+    padding-bottom: clamp(20px, 2vw, 32px);
+  }
+
+  .cc-storefront .cc-storefront-banner .cc-brand-caption h1 {
+    font-size: clamp(1.72rem, 3.2vw, 3rem);
+  }
+
+  .cc-storefront .cc-brand-wear {
+    margin-top: 32px;
+  }
+
+  /* This version of the knitwear triptych keeps its open navy panel on the right. */
+  .cc-storefront .cc-brand-wear .cc-brand-caption--overlay {
+    left: 55%;
+    width: auto;
+  }
+}
+
+@media (min-width: 1024px) {
+  .cc-storefront .cc-brand-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 767px) {
+  .cc-storefront .cc-storefront-banner {
+    background: #fff;
+  }
+
+  .cc-storefront .cc-brand-collection {
+    padding: 0.5rem 0 2.75rem;
+  }
+
+  .cc-storefront .cc-brand-product h3 {
+    font-size: 0.84rem;
+  }
+
+  .cc-storefront .cc-brand-product p {
+    font-size: 0.78rem;
+  }
+}

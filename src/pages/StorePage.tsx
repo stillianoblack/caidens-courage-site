@@ -1,15 +1,24 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
+import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
+import CourageCampaignImage from '../components/courage/CourageCampaignImage';
 import StoreSeo from '../components/store/StoreSeo';
 import { STORE_PATH } from '../config/courageRoutes';
+import {
+  STORE_ACADEMY_IMAGE,
+  STORE_APPAREL_IMAGE,
+  STORE_BANNER_IMAGE,
+  showStoreApparelPreview,
+} from '../config/storeCampaigns';
 import {
   publishedStoreCategories,
   STORE_CATALOG_ITEMS,
 } from '../config/storeCatalog';
 import { useBookstoreCheckout } from '../hooks/useBookstoreCheckout';
-import '../styles/store-2027.css';
+import { isCourageStorePreviewHost } from '../lib/courageStoreAccess';
+import '../styles/store-landing.css';
 
 function availabilityLabel(availability: string) {
   if (availability === 'in_stock') return 'In stock';
@@ -19,39 +28,74 @@ function availabilityLabel(availability: string) {
   return availability.replace(/_/g, ' ');
 }
 
-function StoreCardMedia({
+function useHoverCapable() {
+  const [hoverCapable, setHoverCapable] = useState(false);
+
+  useEffect(() => {
+    const media = window.matchMedia?.('(hover: hover) and (pointer: fine)');
+    if (!media) return undefined;
+    const update = () => setHoverCapable(media.matches);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, []);
+
+  return hoverCapable;
+}
+
+function StoreCard({
+  href,
   src,
   alt,
   hoverSrc,
+  hoverCapable,
+  children,
 }: {
+  href: string;
   src: string;
   alt: string;
   hoverSrc?: string;
+  hoverCapable: boolean;
+  children: React.ReactNode;
 }) {
   const [hoverReady, setHoverReady] = useState(false);
+  const prepareHover = () => {
+    if (hoverCapable && hoverSrc) setHoverReady(true);
+  };
+
   return (
-    <div
-      className="cc-store-card__media"
-      onMouseEnter={() => hoverSrc && setHoverReady(true)}
-      onFocus={() => hoverSrc && setHoverReady(true)}
-    >
-      <img className="cc-store-card__image" src={src} alt={alt} loading="lazy" decoding="async" />
-      {hoverReady && hoverSrc ? (
-        <img className="cc-store-card__image cc-store-card__image--hover" src={hoverSrc} alt="" aria-hidden="true" decoding="async" />
-      ) : null}
-    </div>
+    <Link to={href} className="cc-brand-product" onMouseEnter={prepareHover} onFocus={prepareHover}>
+      <div className="cc-brand-product__media cc-brand-product__media--framed">
+        <img className="cc-brand-product__image" src={src} alt={alt} loading="lazy" decoding="async" />
+        {hoverCapable && hoverReady && hoverSrc ? (
+          <img
+            className="cc-brand-product__image cc-brand-product__image--hover"
+            src={hoverSrc}
+            alt=""
+            aria-hidden="true"
+            decoding="async"
+          />
+        ) : null}
+      </div>
+      {children}
+    </Link>
   );
 }
 
 export default function StorePage() {
   const { byKey, loading, error } = useBookstoreCheckout();
+  const { search } = useLocation();
+  const hoverCapable = useHoverCapable();
+  const showApparel = showStoreApparelPreview(search, isCourageStorePreviewHost());
+  const academy = STORE_CATALOG_ITEMS.find((item) => item.kind === 'academy');
+  const collections = publishedStoreCategories().filter((category) => category.id !== 'academy');
 
   useEffect(() => {
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   }, []);
 
   return (
-    <div className="cc-brand-2027 cc-store min-h-screen">
+    <div className="cc-brand-2027 cc-storefront min-h-screen">
       <StoreSeo
         title="Store | Caiden's Courage"
         description="Hardcover, paperback, and bundle editions of Caiden Vale and the Focus Flame, with Focus Flame Academy for families."
@@ -59,51 +103,114 @@ export default function StorePage() {
       />
       <CourageHeader />
       <main>
-        <header className="cc-store__hero">
-          <div className="cc-store__inner">
-            <p className="cc-store__kicker">The Courage Collection</p>
-            <h1>Store</h1>
-            <p className="cc-store__lede">
-              Hardcover, paperback, and companion editions of Caiden Vale and the Focus Flame.
-            </p>
-            {error ? (
-              <p className="cc-store-status">
-                Current prices could not be confirmed. The amounts below are from the published catalog.
-              </p>
-            ) : null}
-          </div>
-        </header>
+        <section
+          className="cc-brand-hero cc-brand-hero--mobile-editorial cc-storefront-banner"
+          aria-labelledby="store-banner-heading"
+        >
+          <CourageCampaignImage
+            className="cc-brand-hero__image"
+            {...STORE_BANNER_IMAGE}
+            sizes="(max-width: 767px) 200vw, 100vw"
+            {...{ fetchpriority: 'high' }}
+            decoding="async"
+          />
+          <CourageCampaignCaption
+            overlay
+            tone="light"
+            eyebrow="Caiden's Courage"
+            heading="The Courage Collection."
+            headingAs="h1"
+            headingId="store-banner-heading"
+            support="For extraordinary minds and fearless hearts."
+          />
+        </section>
 
-        {publishedStoreCategories().map((category) => (
-          <section key={category.id} className="cc-store__section" aria-labelledby={`store-${category.id}`}>
-            <div className="cc-store__inner">
-              <h2 id={`store-${category.id}`}>{category.label}</h2>
-              <div
-                className={category.id === 'academy' ? 'cc-store__grid cc-store__grid--single' : 'cc-store__grid'}
-                aria-busy={loading}
-              >
+        {collections.map((category) => (
+          <section key={category.id} className="cc-brand-collection" aria-labelledby={`store-${category.id}`}>
+            <div className="cc-brand-retail">
+              <h2 id={`store-${category.id}`} className="cc-brand-section__heading">{category.label}</h2>
+              {error ? (
+                <p className="cc-storefront__status">
+                  Current prices could not be confirmed. The amounts below are from the published catalog.
+                </p>
+              ) : null}
+              <div className="cc-brand-grid" aria-busy={loading}>
                 {STORE_CATALOG_ITEMS.filter((item) => item.category === category.id).map((item) => {
                   const offer = item.productKey ? byKey[item.productKey] : null;
                   const price = offer?.priceLabel;
-                  const status = offer ? availabilityLabel(offer.availability) : item.kind === 'academy' ? 'Educational experience' : null;
+                  const status = offer ? availabilityLabel(offer.availability) : null;
                   return (
-                    <Link key={item.id} to={item.href} className="cc-store-card">
-                      <StoreCardMedia src={item.imageSrc} alt={item.imageAlt} hoverSrc={item.hoverSrc} />
+                    <StoreCard
+                      key={item.id}
+                      href={item.href}
+                      src={item.imageSrc}
+                      alt={item.imageAlt}
+                      hoverSrc={item.hoverSrc}
+                      hoverCapable={hoverCapable}
+                    >
                       <h3>{item.title}</h3>
                       <p>
-                        {item.kind === 'academy'
-                          ? 'Educational experience'
-                          : price
-                            ? `${price}${status ? ` · ${status}` : ''}`
-                            : status || 'See edition details'}
+                        {price
+                          ? `${price}${status ? ` · ${status}` : ''}`
+                          : status || 'See edition details'}
                       </p>
-                    </Link>
+                    </StoreCard>
                   );
                 })}
               </div>
             </div>
           </section>
         ))}
+
+        {academy ? (
+          <section className="cc-brand-academy" aria-labelledby="store-academy-heading">
+            <CourageCampaignImage
+              className="cc-brand-natural-image"
+              {...STORE_ACADEMY_IMAGE}
+              sizes="100vw"
+              loading="lazy"
+              decoding="async"
+            />
+            <CourageCampaignCaption
+              overlay
+              tone="light"
+              eyebrow="Focus Flame Academy"
+              heading={
+                <>
+                  Different minds have
+                  <br className="cc-brand-caption__desktop-break" />
+                  {' '}
+                  extraordinary powers.
+                </>
+              }
+              headingId="store-academy-heading"
+              actions={
+                <Link to={academy.href} className="cc-brand-btn cc-brand-btn--solid">
+                  Discover the Academy
+                </Link>
+              }
+            />
+          </section>
+        ) : null}
+
+        {showApparel ? (
+          <section className="cc-brand-wear" aria-labelledby="store-apparel-heading">
+            <CourageCampaignImage
+              className="cc-brand-natural-image"
+              {...STORE_APPAREL_IMAGE}
+              sizes="100vw"
+              loading="lazy"
+              decoding="async"
+            />
+            <CourageCampaignCaption
+              overlay
+              tone="light"
+              eyebrow="Coming Soon"
+              heading="Wear Your Courage."
+              headingId="store-apparel-heading"
+            />
+          </section>
+        ) : null}
       </main>
       <CourageFooter navy />
     </div>
