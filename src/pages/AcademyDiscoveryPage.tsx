@@ -1,7 +1,8 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
+import EditorialSectionNav from '../components/courage/EditorialSectionNav';
 import SchoolPilotRequestForm from '../components/courage/SchoolPilotRequestForm';
 import {
   ACADEMY_COMMON_ROOM_IMAGE,
@@ -16,20 +17,28 @@ import {
   FOCUS_FLAME_LAB_PATH,
   GAMES_PATH,
 } from '../config/courageRoutes';
-import useHashScroll from '../hooks/useHashScroll';
 import { paymentLinkCheckoutAllowed } from '../lib/checkoutEnvironment';
 import { trackCtaClick } from '../lib/analytics';
 import '../styles/academy-2027.css';
 import '../styles/academy-discovery.css';
+import '../styles/editorial-nav.css';
 
-const AUDIENCES = [
-  { id: 'families', label: 'Families', page: PARENTS_PAGE },
-  { id: 'teachers', label: 'Teachers', page: TEACHERS_PAGE },
-  { id: 'camps', label: 'Camps & Community Programs', page: CAMPS_PAGE },
-  { id: 'schools', label: 'Schools & Districts', page: SCHOOLS_PAGE },
+const ACADEMY_NAV = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'families', label: 'Families' },
+  { id: 'educators', label: 'Educators' },
+  { id: 'programs', label: 'Programs' },
+  { id: 'resources', label: 'Resources' },
 ] as const;
 
-type AudienceId = (typeof AUDIENCES)[number]['id'];
+const ACADEMY_HASH_ALIASES = {
+  philosophy: 'overview',
+  teachers: 'educators',
+  camps: 'programs',
+  schools: 'programs',
+  pilot: 'programs',
+  pricing: 'programs',
+};
 
 const LEARNING_GROUPS = [
   {
@@ -65,13 +74,6 @@ const LEARNING_GROUPS = [
     copy: SCHOOLS_PAGE.intro,
   },
 ] as const;
-
-function audienceFromHash(hash: string): AudienceId {
-  const value = hash.replace('#', '');
-  if (value === 'teachers' || value === 'camps' || value === 'schools' || value === 'families') return value;
-  if (value === 'pilot' || value === 'pricing') return 'schools';
-  return 'families';
-}
 
 function PricingCard({ tier }: { tier: PersonaPricingTier }) {
   const checkoutOpen = paymentLinkCheckoutAllowed();
@@ -144,18 +146,9 @@ function AudiencePanel({ page }: { page: PersonaPageConfig }) {
 }
 
 export default function AcademyDiscoveryPage() {
-  useHashScroll(88);
-  const { hash } = useLocation();
-  const [audience, setAudience] = useState<AudienceId>(() => audienceFromHash(hash));
-  const active = useMemo(() => AUDIENCES.find((item) => item.id === audience) ?? AUDIENCES[0], [audience]);
-
   useEffect(() => {
     document.title = "Focus Flame Academy | Caiden's Courage";
   }, []);
-
-  useEffect(() => {
-    setAudience(audienceFromHash(hash));
-  }, [hash]);
 
   return (
     <div className="cc-brand-2027 cc-academy cc-academy-discovery min-h-screen">
@@ -202,54 +195,25 @@ export default function AcademyDiscoveryPage() {
                 <div>
                   <p className="cc-brand-kicker cc-brand-kicker--ink">For Educators</p>
                   <h2>Inspire extraordinary minds.</h2>
-                  <a className="cc-brand-btn cc-academy-btn" href="#teachers">Explore Programs</a>
+                  <a className="cc-brand-btn cc-academy-btn" href="#educators">Explore Programs</a>
                 </div>
               </article>
             </>
           )}
         </section>
 
-        <section className="cc-academy-philosophy" aria-labelledby="academy-philosophy-heading">
-          <p className="cc-brand-kicker cc-brand-kicker--ink">Our Philosophy</p>
-          <h2 id="academy-philosophy-heading">Different minds have extraordinary powers.</h2>
-          <p>Storytelling, creativity and emotional awareness come together through meaningful learning experiences.</p>
-        </section>
+        <EditorialSectionNav
+          items={[...ACADEMY_NAV]}
+          ariaLabel="Academy sections"
+          aliases={ACADEMY_HASH_ALIASES}
+        />
 
-        <section id="offerings" className="cc-academy-section" aria-labelledby="academy-offerings-heading">
-          <div className="cc-academy-shell">
-            <h2 id="academy-offerings-heading">Find your Academy experience.</h2>
-            <div className="cc-academy-tabs" role="tablist" aria-label="Academy audiences">
-              {AUDIENCES.map((item) => (
-                <a
-                  key={item.id}
-                  id={item.id}
-                  role="tab"
-                  aria-selected={audience === item.id}
-                  className={audience === item.id ? 'is-active' : undefined}
-                  href={`#${item.id}`}
-                  onClick={() => setAudience(item.id)}
-                >
-                  {item.label}
-                </a>
-              ))}
-            </div>
-            <div id="families-panel" hidden={audience !== 'families'}>
-              {audience === 'families' ? <AudiencePanel page={PARENTS_PAGE} /> : null}
-            </div>
-            <div hidden={audience !== 'teachers'}>
-              {audience === 'teachers' ? <AudiencePanel page={TEACHERS_PAGE} /> : null}
-            </div>
-            <div hidden={audience !== 'camps'}>
-              {audience === 'camps' ? <AudiencePanel page={CAMPS_PAGE} /> : null}
-            </div>
-            <div hidden={audience !== 'schools'}>
-              {audience === 'schools' ? <AudiencePanel page={SCHOOLS_PAGE} /> : null}
-            </div>
-            <p className="cc-academy-lead">{active.page.intro}</p>
+        <section id="overview" className="cc-academy-section" aria-labelledby="academy-philosophy-heading">
+          <div className="cc-academy-philosophy">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">Our Philosophy</p>
+            <h2 id="academy-philosophy-heading">Different minds have extraordinary powers.</h2>
+            <p>Storytelling, creativity and emotional awareness come together through meaningful learning experiences.</p>
           </div>
-        </section>
-
-        <section className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-learning-heading">
           <div className="cc-academy-shell">
             <p className="cc-brand-kicker cc-brand-kicker--ink">The Academy experience</p>
             <h2 id="academy-learning-heading">Learning through story, focus, and reflection.</h2>
@@ -264,8 +228,43 @@ export default function AcademyDiscoveryPage() {
           </div>
         </section>
 
-        <section id="pilot" className="cc-academy-section" aria-labelledby="academy-enroll-heading">
-          <div className="cc-academy-shell cc-academy-enroll">
+        <section id="families" className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-families-heading">
+          <div className="cc-academy-shell">
+            <h2 id="academy-families-heading">Find your Academy experience.</h2>
+            <p className="cc-academy-lead">Families</p>
+            <AudiencePanel page={PARENTS_PAGE} />
+            <p className="cc-academy-lead">{PARENTS_PAGE.intro}</p>
+          </div>
+        </section>
+
+        <section id="educators" className="cc-academy-section" aria-labelledby="academy-educators-heading">
+          <span id="teachers" className="cc-academy-hash-alias" />
+          <div className="cc-academy-shell">
+            <h2 id="academy-educators-heading">Teacher memberships and classroom resources.</h2>
+            <AudiencePanel page={TEACHERS_PAGE} />
+            <p className="cc-academy-lead">{TEACHERS_PAGE.intro}</p>
+            <div className="cc-academy-resource-links">
+              <Link to={`${COURAGE_CLUB_PATH}?type=teacher-pack`} className="cc-brand-btn cc-academy-btn">Browse printable resources</Link>
+              <Link to="/teachers" className="cc-brand-link cc-academy-text-link">View Teacher Portal offer</Link>
+              <Link to={BMC_RESET_TOOLS_PATH} className="cc-brand-link cc-academy-text-link">B-4 reset tools</Link>
+              <Link to="/training-guides" className="cc-brand-btn cc-academy-btn">View training &amp; guides</Link>
+            </div>
+          </div>
+        </section>
+
+        <section id="programs" className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-programs-heading">
+          <span id="camps" className="cc-academy-hash-alias" />
+          <span id="schools" className="cc-academy-hash-alias" />
+          <div className="cc-academy-shell">
+            <h2 id="academy-programs-heading">Camps, schools, and community programs.</h2>
+            <h3 className="cc-academy-subhead">Camps &amp; Community Programs</h3>
+            <AudiencePanel page={CAMPS_PAGE} />
+            <p className="cc-academy-lead">{CAMPS_PAGE.intro}</p>
+            <h3 className="cc-academy-subhead">Schools &amp; Districts</h3>
+            <AudiencePanel page={SCHOOLS_PAGE} />
+            <p className="cc-academy-lead">{SCHOOLS_PAGE.intro}</p>
+          </div>
+          <div id="pilot" className="cc-academy-shell cc-academy-enroll">
             <div>
               <p className="cc-brand-kicker cc-brand-kicker--ink">School and district inquiries</p>
               <h2 id="academy-enroll-heading">Now Enrolling Classroom &amp; Community Pilots</h2>
@@ -284,20 +283,7 @@ export default function AcademyDiscoveryPage() {
           </div>
         </section>
 
-        <section id="resources" className="cc-academy-section cc-academy-section--khaki" aria-labelledby="academy-resources-heading">
-          <div className="cc-academy-shell">
-            <p className="cc-brand-kicker cc-brand-kicker--ink">Educator resources</p>
-            <h2 id="academy-resources-heading">Teacher resources and training</h2>
-            <div className="cc-academy-resource-links">
-              <Link to={`${COURAGE_CLUB_PATH}?type=teacher-pack`} className="cc-brand-btn cc-academy-btn">Browse printable resources</Link>
-              <Link to="/teachers" className="cc-brand-link cc-academy-text-link">View Teacher Portal offer</Link>
-              <Link to={BMC_RESET_TOOLS_PATH} className="cc-brand-link cc-academy-text-link">B-4 reset tools</Link>
-              <Link to="/training-guides" className="cc-brand-btn cc-academy-btn">View training &amp; guides</Link>
-            </div>
-          </div>
-        </section>
-
-        <section className="cc-academy-section" aria-labelledby="academy-club-heading">
+        <section id="resources" className="cc-academy-section" aria-labelledby="academy-club-heading">
           <div className="cc-academy-shell">
             <p className="cc-brand-kicker cc-brand-kicker--ink">The Courage Club</p>
             <h2 id="academy-club-heading">Made for minds that wander.</h2>

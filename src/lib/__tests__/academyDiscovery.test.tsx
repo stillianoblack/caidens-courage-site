@@ -28,25 +28,19 @@ describe('academy discovery and courage club', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Extraordinary minds belong here.' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Explore Memberships' })).toHaveAttribute('href', '#families');
-    expect(screen.getByRole('link', { name: 'Explore Programs' })).toHaveAttribute('href', '#teachers');
-    expect(screen.getByRole('tab', { name: 'Teachers' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('link', { name: 'Explore Programs' })).toHaveAttribute('href', '#educators');
+    expect(screen.getByRole('navigation', { name: 'Academy sections' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Educators' })).toHaveAttribute('href', '#educators');
     expect(screen.getByText(TEACHERS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Request Teacher Access' })).toHaveAttribute(
       'href',
       TEACHERS_PAGE.pricing[0].cta!.href,
     );
-    expect(screen.queryByText(PARENTS_PAGE.pricing[0].price)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Families' }));
     expect(screen.getByText(PARENTS_PAGE.pricing[0].price)).toBeInTheDocument();
-    expect(screen.getByText(PARENTS_PAGE.pricing[1].price)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Camps & Community Programs' }));
+    expect(screen.getAllByText(PARENTS_PAGE.pricing[1].price).length).toBeGreaterThan(0);
     expect(screen.getByText(CAMPS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getByText(CAMPS_PAGE.pricing[1].price)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Start Camp Pilot' })).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('tab', { name: 'Schools & Districts' }));
     expect(screen.getByText(SCHOOLS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Request School Pilot' })).toHaveAttribute(
       'href',
