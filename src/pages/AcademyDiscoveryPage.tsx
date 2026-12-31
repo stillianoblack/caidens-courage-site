@@ -2,11 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
-import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
-import CourageCampaignImage from '../components/courage/CourageCampaignImage';
 import SchoolPilotRequestForm from '../components/courage/SchoolPilotRequestForm';
 import {
-  ACADEMY_DISCOVERY_HERO_IMAGE,
+  ACADEMY_COMMON_ROOM_IMAGE,
   ACADEMY_EDUCATOR_IMAGE,
   ACADEMY_FAMILY_IMAGE,
 } from '../config/academyCampaigns';
@@ -163,42 +161,52 @@ export default function AcademyDiscoveryPage() {
     <div className="cc-brand-2027 cc-academy cc-academy-discovery min-h-screen">
       <CourageHeader />
       <main>
-        <section className="cc-academy-discovery-hero" aria-labelledby="academy-discovery-heading">
-          <CourageCampaignImage
-            className="cc-academy-discovery-hero__image"
-            {...ACADEMY_DISCOVERY_HERO_IMAGE}
-            sizes="100vw"
-            {...{ fetchpriority: 'high' }}
-            decoding="async"
-          />
-          <CourageCampaignCaption
-            overlay
-            tone="light"
-            eyebrow="Focus Flame Academy"
-            heading="Extraordinary minds belong here."
-            headingAs="h1"
-            headingId="academy-discovery-heading"
-            support="Discover your strengths. Find your focus. Become who you are."
-          />
-        </section>
-
-        <section className="cc-academy-audience-cards" aria-label="Academy audiences">
-          <article>
-            <img src={ACADEMY_FAMILY_IMAGE.src} width={ACADEMY_FAMILY_IMAGE.width} height={ACADEMY_FAMILY_IMAGE.height} alt={ACADEMY_FAMILY_IMAGE.alt} />
-            <div>
-              <p className="cc-brand-kicker cc-brand-kicker--ink">For Families</p>
-              <h2>Courage begins at home.</h2>
-              <a className="cc-brand-btn cc-academy-btn" href="#families">Explore Memberships</a>
-            </div>
-          </article>
-          <article>
-            <img src={ACADEMY_EDUCATOR_IMAGE.src} width={ACADEMY_EDUCATOR_IMAGE.width} height={ACADEMY_EDUCATOR_IMAGE.height} alt={ACADEMY_EDUCATOR_IMAGE.alt} />
-            <div>
-              <p className="cc-brand-kicker cc-brand-kicker--ink">For Educators</p>
-              <h2>Inspire extraordinary minds.</h2>
-              <a className="cc-brand-btn cc-academy-btn" href="#teachers">Explore Programs</a>
-            </div>
-          </article>
+        <section className="cc-academy-editorial-hero" aria-labelledby="academy-discovery-heading">
+          <div className="cc-academy-editorial-hero__intro">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">Focus Flame Academy</p>
+            <h1 id="academy-discovery-heading">Extraordinary minds belong here.</h1>
+            <p>Discover your strengths. Find your focus. Become who you are.</p>
+          </div>
+          {ACADEMY_COMMON_ROOM_IMAGE ? (
+            <figure className="cc-academy-editorial-hero__campaign">
+              <img
+                src={ACADEMY_COMMON_ROOM_IMAGE.src}
+                srcSet={ACADEMY_COMMON_ROOM_IMAGE.srcSet}
+                width={ACADEMY_COMMON_ROOM_IMAGE.width}
+                height={ACADEMY_COMMON_ROOM_IMAGE.height}
+                alt={ACADEMY_COMMON_ROOM_IMAGE.alt}
+              />
+            </figure>
+          ) : (
+            <>
+              <article className="cc-academy-editorial-hero__audience">
+                <img
+                  src={ACADEMY_FAMILY_IMAGE.src}
+                  width={ACADEMY_FAMILY_IMAGE.width}
+                  height={ACADEMY_FAMILY_IMAGE.height}
+                  alt={ACADEMY_FAMILY_IMAGE.alt}
+                />
+                <div>
+                  <p className="cc-brand-kicker cc-brand-kicker--ink">For Families</p>
+                  <h2>Courage begins at home.</h2>
+                  <a className="cc-brand-btn cc-academy-btn" href="#families">Explore Memberships</a>
+                </div>
+              </article>
+              <article className="cc-academy-editorial-hero__audience">
+                <img
+                  src={ACADEMY_EDUCATOR_IMAGE.src}
+                  width={ACADEMY_EDUCATOR_IMAGE.width}
+                  height={ACADEMY_EDUCATOR_IMAGE.height}
+                  alt={ACADEMY_EDUCATOR_IMAGE.alt}
+                />
+                <div>
+                  <p className="cc-brand-kicker cc-brand-kicker--ink">For Educators</p>
+                  <h2>Inspire extraordinary minds.</h2>
+                  <a className="cc-brand-btn cc-academy-btn" href="#teachers">Explore Programs</a>
+                </div>
+              </article>
+            </>
+          )}
         </section>
 
         <section className="cc-academy-philosophy" aria-labelledby="academy-philosophy-heading">

@@ -1,62 +1,72 @@
 /* Consolidated Focus Flame Academy discovery page. */
 
-.cc-academy-discovery-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  background: #0c1d32;
+.cc-academy-editorial-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 30fr) minmax(0, 35fr) minmax(0, 35fr);
+  grid-template-rows: auto auto;
+  gap: 0.55rem;
+  min-height: 75vh;
+  padding: 0.55rem;
+  background: #fff;
+  align-items: stretch;
+}
+
+.cc-academy-editorial-hero__intro {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  grid-row: 1;
+  padding: 1.5rem 1.4rem 1.8rem;
+}
+
+.cc-academy-editorial-hero__intro h1,
+.cc-academy-editorial-hero__audience h2 {
+  margin: 0;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-academy-editorial-hero__intro h1 {
+  font-size: clamp(2.1rem, 3.4vw, 3.4rem);
+  line-height: 0.96;
+}
+
+.cc-academy-editorial-hero__intro p:last-child {
+  margin: 1rem 0 0;
+  max-width: 22rem;
+  color: var(--cc-heritage-navy);
+  line-height: 1.55;
+}
+
+.cc-academy-editorial-hero__audience,
+.cc-academy-editorial-hero__campaign {
+  display: grid;
+  grid-template-rows: subgrid;
+  grid-row: span 2;
+  margin: 0;
+  background: #fff;
   min-height: 0;
 }
 
-.cc-academy-discovery-hero__image {
+.cc-academy-editorial-hero__audience img,
+.cc-academy-editorial-hero__campaign img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 2 / 1;
-  object-fit: cover;
-  object-position: center;
+  object-fit: contain;
+  object-position: center top;
 }
 
-.cc-academy-discovery-hero .cc-brand-caption--overlay {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-}
-
-.cc-academy-audience-cards {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.55rem;
-  padding: 0.55rem 0.55rem 0;
-  background: #fff;
-}
-
-.cc-academy-audience-cards img {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
-  object-fit: cover;
-  object-position: center 18%;
-}
-
-.cc-academy-audience-cards article {
-  overflow: hidden;
-  background: #fff;
-}
-
-.cc-academy-audience-cards article > div {
-  padding: 1.4rem 1.1rem 2.2rem;
+.cc-academy-editorial-hero__audience > div {
+  padding: 1.15rem 0.4rem 0.4rem;
   text-align: center;
 }
 
-.cc-academy-audience-cards h2 {
-  margin: 0 0 1.1rem;
-  font-family: var(--cc-serif);
-  font-weight: 500;
-  font-size: clamp(1.8rem, 3vw, 2.7rem);
-  line-height: 0.96;
-  color: var(--cc-heritage-navy);
+.cc-academy-editorial-hero__audience h2 {
+  margin: 0 0 1rem;
+  font-size: clamp(1.55rem, 2.2vw, 2.2rem);
+  line-height: 0.98;
 }
 
 .cc-academy-philosophy p:last-child {
@@ -164,45 +174,43 @@
   color: var(--cc-heritage-navy);
 }
 
-@media (min-width: 768px) {
-  .cc-academy-discovery-hero {
-    min-height: 52vh;
-  }
-
-  .cc-academy-discovery-hero__image {
-    position: absolute;
-    inset: 0;
-    height: 100%;
-    aspect-ratio: auto;
-  }
-
-  .cc-academy-discovery-hero {
-    height: 52vh;
-  }
-}
-
 @media (max-width: 767px) {
-  .cc-academy-discovery-hero .cc-brand-caption--overlay {
-    position: static;
-    background: #fff;
-    padding: 1.4rem 1.1rem 1.8rem;
+  .cc-academy-editorial-hero {
+    grid-template-columns: 1fr;
+    grid-template-rows: none;
+    min-height: 0;
+    padding: 0 0.7rem 1.2rem;
+  }
+
+  .cc-academy-editorial-hero__intro,
+  .cc-academy-editorial-hero__audience,
+  .cc-academy-editorial-hero__campaign {
+    grid-row: auto;
+    grid-template-rows: none;
+  }
+
+  .cc-academy-editorial-hero__audience img,
+  .cc-academy-editorial-hero__campaign img {
+    height: auto;
+  }
+
+  .cc-academy-editorial-hero__intro {
+    padding: 1.6rem 0.6rem 1.4rem;
     text-align: center;
     align-items: center;
   }
 
-  .cc-academy-discovery-hero .cc-brand-caption--overlay,
-  .cc-academy-discovery-hero .cc-brand-caption--overlay :is(h1, .cc-brand-kicker, .cc-brand-caption__support) {
-    color: var(--cc-heritage-navy);
+  .cc-academy-editorial-hero__intro p:last-child {
+    max-width: 22rem;
   }
 
-  .cc-academy-audience-cards,
   .cc-academy-club-cards,
   .cc-academy-pricing {
     grid-template-columns: 1fr;
   }
 
   .cc-academy-tabs a,
-  .cc-academy-audience-cards .cc-academy-btn {
+  .cc-academy-editorial-hero .cc-academy-btn {
     width: 100%;
     justify-content: center;
   }
