@@ -20,6 +20,16 @@ import { useBookstoreCheckout } from '../hooks/useBookstoreCheckout';
 import { isCourageStorePreviewHost } from '../lib/courageStoreAccess';
 import '../styles/store-landing.css';
 
+/**
+ * Storefront collection headings. Only collections with catalog items render.
+ * Future collections (stickers and stationery, companion workbooks, apparel,
+ * collectibles, new publishing releases) appear here once their products exist
+ * in the commerce catalog.
+ */
+const COLLECTION_HEADINGS: Partial<Record<string, string>> = {
+  publishing: 'The Essentials',
+};
+
 function availabilityLabel(availability: string) {
   if (availability === 'in_stock') return 'In stock';
   if (availability === 'preorder') return 'Pre-order';
@@ -98,7 +108,7 @@ export default function StorePage() {
     <div className="cc-brand-2027 cc-storefront min-h-screen">
       <StoreSeo
         title="Store | Caiden's Courage"
-        description="Hardcover, paperback, and bundle editions of Caiden Vale and the Focus Flame, with Focus Flame Academy for families."
+        description="The Courage Shop: hardcover, paperback, and bundle editions of Caiden Vale and the Focus Flame, with Focus Flame Academy for families."
         path={STORE_PATH}
       />
       <CourageHeader />
@@ -118,17 +128,17 @@ export default function StorePage() {
             overlay
             tone="light"
             eyebrow="Caiden's Courage"
-            heading="The Courage Collection."
+            heading="The Courage Shop."
             headingAs="h1"
             headingId="store-banner-heading"
-            support="For extraordinary minds and fearless hearts."
+            support="A little courage goes a long way."
           />
         </section>
 
         {collections.map((category) => (
           <section key={category.id} className="cc-brand-collection" aria-labelledby={`store-${category.id}`}>
             <div className="cc-brand-retail">
-              <h2 id={`store-${category.id}`} className="cc-brand-section__heading">{category.label}</h2>
+              <h2 id={`store-${category.id}`} className="cc-brand-section__heading">{COLLECTION_HEADINGS[category.id] || category.label}</h2>
               {error ? (
                 <p className="cc-storefront__status">
                   Current prices could not be confirmed. The amounts below are from the published catalog.

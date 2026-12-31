@@ -178,15 +178,19 @@ describe('courage editorial store', () => {
     liveCatalog();
     renderStore(<StorePage />);
 
-    const banner = screen.getByRole('region', { name: 'The Courage Collection.' });
-    expect(within(banner).getByRole('heading', { level: 1, name: 'The Courage Collection.' })).toBeInTheDocument();
+    const banner = screen.getByRole('region', { name: 'The Courage Shop.' });
+    expect(within(banner).getByRole('heading', { level: 1, name: 'The Courage Shop.' })).toBeInTheDocument();
     expect(within(banner).getByText("Caiden's Courage")).toBeInTheDocument();
-    expect(within(banner).getByText('For extraordinary minds and fearless hearts.')).toBeInTheDocument();
+    expect(within(banner).getByText('A little courage goes a long way.')).toBeInTheDocument();
     expect(within(banner).getByAltText(STORE_BANNER_IMAGE.alt)).toHaveAttribute('src', STORE_BANNER_IMAGE.src);
     expect(within(banner).queryByRole('link')).not.toBeInTheDocument();
 
-    const publishing = screen.getByRole('region', { name: 'Publishing' });
+    const publishing = screen.getByRole('region', { name: 'The Essentials' });
     const cards = within(publishing).getAllByRole('link');
+    expect(screen.queryByRole('heading', { name: 'Publishing' })).not.toBeInTheDocument();
+    ['Apparel', 'Collectibles', 'Focus Flame Academy'].forEach((label) => {
+      expect(screen.queryByRole('heading', { name: label })).not.toBeInTheDocument();
+    });
     expect(cards.map((card) => [card.querySelector('h3')?.textContent, card.getAttribute('href')])).toEqual([
       ['Hardcover', '/store/caiden-vale?edition=hardcover'],
       ['Hardcover Bundle', '/store/caiden-vale?edition=courage_adventure_bundle'],
@@ -220,7 +224,7 @@ describe('courage editorial store', () => {
     })) as unknown as typeof window.matchMedia;
     try {
       renderStore(<StorePage />);
-      const cards = within(screen.getByRole('region', { name: 'Publishing' })).getAllByRole('link');
+      const cards = within(screen.getByRole('region', { name: 'The Essentials' })).getAllByRole('link');
       const editions = STORE_CATALOG_ITEMS.filter((item) => item.category === 'publishing');
       cards.forEach((card, index) => {
         const media = card.querySelector('.cc-brand-product__media') as HTMLElement;
