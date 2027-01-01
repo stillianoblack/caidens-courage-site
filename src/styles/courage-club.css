@@ -93,6 +93,16 @@
   margin-bottom: 1.4rem;
 }
 
+.cc-club-practice-section + .cc-club-practice-section {
+  margin-top: 2.8rem;
+}
+
+.cc-club-practice-tools .cc-club-card p {
+  margin: 0.45rem 0 0.7rem;
+  color: rgba(12, 29, 50, 0.78);
+  line-height: 1.5;
+}
+
 .cc-club-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

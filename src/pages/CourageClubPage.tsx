@@ -9,6 +9,7 @@ import GlobalNotification from '../components/GlobalNotification';
 import { RESOURCES, getThumbnailUrl, type Audience, type ResourceType } from '../data/resources';
 import {
   ACADEMY_PATH,
+  BMC_RESET_TOOLS_PATH,
   COURAGE_CLUB_ACTIVITIES_PATH,
   COURAGE_CLUB_COLORING_PATH,
   COURAGE_CLUB_PATH,
@@ -126,13 +127,22 @@ export default function CourageClubPage() {
     });
   }, [selectedType, selectedAudience]);
 
+  const worksheetResources = useMemo(
+    () => RESOURCES.filter((resource) => resource.type === 'worksheet'),
+    [],
+  );
+  const showTeacherPack = collection === 'practice' && selectedType === 'teacher-pack';
+  const showPractice = collection === 'practice' && !showTeacherPack;
+  const showLibrary = collection === 'create' || collection === 'wallpapers' || showTeacherPack;
+  const downloadableResources = showPractice ? worksheetResources : filteredResources;
+
   const handleDownloadAll = async () => {
-    if (filteredResources.length === 0 || isDownloadingAll) return;
+    if (downloadableResources.length === 0 || isDownloadingAll) return;
     setIsDownloadingAll(true);
     try {
       const { default: JSZip } = await import('jszip');
       const zip = new JSZip();
-      for (const resource of filteredResources) {
+      for (const resource of downloadableResources) {
         const filename = resource.fileUrl.split('/').pop() || `${resource.title.replace(/\s+/g, '-')}.jpg`;
         const res = await fetch(resource.fileUrl);
         if (res.ok) zip.file(filename, await res.blob());
@@ -146,7 +156,7 @@ export default function CourageClubPage() {
       document.body.removeChild(link);
       URL.revokeObjectURL(link.href);
     } catch {
-      filteredResources.forEach((resource, index) => {
+      downloadableResources.forEach((resource, index) => {
         window.setTimeout(() => {
           const link = document.createElement('a');
           link.href = resource.fileUrl;
@@ -204,19 +214,6 @@ export default function CourageClubPage() {
       : selectedType === 'coloring' ? 'coloring'
         : 'resource';
 
-  const params = new URLSearchParams(location.search);
-  const typeParam = params.get('type');
-  const tabParam = params.get('tab');
-  const worksheetDestination =
-    location.pathname === COURAGE_CLUB_ACTIVITIES_PATH ||
-    location.pathname.endsWith('/activities') ||
-    typeParam === 'worksheet' ||
-    tabParam === 'worksheet' ||
-    tabParam === 'worksheets' ||
-    tabParam === 'activities';
-  const showPracticeResources = collection === 'practice' && worksheetDestination && location.hash !== '#practice';
-  const showLibrary = collection !== 'play' && (collection !== 'practice' || showPracticeResources);
-
   return (
     <div className="cc-brand-2027 cc-courage-club min-h-screen">
       <PublicPageSeo
@@ -230,7 +227,7 @@ export default function CourageClubPage() {
           items={[...COURAGE_CLUB_NAV]}
           ariaLabel="Courage Club collections"
           activeId={navActiveId}
-          trailing={showLibrary ? (
+          trailing={showLibrary || showPractice ? (
             <div className="cc-editorial-nav__density" role="group" aria-label="Grid density">
               <button
                 type="button"
@@ -300,6 +297,51 @@ export default function CourageClubPage() {
                 ))}
               </div>
             )}
+          </section>
+        ) : showPractice ? (
+          <section id="downloads" className="cc-club-library" aria-labelledby="courage-club-practice-heading">
+            <h2 id="courage-club-practice-heading" className="sr-only">Practice</h2>
+            <section className="cc-club-practice-section" aria-labelledby="courage-club-library-heading">
+              <div className="cc-club-library__bar">
+                <h2 id="courage-club-library-heading">SEL Worksheets</h2>
+                {worksheetResources.length > 0 ? (
+                  <button type="button" className="cc-brand-btn cc-club-btn" onClick={() => void handleDownloadAll()} disabled={isDownloadingAll}>
+                    {isDownloadingAll ? 'Creating zip…' : 'Download Worksheet'}
+                  </button>
+                ) : null}
+              </div>
+              <div className={`cc-club-grid cc-club-grid--resource${density === 'compact' ? ' cc-club-grid--compact' : ''}`}>
+                {worksheetResources.map((resource) => (
+                  <article key={resource.id} className={`cc-club-card cc-club-card--${resource.type}`}>
+                    <Link to={courageClubResourcePath(resource.id)} className="cc-club-card__media">
+                      <img src={getThumbnailUrl(resource.fileUrl)} alt={resource.title} width={800} height={800} />
+                    </Link>
+                    <h3>{resource.title}</h3>
+                    <a className="cc-club-download" href={resource.fileUrl} download={resource.title}>Download</a>
+                  </article>
+                ))}
+              </div>
+            </section>
+            <section className="cc-club-practice-section cc-club-practice-tools" aria-labelledby="courage-club-focus-tools-heading">
+              <div className="cc-club-library__bar">
+                <h2 id="courage-club-focus-tools-heading">Focus Tools</h2>
+              </div>
+              <div className={`cc-club-grid cc-club-grid--resource${density === 'compact' ? ' cc-club-grid--compact' : ''}`}>
+                <article className="cc-club-card">
+                  <Link to={BMC_RESET_TOOLS_PATH} className="cc-club-card__media">
+                    <img
+                      src="/images/caidenscourage/store thumbnails/b_4_complimentary.webp"
+                      alt="B-4 Focus Tools"
+                      width={800}
+                      height={800}
+                    />
+                  </Link>
+                  <h3>B-4 Focus Tools</h3>
+                  <p>B-4 Reset Tools help kids pause, name what they feel, and take one small step back toward calm.</p>
+                  <Link className="cc-club-download" to={BMC_RESET_TOOLS_PATH}>Open Focus Tools</Link>
+                </article>
+              </div>
+            </section>
           </section>
         ) : collection === 'play' ? (
           <section id="play" className="cc-club-play" aria-labelledby="courage-club-play-heading">

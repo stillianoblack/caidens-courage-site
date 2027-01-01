@@ -268,7 +268,10 @@ describe('courage editorial store', () => {
       const complimentary = screen.getByRole('region', { name: 'Complimentary Resources' });
       const cards = within(complimentary).getAllByRole('link').filter((card) => card.querySelector('h3'));
       const expected = [
-        ['/images/caidenscourage/store%20thumbnails/coloringpage_complimentary.webp'],
+        [
+          '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary.webp',
+          '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary_hover.webp',
+        ],
         [
           '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary.webp',
           '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary_hover.webp',

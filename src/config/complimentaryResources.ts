@@ -21,6 +21,7 @@ export const COMPLIMENTARY_COLLECTION_CARDS: ComplimentaryCollectionCard[] = [
     href: COURAGE_CLUB_COLORING_PATH,
     imageSrc: RETAIL_THUMBNAILS.coloring,
     imageAlt: 'Complimentary coloring pages',
+    hoverSrc: RETAIL_THUMBNAILS.coloringHover,
   },
   {
     id: 'worksheets',

@@ -132,6 +132,18 @@ body.cc-editorial-sticky-root,
   transform-origin: center center;
 }
 
+.cc-academy-split__media img[src*='caiden-forfamilies-heritage'] {
+  object-position: center 18%;
+}
+
+.cc-academy-split__media img[src*='UncleT-foreducator-heritage'] {
+  object-position: center 22%;
+}
+
+.cc-academy-split__media img[src*='holding_b_4_2'] {
+  object-position: center 28%;
+}
+
 .cc-academy-split__media img[src*='td_caiden_bike'] {
   object-position: 82% 42%;
 }

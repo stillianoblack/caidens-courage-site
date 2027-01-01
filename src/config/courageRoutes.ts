@@ -25,6 +25,7 @@ export const ACADEMY_EDUCATORS_PATH = '/academy/educators';
 export const ACADEMY_PROGRAMS_PATH = '/academy/programs';
 export const ACADEMY_RESOURCES_PATH = '/academy/resources';
 export const COURAGE_CLUB_PATH = '/courage-club';
+export const COURAGE_CLUB_PLAY_PATH = `${COURAGE_CLUB_PATH}#play`;
 export const COURAGE_CLUB_COLORING_PATH = '/courage-club/coloring-pages';
 export const COURAGE_CLUB_ACTIVITIES_PATH = '/courage-club/activities';
 export const COURAGE_CLUB_RESOURCE_PATH = '/courage-club/resources';

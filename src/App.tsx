@@ -170,6 +170,7 @@ import {
   COURAGE_CLUB_COLORING_PATH,
   COURAGE_CLUB_GALLERY_PATH,
   COURAGE_CLUB_PATH,
+  COURAGE_CLUB_PLAY_PATH,
   COURAGE_CLUB_RESOURCE_PATH,
 } from './config/courageRoutes';
 import { isCaidenValeHost } from './lib/siteHost';
@@ -346,7 +347,14 @@ const appRouteChildren = (
       <Route path={BMC_RESET_TOOLS_PATH} element={<B4ClickerPage />} />
 
       {/* Interactive */}
-      <Route path={GAMES_PATH} element={<GamesPage />} />
+      <Route
+        path={GAMES_PATH}
+        element={(
+          <PreviewArchitectureRedirect to={COURAGE_CLUB_PLAY_PATH}>
+            <GamesPage />
+          </PreviewArchitectureRedirect>
+        )}
+      />
       <Route path={B4_BASELINE_CHECK_PATH} element={<B4BaselineCheckPage />} />
       <Route path={WEEK_0_ASSESSMENT_ALIAS_PATH} element={<Navigate to={B4_BASELINE_CHECK_PATH} replace />} />
       <Route path={WEEK_0_ASSESSMENT_PATH} element={<Week0AssessmentPage />} />

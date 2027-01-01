@@ -42,7 +42,7 @@ const SLIDES: HeroSlide[] = [
     title: 'Story, play, and practice in one place.',
     body: 'B-4 and Focus Flame Academy give kids games, activities, and guided practice. Academy access is not turned on from this page.',
     primary: { label: 'Explore Kids Activities', to: '/kids' },
-    secondary: { label: 'Play B-4 Focus Flight', to: '/games' },
+    secondary: { label: 'Play B-4 Focus Flight', to: '/courage-club#play' },
     background: '/images/B-4FlightGame/background/GameplayBackgrounds.webp',
     image: {
       src: '/images/backgrounds/Device-mocks.webp',

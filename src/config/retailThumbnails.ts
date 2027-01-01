@@ -12,6 +12,7 @@ export const RETAIL_THUMBNAILS = {
   paperbackBundle: `${THUMBNAILS}/papernackbook_bundle_store_thumbnail.webp`,
   academy: `${THUMBNAILS}/focusflameacademy_store_thumbnail.webp`,
   coloring: `${THUMBNAILS}/coloringpage_complimentary.webp`,
+  coloringHover: `${THUMBNAILS}/coloringpage_complimentary_hover.webp`,
   worksheets: `${THUMBNAILS}/selworksheet_complimentary.webp`,
   wallpapers: `${THUMBNAILS}/wallpaper_complimentary.webp`,
   b4Tools: `${THUMBNAILS}/b_4_complimentary.webp`,

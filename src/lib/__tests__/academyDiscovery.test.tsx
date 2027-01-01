@@ -62,7 +62,7 @@ describe('academy discovery and courage club', () => {
   test('maps legacy academy hashes onto audience destinations', () => {
     renderAcademy('/academy#teachers');
     expect(screen.getByRole('heading', { level: 1, name: 'Teacher memberships and classroom resources.' })).toBeInTheDocument();
-    expect(document.querySelector('.cc-academy-split img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
+    expect(document.querySelector('.cc-academy-split img[src*="UncleT-foreducator-heritage"]')).toBeTruthy();
     expect(screen.getByText(TEACHERS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Request Teacher Access' })).toHaveAttribute(
       'href',
@@ -74,7 +74,7 @@ describe('academy discovery and courage club', () => {
   test('shows family memberships on the families destination', () => {
     renderAcademy('/academy/families');
     expect(screen.getByRole('heading', { level: 1, name: 'Find your Academy experience.' })).toBeInTheDocument();
-    expect(document.querySelector('.cc-academy-split img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
+    expect(document.querySelector('.cc-academy-split img[src*="caiden-forfamilies-heritage"]')).toBeTruthy();
     expect(screen.getByText(PARENTS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getAllByText(PARENTS_PAGE.pricing[1].price).length).toBeGreaterThan(0);
     expect(screen.queryByText(TEACHERS_PAGE.pricing[0].price)).not.toBeInTheDocument();
@@ -83,7 +83,7 @@ describe('academy discovery and courage club', () => {
   test('preserves program pricing, inquiry form, and enrollment destinations', () => {
     renderAcademy('/academy/programs');
     expect(screen.getByText(CAMPS_PAGE.pricing[0].price)).toBeInTheDocument();
-    expect(document.querySelector('.cc-academy-split img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
+    expect(document.querySelector('.cc-academy-split img[src*="holding_b_4_2"]')).toBeTruthy();
     expect(screen.getByText(CAMPS_PAGE.pricing[1].price)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Start Camp Pilot' })).not.toBeInTheDocument();
     expect(screen.getByText(SCHOOLS_PAGE.pricing[0].price)).toBeInTheDocument();
@@ -136,9 +136,12 @@ describe('academy discovery and courage club', () => {
     fireEvent.click(screen.getByRole('button', { name: '4' }));
     expect(screen.getByRole('button', { name: '4' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('link', { name: 'Practice' }));
-    expect(screen.queryByRole('heading', { name: 'SEL Worksheets' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: 'Focus Tools' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'SEL Worksheets' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Focus Tools' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Worksheet' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Focus Tools' })).toHaveAttribute('href', '/brave-mind-club/reset-tools');
     expect(screen.queryByRole('button', { name: 'Worksheets' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Focus Tools' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Play' }));
     expect(screen.getByRole('heading', { name: 'B-4 Flight' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Focus Flame Adventures' })).toBeInTheDocument();
@@ -231,5 +234,25 @@ describe('academy discovery and courage club', () => {
     );
 
     expect(screen.getByTestId('location')).toHaveTextContent('/academy/programs?ref=nav#pilot');
+  });
+
+  test('redirects the legacy public games destination to Courage Club Play', () => {
+    render(
+      <MemoryRouter initialEntries={['/games']}>
+        <Routes>
+          <Route
+            path="/games"
+            element={(
+              <PreviewArchitectureRedirect to="/courage-club#play">
+                <div>Legacy games</div>
+              </PreviewArchitectureRedirect>
+            )}
+          />
+          <Route path="/courage-club" element={<LocationProbe />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByTestId('location')).toHaveTextContent('/courage-club#play');
   });
 });
