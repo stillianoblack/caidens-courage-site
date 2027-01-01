@@ -164,12 +164,12 @@ export const STORE_REVIEWS = [
 ] as const;
 
 export const STORE_LIFESTYLE_IMAGE = {
-  src: '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20261230',
+  src: '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20270101',
   srcSet: [
-    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_960.webp?v=20261230 960w',
-    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1440.webp?v=20261230 1440w',
-    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1920.webp?v=20261230 1920w',
-    '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20261230 2800w',
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_960.webp?v=20270101 960w',
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1440.webp?v=20270101 1440w',
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1920.webp?v=20270101 1920w',
+    '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20270101 2800w',
   ].join(', '),
   sizes: '100vw',
   alt: 'Illustrated Caiden reading in a leather armchair in a heritage library',

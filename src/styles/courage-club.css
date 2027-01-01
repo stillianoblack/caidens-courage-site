@@ -251,6 +251,82 @@
   border-top: 1px solid rgba(12, 29, 50, 0.1);
 }
 
+.cc-club-play {
+  width: 100%;
+  padding: 1.8rem 20px 3.6rem;
+  background: #fff;
+}
+
+.cc-club-play__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.6rem 1.4rem;
+  max-width: 46rem;
+}
+
+.cc-club-play__card {
+  margin: 0;
+}
+
+.cc-club-play__media {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 5;
+  padding: 1.35rem 1.15rem 1.55rem;
+  background: #f0eee6;
+  border-radius: 0;
+}
+
+.cc-club-play__media img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 72%;
+  max-height: 78%;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+  filter: drop-shadow(0 10px 12px rgba(12, 29, 50, 0.16));
+}
+
+.cc-club-play__media--landscape img {
+  max-width: 92%;
+  max-height: 62%;
+}
+
+.cc-club-play__card h3 {
+  margin: 0.85rem 0 0.35rem;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: 1.35rem;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-club-play__card p,
+.cc-club-play__invite p {
+  margin: 0;
+  color: rgba(12, 29, 50, 0.8);
+  line-height: 1.55;
+}
+
+.cc-club-play__invite {
+  max-width: 34rem;
+  margin-top: 2.6rem;
+}
+
+.cc-club-play__invite h2 {
+  margin: 0.45rem 0 0.7rem;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: clamp(1.7rem, 2.6vw, 2.3rem);
+  color: var(--cc-heritage-navy);
+}
+
+.cc-club-play__invite .cc-brand-btn {
+  margin-top: 1.15rem;
+}
+
 @media (min-width: 768px) and (max-width: 1023px) {
   .cc-courage-club .cc-club-banner .cc-brand-hero__image {
     object-fit: contain;
@@ -284,9 +360,15 @@
     max-width: 22rem;
   }
 
-  .cc-club-library {
+  .cc-club-library,
+  .cc-club-play {
     padding-left: var(--cc-gutter, 16px);
     padding-right: var(--cc-gutter, 16px);
+  }
+
+  .cc-club-play__grid {
+    grid-template-columns: 1fr;
+    max-width: 22rem;
   }
 
   .cc-club-library__bar {

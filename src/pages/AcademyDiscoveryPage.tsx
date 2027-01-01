@@ -9,6 +9,7 @@ import {
   ACADEMY_DISCOVER_HERO_IMAGE,
   ACADEMY_EDUCATOR_IMAGE,
   ACADEMY_FAMILY_IMAGE,
+  ACADEMY_FAQ_IMAGE,
   ACADEMY_PHILOSOPHY_IMAGE,
   ACADEMY_PROGRAMS_IMAGE,
 } from '../config/academyCampaigns';
@@ -347,7 +348,7 @@ export default function AcademyDiscoveryPage() {
           <AcademySplit
             khaki
             labelledBy="academy-families-heading"
-            image={ACADEMY_FAMILY_IMAGE}
+            image={ACADEMY_FAQ_IMAGE}
           >
             <p className="cc-brand-kicker cc-brand-kicker--ink">Families</p>
             <h1 id="academy-families-heading">Find your Academy experience.</h1>
@@ -370,7 +371,7 @@ export default function AcademyDiscoveryPage() {
         {audience === 'educators' ? (
           <AcademySplit
             labelledBy="academy-educators-heading"
-            image={ACADEMY_EDUCATOR_IMAGE}
+            image={ACADEMY_FAQ_IMAGE}
           >
             <p className="cc-brand-kicker cc-brand-kicker--ink">Educators</p>
             <h1 id="academy-educators-heading">Teacher memberships and classroom resources.</h1>
@@ -389,7 +390,7 @@ export default function AcademyDiscoveryPage() {
             <AcademySplit
               khaki
               labelledBy="academy-programs-heading"
-              image={ACADEMY_PROGRAMS_IMAGE}
+              image={ACADEMY_FAQ_IMAGE}
             >
               <p className="cc-brand-kicker cc-brand-kicker--ink">Programs</p>
               <h1 id="academy-programs-heading">Camps, schools, and community programs.</h1>

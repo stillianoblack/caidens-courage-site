@@ -23,16 +23,15 @@ export const COURAGE_CLUB_BANNER_IMAGE: CourageClubCampaignImage = {
   alt: 'A boy and a girl in heritage knitwear, each holding Caiden Vale and the Focus Flame',
 };
 
-/** Temporary FAQ photograph. Replace this entry when the dedicated heritage campaign image is supplied. */
+/** Shared Academy hallway photography for the Courage Club Create FAQ. */
 export const COURAGE_CLUB_FAQ_IMAGE: CourageClubCampaignImage = {
-  src: `${HEROES}/td_caiden_bike.webp?v=20261230`,
+  src: `${HEROES}/inside-ffa-caiden-miranda-half.webp?v=20270101`,
   srcSet: [
-    `${HEROES}/td_caiden_bike_960.webp?v=20261230 960w`,
-    `${HEROES}/td_caiden_bike_1440.webp?v=20261230 1440w`,
-    `${HEROES}/td_caiden_bike_1920.webp?v=20261230 1920w`,
-    `${HEROES}/td_caiden_bike.webp?v=20261230 2800w`,
+    `${HEROES}/inside-ffa-caiden-miranda-half_720.webp?v=20270101 720w`,
+    `${HEROES}/inside-ffa-caiden-miranda-half_1080.webp?v=20270101 1080w`,
+    `${HEROES}/inside-ffa-caiden-miranda-half.webp?v=20270101 1442w`,
   ].join(', '),
-  width: 2800,
+  width: 1442,
   height: 1600,
-  alt: 'The creator seated on a bicycle beside illustrated Caiden',
+  alt: 'Illustrated Caiden and Miranda walking together in a heritage academy hallway',
 };

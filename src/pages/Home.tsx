@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect } from 'react';
+import React, { Suspense, useEffect, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
@@ -7,6 +7,7 @@ import CourageCharacterGrid from '../components/courage/CourageCharacterGrid';
 import CourageHomeGallery from '../components/courage/CourageHomeGallery';
 import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
 import CourageCampaignImage, { CourageMobileImage } from '../components/courage/CourageCampaignImage';
+import CourageImaginationModal from '../components/courage/CourageImaginationModal';
 import useHashScroll from '../hooks/useHashScroll';
 import {
   SCHOOLS_PATH,
@@ -50,13 +51,14 @@ const WEAR_SRCSET = [
   `${WEAR_SRC} 3036w`,
 ].join(', ');
 
-const BEYOND_SRC = '/images/caidenscourage/Heros/caiden_clippers.webp';
+const BEYOND_SRC = '/images/caidenscourage/Heros/caiden-basketball-heritage.webp?v=20270101';
 const BEYOND_SRCSET = [
-  '/images/caidenscourage/Heros/caiden_clippers_960.webp 960w',
-  '/images/caidenscourage/Heros/caiden_clippers_1440.webp 1440w',
-  '/images/caidenscourage/Heros/caiden_clippers_1920.webp 1920w',
+  '/images/caidenscourage/Heros/caiden-basketball-heritage_960.webp?v=20270101 960w',
+  '/images/caidenscourage/Heros/caiden-basketball-heritage_1440.webp?v=20270101 1440w',
+  '/images/caidenscourage/Heros/caiden-basketball-heritage_1920.webp?v=20270101 1920w',
   `${BEYOND_SRC} 2800w`,
 ].join(', ');
+const BEYOND_ALT = 'Illustrated Caiden dribbling a basketball in a heritage gymnasium';
 
 // Optional mobile-only artwork. Unset entries fall back to the desktop image.
 // When adding `hero`, also set `mobileHero` in the preload script in public/index.html.
@@ -73,6 +75,7 @@ const Home: React.FC = () => {
   useHashScroll();
   const { search } = useLocation();
   const storeHref = search ? `${STORE_PATH}${search}` : STORE_PATH;
+  const [imaginationOpen, setImaginationOpen] = useState(false);
 
   useEffect(() => {
     document.title = "Caiden's Courage";
@@ -194,7 +197,7 @@ const Home: React.FC = () => {
           src={BEYOND_SRC}
           srcSet={BEYOND_SRCSET}
           sizes="100vw"
-          alt="Illustrated Caiden dribbling past a Clippers defender on a professional basketball court"
+          alt={BEYOND_ALT}
           width={2800}
           height={1600}
           loading="lazy"
@@ -206,10 +209,15 @@ const Home: React.FC = () => {
           eyebrow="The World of Courage"
           heading="Beyond the Pages."
           headingId="world-heading"
+          support="Where imagination meets the real world."
           actions={
-            <Link to={STORY_PATH} className="cc-brand-btn cc-brand-btn--solid">
-              Explore the Story
-            </Link>
+            <button
+              type="button"
+              className="cc-brand-btn cc-brand-btn--solid"
+              onClick={() => setImaginationOpen(true)}
+            >
+              Behind the Imagination
+            </button>
           }
         />
       </section>
@@ -270,6 +278,15 @@ const Home: React.FC = () => {
       </section>
 
       <CourageFooter navy />
+      <CourageImaginationModal
+        open={imaginationOpen}
+        onClose={() => setImaginationOpen(false)}
+        imageSrc={BEYOND_SRC}
+        imageSrcSet={BEYOND_SRCSET}
+        imageAlt={BEYOND_ALT}
+        imageWidth={2800}
+        imageHeight={1600}
+      />
     </div>
   );
 };

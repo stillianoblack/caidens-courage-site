@@ -36,9 +36,23 @@
   transition: transform 280ms ease;
 }
 
-.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'] {
-  object-position: 82% 42%;
+.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'],
+.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'],
+.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'],
+.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'] {
   transform: none;
+}
+
+.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'] {
+  object-position: center 18%;
+}
+
+.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'] {
+  object-position: center 22%;
+}
+
+.cc-academy-discovery .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'] {
+  object-position: center 28%;
 }
 
 .cc-academy-editorial-hero__caption {
@@ -114,7 +128,13 @@
 }
 
 .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'],
-.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'] {
+.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'],
+.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'],
+.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'],
+.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'],
+.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'],
+.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'],
+.cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'] {
   transform: scale(1.03);
 }
 
@@ -164,7 +184,13 @@
   }
 
   .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'],
-  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'] {
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'] {
     transform: none;
   }
 }
@@ -181,7 +207,13 @@
   }
 
   .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'],
-  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'] {
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='td_caiden_bike'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='caiden-forfamilies-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='UncleT-foreducator-heritage'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:hover .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'],
+  .cc-academy-editorial-hero--caption-overlay .cc-academy-editorial-hero__audience--overlay:focus-visible .cc-academy-editorial-hero__photo-clip img[src*='holding_b_4_2'] {
     transform: none;
   }
 }

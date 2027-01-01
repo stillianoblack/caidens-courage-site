@@ -62,7 +62,7 @@ export const STORE_ACADEMY_IMAGE = campaignImage(
   [960, 1440, 1920],
   { width: 2800, height: 1600 },
   'Illustrated Caiden reading in a leather armchair in a heritage library',
-  '20261230',
+  '20270101',
 );
 
 export const STORE_APPAREL_IMAGE = campaignImage(

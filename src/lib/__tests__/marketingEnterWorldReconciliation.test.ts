@@ -43,7 +43,10 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(read('src/config/storeCampaigns.ts')).toContain('caiden_hertiage_livingroom');
     expect(read('src/config/storeCatalog.ts')).toContain('caiden_hertiage_livingroom.webp');
     expect(home).toContain('Inspired by a real kid learning to find his focus.');
-    expect(home).toContain('caiden_clippers.webp');
+    expect(home).toContain('caiden-basketball-heritage.webp');
+    expect(home).toContain('Behind the Imagination');
+    expect(home).toContain('Where imagination meets the real world.');
+    expect(home).not.toContain('caiden_clippers.webp');
     expect(home).not.toContain('heroimage_new_brand_caiden_1.webp');
     expect(home).not.toContain('wearyourcourage.webp');
     expect(home).not.toContain('Caiden_brandsystem_cards-web.webp');

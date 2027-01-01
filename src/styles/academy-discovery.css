@@ -136,8 +136,9 @@ body.cc-editorial-sticky-root,
   object-position: 82% 42%;
 }
 
-.cc-academy-philosophy-split__media img {
-  object-position: 62% 28%;
+.cc-academy-philosophy-split__media img,
+.cc-academy-split__media img[src*='inside-ffa-caiden-miranda-half'] {
+  object-position: center 18%;
 }
 
 .cc-academy-philosophy-split__copy,
@@ -343,8 +344,9 @@ body.cc-editorial-sticky-root,
     aspect-ratio: 4 / 5;
   }
 
-  .cc-academy-philosophy-split__media img {
-    object-position: 62% 28%;
+  .cc-academy-philosophy-split__media img,
+  .cc-academy-split__media img[src*='inside-ffa-caiden-miranda-half'] {
+    object-position: center 16%;
   }
 
   .cc-academy-split__media img[src*='td_caiden_bike'] {

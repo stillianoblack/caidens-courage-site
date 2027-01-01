@@ -40,6 +40,10 @@ describe('academy discovery and courage club', () => {
     expect(screen.getByRole('heading', { name: 'Inspire extraordinary minds.' })).toBeInTheDocument();
     expect(screen.getByText('For Programs')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Grow stronger together.' })).toBeInTheDocument();
+    expect(document.querySelector('img[src*="caiden-forfamilies-heritage"]')).toBeTruthy();
+    expect(document.querySelector('img[src*="UncleT-foreducator-heritage"]')).toBeTruthy();
+    expect(document.querySelector('img[src*="holding_b_4_2"]')).toBeTruthy();
+    expect(document.querySelector('.cc-academy-philosophy-split img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
     expect(screen.getAllByRole('link', { name: /Explore Programs/ }).map((link) => link.getAttribute('href'))).toEqual([
       '/academy/educators',
       '/academy/programs',
@@ -58,6 +62,7 @@ describe('academy discovery and courage club', () => {
   test('maps legacy academy hashes onto audience destinations', () => {
     renderAcademy('/academy#teachers');
     expect(screen.getByRole('heading', { level: 1, name: 'Teacher memberships and classroom resources.' })).toBeInTheDocument();
+    expect(document.querySelector('.cc-academy-split img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
     expect(screen.getByText(TEACHERS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Request Teacher Access' })).toHaveAttribute(
       'href',
@@ -69,6 +74,7 @@ describe('academy discovery and courage club', () => {
   test('shows family memberships on the families destination', () => {
     renderAcademy('/academy/families');
     expect(screen.getByRole('heading', { level: 1, name: 'Find your Academy experience.' })).toBeInTheDocument();
+    expect(document.querySelector('.cc-academy-split img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
     expect(screen.getByText(PARENTS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getAllByText(PARENTS_PAGE.pricing[1].price).length).toBeGreaterThan(0);
     expect(screen.queryByText(TEACHERS_PAGE.pricing[0].price)).not.toBeInTheDocument();
@@ -77,6 +83,7 @@ describe('academy discovery and courage club', () => {
   test('preserves program pricing, inquiry form, and enrollment destinations', () => {
     renderAcademy('/academy/programs');
     expect(screen.getByText(CAMPS_PAGE.pricing[0].price)).toBeInTheDocument();
+    expect(document.querySelector('.cc-academy-split img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
     expect(screen.getByText(CAMPS_PAGE.pricing[1].price)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Start Camp Pilot' })).not.toBeInTheDocument();
     expect(screen.getByText(SCHOOLS_PAGE.pricing[0].price)).toBeInTheDocument();
@@ -129,12 +136,18 @@ describe('academy discovery and courage club', () => {
     fireEvent.click(screen.getByRole('button', { name: '4' }));
     expect(screen.getByRole('button', { name: '4' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.click(screen.getByRole('link', { name: 'Practice' }));
-    expect(screen.getByRole('heading', { name: 'SEL Worksheets' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Focus Tools' })).toHaveAttribute('href', '/brave-mind-club/reset-tools');
+    expect(screen.queryByRole('heading', { name: 'SEL Worksheets' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Focus Tools' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Worksheets' })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('link', { name: 'Play' }));
-    expect(screen.getByRole('link', { name: 'Open B-4 Guide' })).toHaveAttribute('href', '/b4-guide');
-    expect(screen.getByRole('link', { name: 'Open Focus Flame Adventures' })).toHaveAttribute('href', '/focus-flame-lab');
-    expect(screen.getByRole('link', { name: 'Open games' })).toHaveAttribute('href', '/games');
+    expect(screen.getByRole('heading', { name: 'B-4 Flight' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Focus Flame Adventures' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Discover the Academy' })).toHaveAttribute('href', '/academy');
+    expect(screen.queryByRole('link', { name: 'Open B-4 Guide' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open Focus Flame Adventures' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Open games' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Games' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Adventures' })).not.toBeInTheDocument();
     expect(screen.getByText('Are these resources free?')).toBeInTheDocument();
     expect(screen.getByLabelText('Adult email address')).toBeInTheDocument();
     expect(screen.getByLabelText('I am an adult family member, educator, or organization contact.')).toBeInTheDocument();
@@ -160,6 +173,20 @@ describe('academy discovery and courage club', () => {
     );
     fireEvent.click(screen.getByRole('link', { name: 'Wallpapers' }));
     expect(screen.getByRole('heading', { name: 'Wallpapers' })).toBeInTheDocument();
+    expect(document.querySelector('.cc-club-editorial img[src*="inside-ffa-caiden-miranda-half"]')).toBeTruthy();
+  });
+
+  test('keeps worksheet downloads available from the approved store destination', () => {
+    render(
+      <MemoryRouter initialEntries={['/courage-club?type=worksheet']}>
+        <PilotAccessProvider>
+          <CourageClubPage />
+        </PilotAccessProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'SEL Worksheets' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download Worksheet' })).toBeInTheDocument();
   });
 
   test('presents a free resource detail page without checkout', () => {

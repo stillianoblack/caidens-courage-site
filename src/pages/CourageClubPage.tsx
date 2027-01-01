@@ -8,13 +8,10 @@ import PublicPageSeo from '../components/courage/PublicPageSeo';
 import GlobalNotification from '../components/GlobalNotification';
 import { RESOURCES, getThumbnailUrl, type Audience, type ResourceType } from '../data/resources';
 import {
-  B4_GUIDE_PATH,
-  BMC_RESET_TOOLS_PATH,
+  ACADEMY_PATH,
   COURAGE_CLUB_ACTIVITIES_PATH,
   COURAGE_CLUB_COLORING_PATH,
   COURAGE_CLUB_PATH,
-  FOCUS_FLAME_LAB_PATH,
-  GAMES_PATH,
   courageClubResourcePath,
 } from '../config/courageRoutes';
 import { COURAGE_CLUB_NAV } from '../config/courageClubNav';
@@ -207,6 +204,19 @@ export default function CourageClubPage() {
       : selectedType === 'coloring' ? 'coloring'
         : 'resource';
 
+  const params = new URLSearchParams(location.search);
+  const typeParam = params.get('type');
+  const tabParam = params.get('tab');
+  const worksheetDestination =
+    location.pathname === COURAGE_CLUB_ACTIVITIES_PATH ||
+    location.pathname.endsWith('/activities') ||
+    typeParam === 'worksheet' ||
+    tabParam === 'worksheet' ||
+    tabParam === 'worksheets' ||
+    tabParam === 'activities';
+  const showPracticeResources = collection === 'practice' && worksheetDestination && location.hash !== '#practice';
+  const showLibrary = collection !== 'play' && (collection !== 'practice' || showPracticeResources);
+
   return (
     <div className="cc-brand-2027 cc-courage-club min-h-screen">
       <PublicPageSeo
@@ -220,7 +230,7 @@ export default function CourageClubPage() {
           items={[...COURAGE_CLUB_NAV]}
           ariaLabel="Courage Club collections"
           activeId={navActiveId}
-          trailing={(
+          trailing={showLibrary ? (
             <div className="cc-editorial-nav__density" role="group" aria-label="Grid density">
               <button
                 type="button"
@@ -239,26 +249,20 @@ export default function CourageClubPage() {
                 4
               </button>
             </div>
-          )}
+          ) : undefined}
         />
 
         <CourageClubBanner />
+        <span id="create" className="cc-academy-hash-alias" />
+        <span id="practice" className="cc-academy-hash-alias" />
+        <span id="wallpapers" className="cc-academy-hash-alias" />
 
-        {collection !== 'play' ? (
+        {showLibrary ? (
           <section id="downloads" className="cc-club-library" aria-labelledby="courage-club-library-heading">
-            <span id="create" className="cc-academy-hash-alias" />
-            <span id="practice" className="cc-academy-hash-alias" />
-            <span id="wallpapers" className="cc-academy-hash-alias" />
             <div className="cc-club-library__bar">
               <h2 id="courage-club-library-heading">
                 {selectedType === 'wallpaper' ? 'Wallpapers' : selectedType === 'worksheet' ? 'SEL Worksheets' : selectedType === 'teacher-pack' ? 'Sample materials' : 'Coloring Pages'}
               </h2>
-              {collection === 'practice' ? (
-                <div className="cc-club-filters">
-                  <button type="button" className={selectedType === 'worksheet' ? 'is-active' : undefined} onClick={() => setSelectedType('worksheet')}>Worksheets</button>
-                  <Link to={BMC_RESET_TOOLS_PATH}>Focus Tools</Link>
-                </div>
-              ) : null}
               {downloadAllLabel && filteredResources.length > 0 ? (
                 <button type="button" className="cc-brand-btn cc-club-btn" onClick={() => void handleDownloadAll()} disabled={isDownloadingAll}>
                   {isDownloadingAll ? 'Creating zip…' : downloadAllLabel}
@@ -297,35 +301,45 @@ export default function CourageClubPage() {
               </div>
             )}
           </section>
-        ) : (
-          <section id="play" className="cc-club-library" aria-labelledby="courage-club-play-heading">
-            <h2 id="courage-club-play-heading">Play</h2>
-            <div className="cc-club-filters">
-              <Link to={B4_GUIDE_PATH}>Games</Link>
-              <Link to={FOCUS_FLAME_LAB_PATH}>Adventures</Link>
-            </div>
-            <div className={`cc-club-grid${density === 'compact' ? ' cc-club-grid--compact' : ''}`}>
-              <article className="cc-club-card">
-                <img src="/images/characters/B4_Robot_Hero.webp" alt="" />
-                <h3>B-4 Guide</h3>
-                <p>Existing guided focus experience. Access follows the current B-4 Guide requirements.</p>
-                <Link className="cc-club-download" to={B4_GUIDE_PATH}>Open B-4 Guide</Link>
+        ) : collection === 'play' ? (
+          <section id="play" className="cc-club-play" aria-labelledby="courage-club-play-heading">
+            <h2 id="courage-club-play-heading" className="sr-only">Play</h2>
+            <div className="cc-club-play__grid">
+              <article className="cc-club-play__card">
+                <div className="cc-club-play__media">
+                  <img
+                    src="/images/characters/B4_Robot_Hero.webp"
+                    alt="Blue B-4 guide character"
+                    width={771}
+                    height={1494}
+                  />
+                </div>
+                <h3>B-4 Flight</h3>
+                <p>Take flight with B-4 in an interactive adventure that encourages attention, timing and persistence.</p>
               </article>
-              <article className="cc-club-card">
-                <img src="/images/caidenscourage/Game-Hub/courage-in-the-dark.webp" alt="" />
+              <article className="cc-club-play__card">
+                <div className="cc-club-play__media cc-club-play__media--landscape">
+                  <img
+                    src="/images/caidenscourage/Game-Hub/courage-in-the-dark.webp"
+                    alt="Illustrated forest adventure from Focus Flame Adventures"
+                    width={1672}
+                    height={941}
+                  />
+                </div>
                 <h3>Focus Flame Adventures</h3>
-                <p>Existing adventure experience. Pilot access requirements are unchanged.</p>
-                <Link className="cc-club-download" to={FOCUS_FLAME_LAB_PATH}>Open Focus Flame Adventures</Link>
+                <p>Explore extraordinary worlds, discover new challenges and practice courage along the way.</p>
               </article>
-              <article className="cc-club-card">
-                <img src="/images/caidenscourage/Game assets/storygame_thumbnail.webp" alt="" />
-                <h3>Games</h3>
-                <p>Existing games remain at their current destinations.</p>
-                <Link className="cc-club-download" to={GAMES_PATH}>Open games</Link>
-              </article>
+            </div>
+            <div className="cc-club-play__invite">
+              <p className="cc-brand-kicker cc-brand-kicker--ink">Focus Flame Academy</p>
+              <h2>The adventure continues.</h2>
+              <p>Discover interactive adventures, games and activities designed for extraordinary minds.</p>
+              <Link to={ACADEMY_PATH} className="cc-brand-btn cc-club-btn">
+                Discover the Academy
+              </Link>
             </div>
           </section>
-        )}
+        ) : null}
 
         <section id="faq" className="cc-club-editorial" aria-labelledby="courage-club-faq-heading">
           <div className="cc-club-editorial__media">
