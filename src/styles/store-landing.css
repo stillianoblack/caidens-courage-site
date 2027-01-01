@@ -1,7 +1,24 @@
 /* /store landing page. Builds on the shared brand-2027 campaign and retail system. */
 
 .cc-storefront .cc-storefront-banner {
+  min-height: 52vh;
+  height: 52vh;
   background: #0c1d32;
+}
+
+.cc-storefront .cc-storefront-banner .cc-brand-hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: right center;
+}
+
+.cc-storefront #essentials,
+.cc-storefront #complimentary {
+  scroll-margin-top: calc(var(--cc-header-h, 3.75rem) + 3.4rem);
 }
 
 .cc-storefront .cc-brand-collection {
@@ -29,18 +46,21 @@
 }
 
 @media (min-width: 768px) {
-  /* The dedicated 4:1 panorama keeps its full composition and sets the banner height. */
+  /* Match the approved Academy secondary-page hero scale without stretching the panorama. */
   .cc-storefront .cc-storefront-banner {
-    min-height: 0;
+    min-height: 52vh;
+    height: 52vh;
   }
 
   .cc-storefront .cc-storefront-banner .cc-brand-hero__image {
-    position: relative;
+    position: absolute;
+    inset: 0;
     display: block;
-    height: auto;
-    aspect-ratio: 4 / 1;
+    width: 100%;
+    height: 100%;
+    aspect-ratio: auto;
     object-fit: cover;
-    object-position: center;
+    object-position: right center;
   }
 
   /* Keep the caption inside the open navy field on the left of the panorama. */
@@ -64,6 +84,18 @@
   .cc-storefront .cc-brand-wear .cc-brand-caption--overlay {
     left: 55%;
     width: auto;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  /* Keep both heritage photographs intact when the 52vh field is taller than the 4:1 panorama can cover. */
+  .cc-storefront .cc-storefront-banner .cc-brand-hero__image {
+    object-fit: contain;
+    object-position: center top;
+  }
+
+  .cc-storefront .cc-storefront-banner .cc-brand-caption__text {
+    max-width: 28rem;
   }
 }
 
@@ -230,10 +262,15 @@
 
 @media (max-width: 767px) {
   .cc-storefront .cc-storefront-banner {
+    min-height: 0;
+    height: auto;
     background: #fff;
   }
 
   .cc-storefront .cc-storefront-banner .cc-brand-hero__image {
+    position: relative;
+    display: block;
+    height: auto;
     aspect-ratio: 4 / 1;
     object-fit: cover;
     object-position: center;

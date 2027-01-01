@@ -2,6 +2,11 @@
 
 export const STORY_PATH = '/story';
 export const THE_STORY_PATH = '/the-story';
+export const STORY_CAIDEN_VALE_PATH = '/story/caiden-vale';
+/** Story Characters introduction. The published character listing remains `/story/characters`. */
+export const STORY_CHARACTERS_INTRO_PATH = '/story/cast';
+/** Story Books introduction. The published Vale bookstore remains `/story/books`. */
+export const STORY_BOOKS_INTRO_PATH = '/story/collection';
 export const STORY_BOOKS_PATH = '/story/books';
 /** Courage editorial storefront. Caiden Vale keeps /story/books. */
 export const STORE_PATH = '/store';
@@ -15,9 +20,23 @@ export const ARCADE_PREVIEW_PATH = '/preview/arcade';
 export const GAMES_PATH = '/games';
 
 export const ACADEMY_PATH = '/academy';
+export const ACADEMY_FAMILIES_PATH = '/academy/families';
+export const ACADEMY_EDUCATORS_PATH = '/academy/educators';
+export const ACADEMY_PROGRAMS_PATH = '/academy/programs';
+export const ACADEMY_RESOURCES_PATH = '/academy/resources';
 export const COURAGE_CLUB_PATH = '/courage-club';
 export const COURAGE_CLUB_COLORING_PATH = '/courage-club/coloring-pages';
 export const COURAGE_CLUB_ACTIVITIES_PATH = '/courage-club/activities';
+export const COURAGE_CLUB_RESOURCE_PATH = '/courage-club/resources';
+export const COURAGE_CLUB_GALLERY_PATH = '/courage-club/gallery';
+
+export function courageClubGalleryArtworkPath(artworkId: string) {
+  return `${COURAGE_CLUB_GALLERY_PATH}/${artworkId}`;
+}
+
+export function courageClubResourcePath(resourceId: string) {
+  return `${COURAGE_CLUB_RESOURCE_PATH}/${resourceId}`;
+}
 export const BRAVE_MIND_CLUB_PATH = '/brave-mind-club';
 export const BMC_COLORING_PATH = '/brave-mind-club/coloring-pages';
 export const BMC_RESET_TOOLS_PATH = '/brave-mind-club/reset-tools';

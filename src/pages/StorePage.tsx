@@ -4,6 +4,7 @@ import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
 import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
 import CourageCampaignImage from '../components/courage/CourageCampaignImage';
+import EditorialSectionNav from '../components/courage/EditorialSectionNav';
 import StoreSeo from '../components/store/StoreSeo';
 import { STORE_PATH } from '../config/courageRoutes';
 import {
@@ -14,7 +15,9 @@ import {
   showStoreApparelPreview,
   showStorePurposeQuote,
 } from '../config/storeCampaigns';
-import { PARENTS_PATH, SCHOOLS_PATH } from '../config/courageRoutes';
+import { COURAGE_CLUB_PATH, PARENTS_PATH, SCHOOLS_PATH } from '../config/courageRoutes';
+import { COMPLIMENTARY_COLLECTION_CARDS } from '../config/complimentaryResources';
+import { ENABLE_PUBLIC_ARCHITECTURE_PREVIEW } from '../config/publicArchitecturePreview';
 import {
   publishedStoreCategories,
   STORE_CATALOG_ITEMS,
@@ -22,6 +25,8 @@ import {
 import { useBookstoreCheckout } from '../hooks/useBookstoreCheckout';
 import { isCourageStorePreviewHost } from '../lib/courageStoreAccess';
 import '../styles/store-landing.css';
+import '../styles/resource-detail.css';
+import '../styles/editorial-nav.css';
 
 /**
  * Storefront collection headings. Only collections with catalog items render.
@@ -32,6 +37,11 @@ import '../styles/store-landing.css';
 const COLLECTION_HEADINGS: Partial<Record<string, string>> = {
   publishing: 'The Essentials',
 };
+
+const STORE_NAV = [
+  { id: 'essentials', label: 'Essentials', href: '#essentials' },
+  { id: 'complimentary', label: 'Complimentary', href: '#complimentary' },
+] as const;
 
 function availabilityLabel(availability: string) {
   if (availability === 'in_stock') return 'In stock';
@@ -62,6 +72,9 @@ function StoreCard({
   alt,
   hoverSrc,
   hoverCapable,
+  imageClassName,
+  hoverImageClassName,
+  framedHover = true,
   children,
 }: {
   href: string;
@@ -69,6 +82,9 @@ function StoreCard({
   alt: string;
   hoverSrc?: string;
   hoverCapable: boolean;
+  imageClassName?: string;
+  hoverImageClassName?: string;
+  framedHover?: boolean;
   children: React.ReactNode;
 }) {
   const [hoverReady, setHoverReady] = useState(false);
@@ -79,10 +95,10 @@ function StoreCard({
   return (
     <Link to={href} className="cc-brand-product" onMouseEnter={prepareHover} onFocus={prepareHover}>
       <div className="cc-brand-product__media">
-        <img className="cc-brand-product__image" src={src} alt={alt} loading="lazy" decoding="async" />
+        <img className={`cc-brand-product__image${imageClassName ? ` ${imageClassName}` : ''}`} src={src} alt={alt} loading="lazy" decoding="async" />
         {hoverCapable && hoverReady && hoverSrc ? (
           <img
-            className="cc-brand-product__image cc-brand-product__image--hover cc-brand-product__image--framed"
+            className={`cc-brand-product__image cc-brand-product__image--hover${framedHover ? ' cc-brand-product__image--framed' : ''}${hoverImageClassName ? ` ${hoverImageClassName}` : ''}`}
             src={hoverSrc}
             alt=""
             aria-hidden="true"
@@ -97,7 +113,7 @@ function StoreCard({
 
 export default function StorePage() {
   const { byKey, loading, error } = useBookstoreCheckout();
-  const { search } = useLocation();
+  const { search, hash } = useLocation();
   const hoverCapable = useHoverCapable();
   const previewHost = isCourageStorePreviewHost();
   const showApparel = showStoreApparelPreview(search, previewHost);
@@ -106,8 +122,9 @@ export default function StorePage() {
   const collections = publishedStoreCategories().filter((category) => category.id !== 'academy');
 
   useEffect(() => {
+    if (hash) return;
     window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
-  }, []);
+  }, [hash]);
 
   return (
     <div className="cc-brand-2027 cc-storefront min-h-screen">
@@ -118,6 +135,10 @@ export default function StorePage() {
       />
       <CourageHeader />
       <main>
+        <EditorialSectionNav
+          items={ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? [...STORE_NAV] : STORE_NAV.filter((item) => item.id !== 'complimentary')}
+          ariaLabel="Store sections"
+        />
         <section
           className="cc-brand-hero cc-brand-hero--mobile-editorial cc-storefront-banner"
           aria-labelledby="store-banner-heading"
@@ -141,7 +162,12 @@ export default function StorePage() {
         </section>
 
         {collections.map((category) => (
-          <section key={category.id} className="cc-brand-collection" aria-labelledby={`store-${category.id}`}>
+          <section
+            key={category.id}
+            id={category.id === 'publishing' ? 'essentials' : undefined}
+            className="cc-brand-collection"
+            aria-labelledby={`store-${category.id}`}
+          >
             <div className="cc-brand-retail">
               <h2 id={`store-${category.id}`} className="cc-brand-section__heading">{COLLECTION_HEADINGS[category.id] || category.label}</h2>
               {error ? (
@@ -176,6 +202,35 @@ export default function StorePage() {
             </div>
           </section>
         ))}
+
+        {ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? (
+          <section id="complimentary" className="cc-brand-collection" aria-labelledby="store-complimentary">
+            <div className="cc-brand-retail">
+              <h2 id="store-complimentary" className="cc-brand-section__heading">Complimentary Resources</h2>
+              <div className="cc-brand-grid">
+                {COMPLIMENTARY_COLLECTION_CARDS.map((item) => (
+                  <StoreCard
+                    key={item.id}
+                    href={item.href}
+                    src={item.imageSrc}
+                    alt={item.imageAlt}
+                    hoverSrc={item.hoverSrc}
+                    hoverCapable={hoverCapable}
+                    framedHover={false}
+                    imageClassName="cc-brand-product__image--complimentary"
+                    hoverImageClassName="cc-brand-product__image--complimentary-hover"
+                  >
+                    <h3>{item.title}</h3>
+                    <p>Complimentary</p>
+                  </StoreCard>
+                ))}
+              </div>
+              <Link to={COURAGE_CLUB_PATH} className="cc-brand-link cc-storefront-complimentary__all">
+                View All
+              </Link>
+            </div>
+          </section>
+        ) : null}
 
         {academy ? (
           <section className="cc-brand-academy" aria-labelledby="store-academy-heading">

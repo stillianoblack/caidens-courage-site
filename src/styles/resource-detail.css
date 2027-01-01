@@ -1,0 +1,44 @@
+/* Complimentary resource detail, using the approved store product layout. */
+
+.cc-resource-detail {
+  padding-top: 1.5rem;
+}
+
+.cc-resource-detail__photo img,
+.cc-resource-detail__related-media .cc-store-card__image {
+  object-fit: contain;
+  transform: none;
+  background: #fff;
+}
+
+.cc-resource-detail .cc-store-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.cc-storefront .cc-brand-product__image--contain {
+  object-fit: contain;
+  background: #fff;
+}
+
+.cc-storefront .cc-brand-product__image--complimentary,
+.cc-storefront .cc-brand-product__image--complimentary-hover {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  transform: none;
+}
+
+.cc-storefront-complimentary__all {
+  display: inline-flex;
+  margin-top: 1.5rem;
+}

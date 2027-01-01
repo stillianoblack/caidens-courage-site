@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { STORY_BOOKS_PATH } from '../config/courageRoutes';
+import { STORE_CAIDEN_VALE_PATH } from '../config/courageRoutes';
 import { getWaitlistUrl, openExternalUrl } from '../config/externalLinks';
 import { DISABLE_HEROES } from '../config/heroes';
 import Button from '../components/ui/Button';
@@ -101,7 +101,7 @@ const Characters: React.FC = () => {
     if (waitlistUrl) {
       openExternalUrl(waitlistUrl);
     } else {
-      navigate(STORY_BOOKS_PATH);
+      navigate(STORE_CAIDEN_VALE_PATH);
     }
   };
 

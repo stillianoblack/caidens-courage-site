@@ -76,7 +76,7 @@ export default function TheStoryPage() {
           </div>
         </section>
       </main>
-      <CourageFooter />
+      <CourageFooter navy />
     </div>
   );
 }

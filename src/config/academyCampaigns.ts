@@ -24,6 +24,46 @@ export const ACADEMY_HERO_IMAGE: AcademyCampaignImage = {
   alt: 'The creator seated beside illustrated Caiden in a heritage studio portrait',
 };
 
+/** Temporary Academy Discover campaign until dedicated ensemble photography is supplied. */
+export const ACADEMY_DISCOVER_HERO_IMAGE: AcademyCampaignImage = {
+  src: `${HEROES}/caiden_hertiage_livingroom.webp`,
+  srcSet: [
+    `${HEROES}/caiden_hertiage_livingroom_960.webp 960w`,
+    `${HEROES}/caiden_hertiage_livingroom_1440.webp 1440w`,
+    `${HEROES}/caiden_hertiage_livingroom_1920.webp 1920w`,
+    `${HEROES}/caiden_hertiage_livingroom.webp 2800w`,
+  ].join(', '),
+  width: 2800,
+  height: 1600,
+  alt: 'Illustrated Caiden reading in a leather armchair in a heritage library',
+};
+
+export const ACADEMY_PHILOSOPHY_IMAGE: AcademyCampaignImage = {
+  src: `${HEROES}/td_caiden_regular.webp`,
+  srcSet: [
+    `${HEROES}/td_caiden_regular_960.webp 960w`,
+    `${HEROES}/td_caiden_regular_1440.webp 1440w`,
+    `${HEROES}/td_caiden_regular_1920.webp 1920w`,
+    `${HEROES}/td_caiden_regular.webp 2800w`,
+  ].join(', '),
+  width: 2800,
+  height: 1600,
+  alt: 'The creator seated beside illustrated Caiden in a heritage studio portrait',
+};
+
+export const ACADEMY_PROGRAMS_IMAGE: AcademyCampaignImage = {
+  src: `${HEROES}/td_caiden_bike.webp`,
+  srcSet: [
+    `${HEROES}/td_caiden_bike_960.webp 960w`,
+    `${HEROES}/td_caiden_bike_1440.webp 1440w`,
+    `${HEROES}/td_caiden_bike_1920.webp 1920w`,
+    `${HEROES}/td_caiden_bike.webp 2800w`,
+  ].join(', '),
+  width: 2800,
+  height: 1600,
+  alt: 'The creator seated on a bicycle beside illustrated Caiden',
+};
+
 /** Temporary navy textile header retained for legacy Academy campaign swaps. */
 export const ACADEMY_DISCOVERY_HERO_IMAGE: AcademyCampaignImage = {
   src: `${HEROES}/academy_navy_textile.webp`,

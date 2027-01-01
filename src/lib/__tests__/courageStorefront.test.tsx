@@ -179,6 +179,11 @@ describe('courage editorial store', () => {
     liveCatalog();
     renderStore(<StorePage />);
 
+    const storeNav = screen.getByRole('navigation', { name: 'Store sections' });
+    expect(within(storeNav).getByRole('link', { name: 'Essentials' })).toHaveAttribute('href', '#essentials');
+    expect(within(storeNav).getByRole('link', { name: 'Complimentary' })).toHaveAttribute('href', '#complimentary');
+    expect(within(storeNav).queryByRole('link', { name: 'Store' })).not.toBeInTheDocument();
+
     const banner = screen.getByRole('region', { name: 'The Courage Shop.' });
     expect(within(banner).getByRole('heading', { level: 1, name: 'The Courage Shop.' })).toBeInTheDocument();
     expect(within(banner).getByText("Caiden's Courage")).toBeInTheDocument();
@@ -204,6 +209,32 @@ describe('courage editorial store', () => {
     );
     expect(screen.getByText('$49.99 · Pre-order')).toBeInTheDocument();
 
+    const complimentary = screen.getByRole('region', { name: 'Complimentary Resources' });
+    expect(within(complimentary).getByRole('link', { name: /Coloring Pages/ })).toHaveAttribute('href', '/courage-club/coloring-pages');
+    expect(within(complimentary).getByRole('link', { name: /SEL Worksheets/ })).toHaveAttribute('href', '/courage-club?type=worksheet');
+    expect(within(complimentary).getByRole('link', { name: /Digital Wallpapers/ })).toHaveAttribute('href', '/courage-club?type=wallpaper');
+    expect(within(complimentary).getByRole('link', { name: /B-4 Focus Tools/ })).toHaveAttribute('href', '/brave-mind-club/reset-tools');
+    expect(within(complimentary).getByRole('link', { name: 'View All' })).toHaveAttribute('href', '/courage-club');
+    expect(within(complimentary).getAllByText('Complimentary')).toHaveLength(4);
+    expect(within(complimentary).getByAltText('Complimentary coloring pages')).toHaveAttribute(
+      'src',
+      '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary.webp',
+    );
+    expect(within(complimentary).getByAltText('Complimentary SEL worksheets')).toHaveAttribute(
+      'src',
+      '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary.webp',
+    );
+    expect(within(complimentary).getByAltText('Complimentary digital wallpapers')).toHaveAttribute(
+      'src',
+      '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary.webp',
+    );
+    expect(within(complimentary).getByAltText('Complimentary B-4 Focus Tools')).toHaveAttribute(
+      'src',
+      '/images/caidenscourage/store%20thumbnails/b_4_complimentary.webp',
+    );
+    expect(document.getElementById('essentials')).toBe(publishing);
+    expect(document.getElementById('complimentary')).toBe(complimentary);
+
     const academy = screen.getByRole('region', { name: /Different minds have\s+extraordinary powers\./ });
     expect(within(academy).getByText('Focus Flame Academy')).toBeInTheDocument();
     expect(within(academy).getByAltText(STORE_ACADEMY_IMAGE.alt)).toHaveAttribute('src', STORE_ACADEMY_IMAGE.src);
@@ -221,6 +252,46 @@ describe('courage editorial store', () => {
     expect(screen.queryByText('Digital Edition')).not.toBeInTheDocument();
     expect(STORE_CATALOG_ITEMS.some((item) => item.productKey === BOOKSTORE_KEYS.digitalEdition)).toBe(false);
     expect(STORE_EDITION_KEYS).not.toContain(BOOKSTORE_KEYS.digitalEdition);
+  });
+
+  test('loads complimentary hover images inside the same media container', () => {
+    liveCatalog();
+    const original = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: true,
+      media: query,
+      addEventListener: () => undefined,
+      removeEventListener: () => undefined,
+    })) as unknown as typeof window.matchMedia;
+    try {
+      renderStore(<StorePage />);
+      const complimentary = screen.getByRole('region', { name: 'Complimentary Resources' });
+      const cards = within(complimentary).getAllByRole('link').filter((card) => card.querySelector('h3'));
+      const expected = [
+        ['/images/caidenscourage/store%20thumbnails/coloringpage_complimentary.webp'],
+        [
+          '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary.webp',
+          '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary_hover.webp',
+        ],
+        [
+          '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary.webp',
+          '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary_hover.webp',
+        ],
+        [
+          '/images/caidenscourage/store%20thumbnails/b_4_complimentary.webp',
+          '/images/caidenscourage/store%20thumbnails/b_4_complimentary_hover.webp',
+        ],
+      ];
+      cards.forEach((card, index) => {
+        const media = card.querySelector('.cc-brand-product__media') as HTMLElement;
+        expect(media.querySelectorAll('img')).toHaveLength(1);
+        fireEvent.mouseEnter(card);
+        expect(Array.from(media.querySelectorAll('img')).map((img) => img.getAttribute('src'))).toEqual(expected[index]);
+        expect(media.querySelector('.cc-brand-product__image--framed')).toBeNull();
+      });
+    } finally {
+      window.matchMedia = original;
+    }
   });
 
   test('loads each edition hover image inside the same media container', () => {

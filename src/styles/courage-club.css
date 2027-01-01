@@ -5,92 +5,90 @@
   color: var(--cc-ink);
 }
 
+.cc-courage-club .cc-club-banner {
+  min-height: 23.5vh;
+  height: 23.5vh;
+  background: #0c1d32;
+}
+
+.cc-courage-club .cc-club-banner .cc-brand-hero__image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: cover;
+  object-position: right center;
+}
+
+.cc-courage-club .cc-club-banner .cc-brand-caption h1 {
+  font-size: clamp(1.45rem, 2.4vw, 2.15rem);
+}
+
+.cc-courage-club .cc-club-banner .cc-brand-caption--overlay {
+  padding-bottom: clamp(16px, 1.8vw, 28px);
+}
+
 .cc-club-btn {
   background: #0c1d32;
   color: #f6f3eb;
 }
 
-.cc-club-hero,
-.cc-club-library,
-.cc-club-faq,
-.cc-club-notify {
-  width: min(1120px, calc(100% - 2.5rem));
-  margin: 0 auto;
+.cc-club-library {
+  width: 100%;
+  padding: 1.6rem 20px 3.5rem;
 }
 
-.cc-club-hero {
-  padding: clamp(3.5rem, 8vw, 6rem) 0 2rem;
-  text-align: center;
-}
-
-.cc-club-hero h1,
 .cc-club-library h2,
-.cc-club-faq h2,
-.cc-club-notify h2 {
+.cc-club-editorial h2 {
   margin: 0;
   font-family: var(--cc-serif);
   font-weight: 500;
   color: var(--cc-heritage-navy);
 }
 
-.cc-club-hero h1 {
-  font-size: clamp(2.3rem, 5vw, 4rem);
-  line-height: 0.94;
-}
-
-.cc-club-hero p,
-.cc-club-faq p,
-.cc-club-notify p,
+.cc-club-editorial p,
 .cc-club-card p {
   color: rgba(12, 29, 50, 0.8);
   line-height: 1.55;
 }
 
-.cc-club-collections {
+.cc-club-filters {
   display: flex;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0 1.25rem 1.5rem;
+  flex-wrap: wrap;
+  gap: 0.85rem 1.2rem;
+  align-items: center;
 }
 
-.cc-club-collections a,
 .cc-club-filters button,
 .cc-club-filters a {
   display: inline-flex;
   align-items: center;
-  min-height: 2.6rem;
-  padding: 0.45rem 0.9rem;
-  border: 1px solid rgba(12, 29, 50, 0.18);
-  background: #fff;
+  min-height: 2.4rem;
+  padding: 0.2rem 0;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
   color: var(--cc-heritage-navy);
   text-decoration: none;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
+  cursor: pointer;
 }
 
-.cc-club-collections a.is-active,
-.cc-club-filters button.is-active {
-  background: #0c1d32;
-  border-color: #0c1d32;
-  color: #f6f3eb;
-}
-
-.cc-club-library {
-  padding-bottom: 3.5rem;
-}
-
-.cc-club-library__bar,
-.cc-club-filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-  align-items: center;
+.cc-club-filters button.is-active,
+.cc-club-filters a.is-active {
+  border-bottom-color: var(--cc-heritage-navy);
 }
 
 .cc-club-library__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.2rem;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 1.4rem;
 }
@@ -98,43 +96,90 @@
 .cc-club-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
+  gap: 1.6rem 0.85rem;
+}
+
+.cc-club-grid--compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cc-club-grid--coloring,
+.cc-club-grid--wallpaper,
+.cc-club-grid--coloring.cc-club-grid--compact,
+.cc-club-grid--wallpaper.cc-club-grid--compact {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.5rem 0.7rem;
 }
 
 .cc-club-card {
-  background: #f0eee6;
-  padding-bottom: 1rem;
+  background: #fff;
+  padding: 0;
 }
 
 .cc-club-card img {
   display: block;
   width: 100%;
   aspect-ratio: 1 / 1;
-  object-fit: cover;
-  background: #d9e4ef;
+  object-fit: contain;
+  background: #fff;
+  border-radius: 0;
+}
+
+.cc-club-card__media {
+  display: block;
+}
+
+.cc-club-card--coloring .cc-club-card__media,
+.cc-club-card--wallpaper .cc-club-card__media {
+  background: #f0eee6;
+}
+
+.cc-club-card--coloring img,
+.cc-club-card--wallpaper img {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center;
+  background: #f0eee6;
+}
+
+.cc-club-card--coloring .cc-club-card__media {
+  aspect-ratio: 566 / 800;
+}
+
+.cc-club-card--wallpaper .cc-club-card__media {
+  aspect-ratio: 800 / 562;
 }
 
 .cc-club-card h3,
 .cc-club-card p,
-.cc-club-card .cc-club-btn {
-  margin: 0.85rem 1rem 0;
+.cc-club-card .cc-club-download {
+  margin: 0.7rem 0 0;
 }
 
 .cc-club-card h3 {
   font-family: var(--cc-serif);
   font-weight: 500;
-  font-size: 1.45rem;
+  font-size: 1.2rem;
   color: var(--cc-heritage-navy);
+  text-align: left;
+}
+
+.cc-club-download {
+  display: inline-flex;
+  color: var(--cc-heritage-navy);
+  text-decoration: none;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  border-bottom: 1px solid currentColor;
 }
 
 .cc-club-empty,
-.cc-club-notify form,
-.cc-club-faq {
+.cc-club-notify form {
   margin-top: 1.5rem;
-}
-
-.cc-club-notify {
-  padding: 2rem 0 4rem;
 }
 
 .cc-club-notify form,
@@ -159,23 +204,124 @@
   color: var(--cc-heritage-navy);
 }
 
-.cc-club-faq {
-  padding-bottom: 2rem;
+.cc-club-editorial {
+  display: grid;
+  grid-template-columns: minmax(0, 0.48fr) minmax(0, 0.52fr);
+  align-items: stretch;
+  background: #fff;
+}
+
+.cc-club-editorial__media {
+  min-height: 0;
+  background: #fff;
+  align-self: start;
+}
+
+.cc-club-editorial__media img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+  object-position: center;
+  border-radius: 0;
+}
+
+@media (min-width: 768px) {
+  .cc-club-editorial__media {
+    position: sticky;
+    top: var(--cc-editorial-sticky-top, calc(var(--cc-header-h, 3.75rem) + 3.1rem));
+  }
+}
+
+.cc-club-editorial__copy {
+  padding: clamp(2.4rem, 5vw, 4.5rem) clamp(1.4rem, 4vw, 3.6rem);
+}
+
+.cc-club-editorial .cc-academy-groups {
+  margin-top: 1.5rem;
+}
+
+.cc-club-editorial .cc-academy-detail {
+  border-bottom-color: rgba(12, 29, 50, 0.1);
+}
+
+.cc-club-notify {
+  margin-top: 2.4rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(12, 29, 50, 0.1);
+}
+
+@media (min-width: 768px) and (max-width: 1023px) {
+  .cc-courage-club .cc-club-banner .cc-brand-hero__image {
+    object-fit: contain;
+    object-position: center;
+    background: #0c1d32;
+  }
 }
 
 @media (max-width: 767px) {
+  .cc-courage-club .cc-club-banner {
+    min-height: 0;
+    height: auto;
+    background: #fff;
+  }
+
+  .cc-courage-club .cc-club-banner .cc-brand-hero__image {
+    position: relative;
+    display: block;
+    height: auto;
+    aspect-ratio: 4 / 1;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .cc-courage-club .cc-club-banner .cc-brand-caption {
+    align-items: center;
+    text-align: center;
+  }
+
+  .cc-courage-club .cc-club-banner .cc-brand-caption__text {
+    max-width: 22rem;
+  }
+
+  .cc-club-library {
+    padding-left: var(--cc-gutter, 16px);
+    padding-right: var(--cc-gutter, 16px);
+  }
+
+  .cc-club-library__bar {
+    align-items: flex-start;
+  }
+
   .cc-club-grid,
-  .cc-club-collections {
+  .cc-club-grid--compact {
     grid-template-columns: 1fr;
   }
 
-  .cc-club-collections {
-    display: grid;
+  .cc-club-grid--coloring,
+  .cc-club-grid--wallpaper,
+  .cc-club-grid--coloring.cc-club-grid--compact,
+  .cc-club-grid--wallpaper.cc-club-grid--compact {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.35rem 0.7rem;
   }
 
-  .cc-club-collections a,
-  .cc-club-btn {
-    width: 100%;
-    justify-content: center;
+  .cc-club-editorial {
+    grid-template-columns: 1fr;
+  }
+
+  .cc-club-editorial__media {
+    position: relative;
+    top: auto;
+  }
+
+  .cc-club-editorial__media img {
+    height: auto;
+    object-fit: contain;
+    object-position: center;
+  }
+
+  .cc-club-editorial__copy {
+    padding: 1.8rem var(--cc-gutter, 16px) 2.8rem;
   }
 }

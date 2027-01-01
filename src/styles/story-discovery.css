@@ -1,0 +1,69 @@
+/* Story discovery reuses the Academy editorial system. */
+
+.cc-story-discovery .cc-academy-discover-hero__image {
+  object-position: right center;
+}
+
+.cc-story-discovery .cc-academy-editorial-hero__photo-clip img[src*='caidenvale_card_1'] {
+  object-position: center 42%;
+}
+
+.cc-story-discovery .cc-academy-editorial-hero__photo-clip img[src*='different_minds_extraordinary'] {
+  object-position: center 72%;
+}
+
+.cc-story-discovery .cc-academy-split__media img[src*='caidenvale_card_1'] {
+  object-position: center 40%;
+}
+
+.cc-story-discovery .cc-academy-split__media img[src*='different_minds_extraordinary'] {
+  object-position: center 68%;
+}
+
+.cc-story-character-list,
+.cc-story-edition-list {
+  list-style: none;
+  margin: 1.8rem 0 0;
+  padding: 0;
+}
+
+.cc-story-character-list li + li {
+  margin-top: 1.25rem;
+}
+
+.cc-story-character-list h2 {
+  margin: 0;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  font-size: 1.35rem;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-story-character-list p {
+  margin: 0.35rem 0 0;
+  max-width: 38rem;
+  line-height: 1.55;
+  color: rgba(12, 29, 50, 0.78);
+}
+
+.cc-story-edition-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem 1.2rem;
+}
+
+.cc-story-edition-list a {
+  color: var(--cc-heritage-navy);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  text-decoration: none;
+  border-bottom: 1px solid currentColor;
+}
+
+@media (max-width: 767px) {
+  .cc-story-discovery .cc-academy-discover-hero__caption .cc-brand-kicker {
+    color: var(--cc-heritage-navy);
+  }
+}

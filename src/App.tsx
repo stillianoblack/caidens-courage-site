@@ -75,6 +75,9 @@ import {
   ResourcesPage,
   AcademyDiscoveryPage,
   CourageClubPage,
+  CourageGalleryPage,
+  CourageGalleryArtworkPage,
+  ResourceDetailPage,
   SchoolsPage,
   StoryHubPage,
   TheStoryPage,
@@ -97,8 +100,11 @@ import {
   BMC_RESET_TOOLS_PATH,
   BRAVE_MIND_CLUB_PATH,
   STORY_BOOKS_PATH,
+  STORY_BOOKS_INTRO_PATH,
   STORE_PATH,
   STORE_CAIDEN_VALE_PATH,
+  STORY_CAIDEN_VALE_PATH,
+  STORY_CHARACTERS_INTRO_PATH,
   STORY_CHARACTERS_PATH,
   STORY_MODE_PATH,
   STORY_PATH,
@@ -155,10 +161,16 @@ import FamilyClaimRedirect from './pages/FamilyClaimRedirect';
 import CourageStoreGate from './components/store/CourageStoreGate';
 import PreviewArchitectureRedirect from './components/courage/PreviewArchitectureRedirect';
 import {
+  ACADEMY_EDUCATORS_PATH,
+  ACADEMY_FAMILIES_PATH,
   ACADEMY_PATH,
+  ACADEMY_PROGRAMS_PATH,
+  ACADEMY_RESOURCES_PATH,
   COURAGE_CLUB_ACTIVITIES_PATH,
   COURAGE_CLUB_COLORING_PATH,
+  COURAGE_CLUB_GALLERY_PATH,
   COURAGE_CLUB_PATH,
+  COURAGE_CLUB_RESOURCE_PATH,
 } from './config/courageRoutes';
 import { isCaidenValeHost } from './lib/siteHost';
 
@@ -275,6 +287,9 @@ const appRouteChildren = (
 
       {/* Story world */}
       <Route path={STORY_PATH} element={<StoryHubPage />} />
+      <Route path={STORY_CAIDEN_VALE_PATH} element={<StoryHubPage />} />
+      <Route path={STORY_CHARACTERS_INTRO_PATH} element={<StoryHubPage />} />
+      <Route path={STORY_BOOKS_INTRO_PATH} element={<StoryHubPage />} />
       <Route path={THE_STORY_PATH} element={<TheStoryPage />} />
       <Route path={STORY_BOOKS_PATH} element={<ProductPage />} />
       <Route path={STORE_PATH} element={<CourageStoreGate><StorePage /></CourageStoreGate>} />
@@ -291,9 +306,17 @@ const appRouteChildren = (
       {ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? (
         <>
           <Route path={ACADEMY_PATH} element={<AcademyDiscoveryPage />} />
+          <Route path={ACADEMY_FAMILIES_PATH} element={<AcademyDiscoveryPage />} />
+          <Route path={ACADEMY_EDUCATORS_PATH} element={<AcademyDiscoveryPage />} />
+          <Route path={ACADEMY_PROGRAMS_PATH} element={<AcademyDiscoveryPage />} />
+          <Route path={ACADEMY_RESOURCES_PATH} element={<AcademyDiscoveryPage />} />
+          <Route path={`${ACADEMY_PATH}/:audience`} element={<AcademyDiscoveryPage />} />
           <Route path={COURAGE_CLUB_PATH} element={<CourageClubPage />} />
           <Route path={COURAGE_CLUB_COLORING_PATH} element={<CourageClubPage />} />
           <Route path={COURAGE_CLUB_ACTIVITIES_PATH} element={<CourageClubPage />} />
+          <Route path={COURAGE_CLUB_GALLERY_PATH} element={<CourageGalleryPage />} />
+          <Route path={`${COURAGE_CLUB_GALLERY_PATH}/:artworkId`} element={<CourageGalleryArtworkPage />} />
+          <Route path={`${COURAGE_CLUB_RESOURCE_PATH}/:resourceId`} element={<ResourceDetailPage />} />
         </>
       ) : null}
       <Route
@@ -536,7 +559,7 @@ const appRouteChildren = (
       <Route
         path="/parents"
         element={(
-          <PreviewArchitectureRedirect to={`${ACADEMY_PATH}#families`}>
+          <PreviewArchitectureRedirect to={ACADEMY_FAMILIES_PATH} preserveSearch>
             <ParentsPage />
           </PreviewArchitectureRedirect>
         )}
@@ -544,7 +567,7 @@ const appRouteChildren = (
       <Route
         path="/teachers"
         element={(
-          <PreviewArchitectureRedirect to={`${ACADEMY_PATH}#teachers`}>
+          <PreviewArchitectureRedirect to={ACADEMY_EDUCATORS_PATH} preserveSearch>
             <TeachersPage />
           </PreviewArchitectureRedirect>
         )}
@@ -552,7 +575,7 @@ const appRouteChildren = (
       <Route
         path="/camps"
         element={(
-          <PreviewArchitectureRedirect to={`${ACADEMY_PATH}#camps`}>
+          <PreviewArchitectureRedirect to={ACADEMY_PROGRAMS_PATH} preserveSearch>
             <CampsPage />
           </PreviewArchitectureRedirect>
         )}
@@ -561,16 +584,17 @@ const appRouteChildren = (
         path="/schools"
         element={(
           <PreviewArchitectureRedirect
-            to={`${ACADEMY_PATH}#schools`}
+            to={ACADEMY_PROGRAMS_PATH}
+            preserveSearch
             hashMap={{
               pilot: 'pilot',
-              pricing: 'schools',
-              'teacher-resources': 'resources',
-              'training-guides': 'resources',
-              'who-its-for': 'schools',
-              benefits: 'schools',
-              'whats-included': 'schools',
-              'how-it-works': 'schools',
+              pricing: '',
+              'teacher-resources': ACADEMY_EDUCATORS_PATH,
+              'training-guides': ACADEMY_EDUCATORS_PATH,
+              'who-its-for': '',
+              benefits: '',
+              'whats-included': '',
+              'how-it-works': '',
             }}
           >
             <SchoolsPage />

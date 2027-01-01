@@ -20,9 +20,12 @@ export default function PreviewArchitectureRedirect({
   if (!ENABLE_PUBLIC_ARCHITECTURE_PREVIEW) return <>{children}</>;
 
   const incomingHash = location.hash.replace('#', '');
-  const mappedHash = incomingHash ? hashMap?.[incomingHash] ?? incomingHash : '';
+  const mapped = incomingHash ? hashMap?.[incomingHash] ?? incomingHash : '';
+  if (mapped.startsWith('/')) {
+    return <Navigate to={`${mapped}${preserveSearch ? location.search : ''}`} replace />;
+  }
   const [path, existingHash] = to.split('#');
-  const hash = mappedHash || existingHash || '';
+  const hash = mapped || existingHash || '';
   const destination = `${path}${preserveSearch ? location.search : ''}${hash ? `#${hash}` : ''}`;
   return <Navigate to={destination} replace />;
 }

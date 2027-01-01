@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom';
 import { PilotAccessProvider } from '../../components/courage/PilotAccessProvider';
 import AcademyDiscoveryPage from '../../pages/AcademyDiscoveryPage';
 import CourageClubPage from '../../pages/CourageClubPage';
+import ResourceDetailPage from '../../pages/ResourceDetailPage';
 import PreviewArchitectureRedirect from '../../components/courage/PreviewArchitectureRedirect';
 import { CAMPS_PAGE, PARENTS_PAGE, SCHOOLS_PAGE, TEACHERS_PAGE } from '../../config/personaPages';
 
@@ -16,28 +17,65 @@ function renderAcademy(route = '/academy') {
   return render(
     <MemoryRouter initialEntries={[route]}>
       <PilotAccessProvider>
-        <AcademyDiscoveryPage />
+        <Routes>
+          <Route path="/academy" element={<AcademyDiscoveryPage />} />
+          <Route path="/academy/:audience" element={<AcademyDiscoveryPage />} />
+        </Routes>
       </PilotAccessProvider>
     </MemoryRouter>,
   );
 }
 
 describe('academy discovery and courage club', () => {
-  test('consolidates audience pricing and preserves enrollment destinations', () => {
-    renderAcademy('/academy#teachers');
+  test('keeps overview editorial and routes audience destinations independently', () => {
+    renderAcademy('/academy');
 
     expect(screen.getByRole('heading', { level: 1, name: 'Extraordinary minds belong here.' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Explore Memberships' })).toHaveAttribute('href', '#families');
-    expect(screen.getByRole('link', { name: 'Explore Programs' })).toHaveAttribute('href', '#educators');
+    expect(screen.getByRole('link', { name: /Explore Memberships/ })).toHaveAttribute('href', '/academy/families');
+    expect(screen.getByRole('link', { name: /For Educators/ })).toHaveAttribute('href', '/academy/educators');
+    expect(screen.getByRole('link', { name: /For Programs/ })).toHaveAttribute('href', '/academy/programs');
+    expect(screen.getByText('For Families')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Courage begins at home.' })).toBeInTheDocument();
+    expect(screen.getByText('For Educators')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Inspire extraordinary minds.' })).toBeInTheDocument();
+    expect(screen.getByText('For Programs')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Grow stronger together.' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /Explore Programs/ }).map((link) => link.getAttribute('href'))).toEqual([
+      '/academy/educators',
+      '/academy/programs',
+    ]);
+    expect(document.querySelector('.cc-academy-editorial-hero--caption-overlay')).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Academy sections' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Educators' })).toHaveAttribute('href', '#educators');
+    expect(screen.getByRole('link', { name: 'Discover' })).toHaveAttribute('href', '/academy');
+    expect(screen.queryByRole('link', { name: 'Overview' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: "Explore Caiden's Courage" })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Educators' })[0]).toHaveAttribute('href', '/academy/educators');
+    expect(screen.queryByText(TEACHERS_PAGE.pricing[0].price)).not.toBeInTheDocument();
+    expect(screen.queryByText(PARENTS_PAGE.pricing[0].price)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request Pilot Information' })).not.toBeInTheDocument();
+  });
+
+  test('maps legacy academy hashes onto audience destinations', () => {
+    renderAcademy('/academy#teachers');
+    expect(screen.getByRole('heading', { level: 1, name: 'Teacher memberships and classroom resources.' })).toBeInTheDocument();
     expect(screen.getByText(TEACHERS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Request Teacher Access' })).toHaveAttribute(
       'href',
       TEACHERS_PAGE.pricing[0].cta!.href,
     );
+    expect(screen.queryByText(PARENTS_PAGE.pricing[0].price)).not.toBeInTheDocument();
+  });
+
+  test('shows family memberships on the families destination', () => {
+    renderAcademy('/academy/families');
+    expect(screen.getByRole('heading', { level: 1, name: 'Find your Academy experience.' })).toBeInTheDocument();
     expect(screen.getByText(PARENTS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getAllByText(PARENTS_PAGE.pricing[1].price).length).toBeGreaterThan(0);
+    expect(screen.queryByText(TEACHERS_PAGE.pricing[0].price)).not.toBeInTheDocument();
+  });
+
+  test('preserves program pricing, inquiry form, and enrollment destinations', () => {
+    renderAcademy('/academy/programs');
     expect(screen.getByText(CAMPS_PAGE.pricing[0].price)).toBeInTheDocument();
     expect(screen.getByText(CAMPS_PAGE.pricing[1].price)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Start Camp Pilot' })).not.toBeInTheDocument();
@@ -46,10 +84,20 @@ describe('academy discovery and courage club', () => {
       'href',
       SCHOOLS_PAGE.pricing[0].cta!.href,
     );
-
     const form = screen.getByRole('button', { name: 'Request Pilot Information' }).closest('form') as HTMLFormElement;
     expect(within(form).getByLabelText('Name')).toBeInTheDocument();
     fireEvent.submit(form);
+  });
+
+  test('introduces Courage Club collections on the resources destination', () => {
+    renderAcademy('/academy/resources');
+    expect(screen.getByRole('heading', { level: 1, name: 'Academy Resources' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Create/ })).toHaveAttribute('href', '/courage-club#create');
+    expect(screen.getByRole('link', { name: /Practice/ })).toHaveAttribute('href', '/courage-club#practice');
+    expect(screen.getByRole('link', { name: /Play/ })).toHaveAttribute('href', '/courage-club#play');
+    expect(screen.queryByRole('link', { name: 'Focus Flame Adventures' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Games' })).not.toBeInTheDocument();
+    expect(screen.queryByText(PARENTS_PAGE.pricing[0].price)).not.toBeInTheDocument();
   });
 
   test('keeps courage club resources free and preserves collection destinations', () => {
@@ -61,19 +109,77 @@ describe('academy discovery and courage club', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Made for minds that wander.' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1, name: 'Imagination Begins Here.' })).toBeInTheDocument();
+    expect(screen.getByText('A world of creativity and discovery.')).toBeInTheDocument();
+    const clubNav = screen.getByRole('navigation', { name: 'Courage Club collections' });
+    expect(within(clubNav).getByRole('link', { name: 'Wallpapers' })).toHaveAttribute('href', '/courage-club?type=wallpaper');
+    expect(within(clubNav).getByRole('link', { name: 'Create' })).toHaveAttribute('href', '/courage-club#create');
     expect(screen.getByRole('heading', { name: 'Wallpapers' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Coloring Pages' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Wallpapers' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Download All Wallpapers' })).toBeInTheDocument();
     expect(screen.getAllByRole('link', { name: 'Download' })[0]).toHaveAttribute(
       'href',
       "/downloads/wallpapers/Caiden'sCourage_Wallpaper_Tablet_Happy.jpg",
     );
+    expect(screen.getByRole('link', { name: 'Happy Focus Wallpaper' })).toHaveAttribute(
+      'href',
+      '/courage-club/resources/wallpaper-1',
+    );
+    fireEvent.click(screen.getByRole('button', { name: '4' }));
+    expect(screen.getByRole('button', { name: '4' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('link', { name: 'Practice' }));
+    expect(screen.getByRole('heading', { name: 'SEL Worksheets' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Focus Tools' })).toHaveAttribute('href', '/brave-mind-club/reset-tools');
     fireEvent.click(screen.getByRole('link', { name: 'Play' }));
     expect(screen.getByRole('link', { name: 'Open B-4 Guide' })).toHaveAttribute('href', '/b4-guide');
     expect(screen.getByRole('link', { name: 'Open Focus Flame Adventures' })).toHaveAttribute('href', '/focus-flame-lab');
     expect(screen.getByRole('link', { name: 'Open games' })).toHaveAttribute('href', '/games');
     expect(screen.getByText('Are these resources free?')).toBeInTheDocument();
     expect(screen.getByLabelText('Adult email address')).toBeInTheDocument();
+    expect(screen.getByLabelText('I am an adult family member, educator, or organization contact.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Subscribe' })).toBeDisabled();
+  });
+
+  test('keeps Create on coloring pages and removes the in-page collection tabs', () => {
+    render(
+      <MemoryRouter initialEntries={['/courage-club']}>
+        <PilotAccessProvider>
+          <CourageClubPage />
+        </PilotAccessProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { name: 'Coloring Pages' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Download All Coloring Pages' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Coloring Pages' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Wallpapers' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'B-4 Focus Coloring Page' })).toHaveAttribute(
+      'href',
+      '/courage-club/resources/coloring-1',
+    );
+    fireEvent.click(screen.getByRole('link', { name: 'Wallpapers' }));
+    expect(screen.getByRole('heading', { name: 'Wallpapers' })).toBeInTheDocument();
+  });
+
+  test('presents a free resource detail page without checkout', () => {
+    render(
+      <MemoryRouter initialEntries={['/courage-club/resources/coloring-2']}>
+        <PilotAccessProvider>
+          <Routes>
+            <Route path="/courage-club/resources/:resourceId" element={<ResourceDetailPage />} />
+          </Routes>
+        </PilotAccessProvider>
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('heading', { level: 1, name: 'Caiden Coloring Page' })).toBeInTheDocument();
+    expect(screen.getAllByText('Complimentary').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Download Free' })).toHaveAttribute(
+      'href',
+      '/downloads/coloring-pages/Caiden_CaidensCourage_ColoringBook.jpg',
+    );
+    expect(screen.queryByRole('button', { name: /Purchase|Order Now|Pre-order/ })).not.toBeInTheDocument();
   });
 
   test('maps legacy preview routes onto the consolidated destinations', () => {
@@ -83,16 +189,20 @@ describe('academy discovery and courage club', () => {
           <Route
             path="/schools"
             element={(
-              <PreviewArchitectureRedirect to="/academy#schools" hashMap={{ pilot: 'pilot' }}>
+              <PreviewArchitectureRedirect
+                to="/academy/programs"
+                preserveSearch
+                hashMap={{ pilot: 'pilot' }}
+              >
                 <div>Legacy schools</div>
               </PreviewArchitectureRedirect>
             )}
           />
-          <Route path="/academy" element={<LocationProbe />} />
+          <Route path="/academy/programs" element={<LocationProbe />} />
         </Routes>
       </MemoryRouter>,
     );
 
-    expect(screen.getByTestId('location')).toHaveTextContent('/academy#pilot');
+    expect(screen.getByTestId('location')).toHaveTextContent('/academy/programs?ref=nav#pilot');
   });
 });

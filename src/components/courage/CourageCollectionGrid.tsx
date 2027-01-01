@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { BOOKSTORE_KEYS, BOOKSTORE_PRODUCTS } from '../../config/bookstoreCatalog';
-import { SCHOOLS_PATH, STORY_BOOKS_PATH } from '../../config/courageRoutes';
+import { SCHOOLS_PATH, STORE_CAIDEN_VALE_PATH } from '../../config/courageRoutes';
 import { useBookstoreProducts } from '../../hooks/useBookstoreProducts';
 import { resolveBookstoreOffer } from '../../lib/bookstoreOffers';
 import { productLinks } from '../../config/externalLinks';
@@ -116,7 +116,9 @@ function ProductMedia({
 
 export default function CourageCollectionGrid() {
   const { products, loading, error } = useBookstoreProducts();
+  const { search } = useLocation();
   const hoverCapable = useHoverCapable();
+  const attribution = search.startsWith('?') ? `&${search.slice(1)}` : '';
   const definitions = COLLECTION_KEYS.map((key) => BOOKSTORE_PRODUCTS.find((product) => product.key === key)).filter(
     (product): product is (typeof BOOKSTORE_PRODUCTS)[number] => Boolean(product),
   );
@@ -134,7 +136,11 @@ export default function CourageCollectionGrid() {
         const status = error ? availabilityLabel(definition.defaultAvailability) : availabilityLabel(offer.availability);
 
         return (
-          <Link key={definition.key} to={STORY_BOOKS_PATH} className="cc-brand-product">
+          <Link
+            key={definition.key}
+            to={`${STORE_CAIDEN_VALE_PATH}?edition=${definition.key}${attribution}`}
+            className="cc-brand-product"
+          >
             {image ? (
               <ProductMedia
                 src={image.src}

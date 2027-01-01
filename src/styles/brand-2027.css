@@ -235,7 +235,7 @@
 
 .cc-brand-hero {
   min-height: 78vh;
-  background: #c56a32;
+  background: #141414;
 }
 
 .cc-brand-hero__image,
@@ -769,6 +769,29 @@
   z-index: 1;
   width: 100%;
   padding: 0 var(--cc-gutter);
+}
+
+.cc-brand-footer__brand {
+  display: flex;
+  justify-content: center;
+  margin: 0 0 2.5rem;
+}
+
+.cc-brand-footer__wordmark {
+  display: block;
+  width: auto;
+  height: 1.35rem;
+  max-width: min(100%, 18rem);
+}
+
+@media (min-width: 768px) {
+  .cc-brand-footer__brand {
+    margin-bottom: 3.5rem;
+  }
+
+  .cc-brand-footer__wordmark {
+    height: 1.56rem;
+  }
 }
 
 .cc-brand-footer__legal {

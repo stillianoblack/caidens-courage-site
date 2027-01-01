@@ -12,7 +12,7 @@ describe('shared Courage navigation refinement', () => {
     renderHeader();
 
     expect(screen.getByRole('link', { name: 'Home' })).toHaveAttribute('href', '/');
-    expect(screen.getByRole('link', { name: 'Store' })).toHaveAttribute('href', '/story/books');
+    expect(screen.getByRole('link', { name: 'Store' })).toHaveAttribute('href', '/store');
     expect(screen.getByRole('link', { name: 'Academy' })).toHaveAttribute('href', '/academy');
     expect(screen.getByRole('link', { name: 'Story' })).toHaveAttribute('href', '/story');
     expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/portal');

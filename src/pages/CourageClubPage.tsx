@@ -2,6 +2,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
+import CourageClubBanner from '../components/courage/CourageClubBanner';
+import EditorialSectionNav from '../components/courage/EditorialSectionNav';
+import PublicPageSeo from '../components/courage/PublicPageSeo';
 import GlobalNotification from '../components/GlobalNotification';
 import { RESOURCES, getThumbnailUrl, type Audience, type ResourceType } from '../data/resources';
 import {
@@ -9,12 +12,17 @@ import {
   BMC_RESET_TOOLS_PATH,
   COURAGE_CLUB_ACTIVITIES_PATH,
   COURAGE_CLUB_COLORING_PATH,
+  COURAGE_CLUB_PATH,
   FOCUS_FLAME_LAB_PATH,
   GAMES_PATH,
+  courageClubResourcePath,
 } from '../config/courageRoutes';
+import { COURAGE_CLUB_NAV } from '../config/courageClubNav';
+import { COURAGE_CLUB_FAQ_IMAGE } from '../config/courageClubCampaigns';
 import { submitNetlifyForm } from '../utils/netlifyForms';
 import '../styles/academy-2027.css';
 import '../styles/courage-club.css';
+import '../styles/editorial-nav.css';
 
 const FAQ = [
   ['Are these resources free?', 'Yes. All resources on this page are free to download and designed to support courage, creativity, and neurodiverse kids.'],
@@ -27,27 +35,21 @@ const FAQ = [
   ['Will you add more resources?', "Yes! We're always creating new resources. Check back regularly or sign up to be notified when new downloads are available."],
 ] as const;
 
-const COLLECTIONS = [
-  { id: 'create', label: 'Create', types: ['coloring', 'wallpaper'] as ResourceType[] },
-  { id: 'practice', label: 'Practice', types: ['worksheet', 'teacher-pack'] as ResourceType[] },
-  { id: 'play', label: 'Play', types: [] as ResourceType[] },
-] as const;
+type CollectionId = 'create' | 'wallpapers' | 'practice' | 'play';
+type GridDensity = 'editorial' | 'compact';
 
 export default function CourageClubPage() {
   const location = useLocation();
   const [selectedType, setSelectedType] = useState<ResourceType | 'all'>('coloring');
   const [selectedAudience, setSelectedAudience] = useState<Audience | 'all'>('all');
-  const [collection, setCollection] = useState<'create' | 'practice' | 'play'>('create');
+  const [collection, setCollection] = useState<CollectionId>('create');
+  const [density, setDensity] = useState<GridDensity>('editorial');
   const [notifySubmitting, setNotifySubmitting] = useState(false);
   const [notifySuccess, setNotifySuccess] = useState(false);
   const [notifyError, setNotifyError] = useState<string | null>(null);
   const [notifyShowNotice, setNotifyShowNotice] = useState(false);
   const [adultConfirmed, setAdultConfirmed] = useState(false);
   const [isDownloadingAll, setIsDownloadingAll] = useState(false);
-
-  useEffect(() => {
-    document.title = "The Courage Club | Caiden's Courage";
-  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -77,22 +79,41 @@ export default function CourageClubPage() {
       setCollection('create');
     } else if (tabParam && tabToType[tabParam]) {
       setSelectedType(tabToType[tabParam]);
-      setCollection(tabToType[tabParam] === 'worksheet' || tabToType[tabParam] === 'teacher-pack' ? 'practice' : 'create');
+      setCollection(
+        tabToType[tabParam] === 'worksheet' || tabToType[tabParam] === 'teacher-pack'
+          ? 'practice'
+          : tabToType[tabParam] === 'wallpaper'
+            ? 'wallpapers'
+            : 'create',
+      );
     } else if (typeParam && ['wallpaper', 'coloring', 'worksheet', 'teacher-pack'].includes(typeParam)) {
       setSelectedType(typeParam as ResourceType);
-      setCollection(typeParam === 'worksheet' || typeParam === 'teacher-pack' ? 'practice' : 'create');
+      setCollection(
+        typeParam === 'worksheet' || typeParam === 'teacher-pack'
+          ? 'practice'
+          : typeParam === 'wallpaper'
+            ? 'wallpapers'
+            : 'create',
+      );
     }
 
     if (audienceParam === 'kids') setSelectedAudience('students');
     else if (audienceParam && ['parents', 'teachers', 'all'].includes(audienceParam)) setSelectedAudience(audienceParam as Audience);
 
     const hash = location.hash.replace('#', '');
-    if (hash === 'practice' || hash === 'play' || hash === 'create') setCollection(hash);
-    if (hash === 'downloads' || hash === 'library' || hash === 'faq' || hash === 'create' || hash === 'practice' || hash === 'play') {
+    if (hash === 'practice' || hash === 'play' || hash === 'create' || hash === 'wallpapers') setCollection(hash);
+    if (hash === 'practice') setSelectedType('worksheet');
+    if (hash === 'wallpapers') setSelectedType('wallpaper');
+    if (hash === 'create' && !typeParam && !tabParam) setSelectedType('coloring');
+    if (!hash && !typeParam && !tabParam && location.pathname === COURAGE_CLUB_PATH) {
+      setCollection('create');
+      setSelectedType('coloring');
+    }
+    if (hash === 'downloads' || hash === 'library' || hash === 'faq' || hash === 'create' || hash === 'practice' || hash === 'play' || hash === 'wallpapers') {
       const timeoutId = window.setTimeout(() => {
         const target = document.getElementById(hash === 'downloads' || hash === 'library' ? 'downloads' : hash);
         if (!target) return;
-        const top = target.getBoundingClientRect().top + window.scrollY - 88;
+        const top = target.getBoundingClientRect().top + window.scrollY - 120;
         window.scrollTo({ top, behavior: 'smooth' });
       }, 150);
       return () => window.clearTimeout(timeoutId);
@@ -175,53 +196,69 @@ export default function CourageClubPage() {
         : selectedType === 'worksheet' ? 'Download Worksheet'
           : null;
 
+  const navActiveId =
+    collection === 'play' ? 'play'
+      : collection === 'practice' ? 'practice'
+        : collection === 'wallpapers' ? 'wallpapers'
+          : 'create';
+
+  const collectionKind =
+    selectedType === 'wallpaper' ? 'wallpaper'
+      : selectedType === 'coloring' ? 'coloring'
+        : 'resource';
+
   return (
     <div className="cc-brand-2027 cc-courage-club min-h-screen">
+      <PublicPageSeo
+        title="The Courage Club | Caiden's Courage"
+        description="Free creative resources for extraordinary minds, including coloring pages, wallpapers, worksheets, and play experiences."
+        path={COURAGE_CLUB_PATH}
+      />
       <CourageHeader />
       <main>
-        <section className="cc-club-hero" aria-labelledby="courage-club-heading">
-          <p className="cc-brand-kicker cc-brand-kicker--ink">The Courage Club</p>
-          <h1 id="courage-club-heading">Made for minds that wander.</h1>
-          <p>Free creative resources for extraordinary minds.</p>
-        </section>
+        <EditorialSectionNav
+          items={[...COURAGE_CLUB_NAV]}
+          ariaLabel="Courage Club collections"
+          activeId={navActiveId}
+          trailing={(
+            <div className="cc-editorial-nav__density" role="group" aria-label="Grid density">
+              <button
+                type="button"
+                className={density === 'editorial' ? 'is-active' : undefined}
+                aria-pressed={density === 'editorial'}
+                onClick={() => setDensity('editorial')}
+              >
+                3
+              </button>
+              <button
+                type="button"
+                className={density === 'compact' ? 'is-active' : undefined}
+                aria-pressed={density === 'compact'}
+                onClick={() => setDensity('compact')}
+              >
+                4
+              </button>
+            </div>
+          )}
+        />
 
-        <section className="cc-club-collections" aria-label="Courage Club collections">
-          {COLLECTIONS.map((item) => (
-            <a
-              key={item.id}
-              id={item.id}
-              href={`#${item.id}`}
-              className={collection === item.id ? 'is-active' : undefined}
-              onClick={() => {
-                setCollection(item.id);
-                if (item.id === 'create') setSelectedType('coloring');
-                if (item.id === 'practice') setSelectedType('worksheet');
-              }}
-            >
-              {item.label}
-            </a>
-          ))}
-        </section>
+        <CourageClubBanner />
 
         {collection !== 'play' ? (
           <section id="downloads" className="cc-club-library" aria-labelledby="courage-club-library-heading">
+            <span id="create" className="cc-academy-hash-alias" />
+            <span id="practice" className="cc-academy-hash-alias" />
+            <span id="wallpapers" className="cc-academy-hash-alias" />
             <div className="cc-club-library__bar">
               <h2 id="courage-club-library-heading">
                 {selectedType === 'wallpaper' ? 'Wallpapers' : selectedType === 'worksheet' ? 'SEL Worksheets' : selectedType === 'teacher-pack' ? 'Sample materials' : 'Coloring Pages'}
               </h2>
-              <div className="cc-club-filters">
-                {collection === 'create' ? (
-                  <>
-                    <button type="button" className={selectedType === 'coloring' ? 'is-active' : undefined} onClick={() => setSelectedType('coloring')}>Coloring pages</button>
-                    <button type="button" className={selectedType === 'wallpaper' ? 'is-active' : undefined} onClick={() => setSelectedType('wallpaper')}>Wallpapers</button>
-                  </>
-                ) : (
-                  <>
-                    <button type="button" className={selectedType === 'worksheet' ? 'is-active' : undefined} onClick={() => setSelectedType('worksheet')}>SEL worksheets</button>
-                    <Link to={BMC_RESET_TOOLS_PATH}>B-4 Focus Tools</Link>
-                  </>
-                )}
-              </div>
+              {collection === 'practice' ? (
+                <div className="cc-club-filters">
+                  <button type="button" className={selectedType === 'worksheet' ? 'is-active' : undefined} onClick={() => setSelectedType('worksheet')}>Worksheets</button>
+                  <Link to={BMC_RESET_TOOLS_PATH}>Focus Tools</Link>
+                </div>
+              ) : null}
               {downloadAllLabel && filteredResources.length > 0 ? (
                 <button type="button" className="cc-brand-btn cc-club-btn" onClick={() => void handleDownloadAll()} disabled={isDownloadingAll}>
                   {isDownloadingAll ? 'Creating zip…' : downloadAllLabel}
@@ -247,85 +284,103 @@ export default function CourageClubPage() {
                 </form>
               </div>
             ) : (
-              <div className="cc-club-grid">
+              <div className={`cc-club-grid cc-club-grid--${collectionKind}${density === 'compact' ? ' cc-club-grid--compact' : ''}`}>
                 {filteredResources.map((resource) => (
-                  <article key={resource.id} className="cc-club-card">
-                    <a href={resource.fileUrl} target="_blank" rel="noopener noreferrer">
+                  <article key={resource.id} className={`cc-club-card cc-club-card--${resource.type}`}>
+                    <Link to={courageClubResourcePath(resource.id)} className="cc-club-card__media">
                       <img src={getThumbnailUrl(resource.fileUrl)} alt={resource.title} width={800} height={800} />
-                    </a>
+                    </Link>
                     <h3>{resource.title}</h3>
-                    <a className="cc-brand-btn cc-club-btn" href={resource.fileUrl} download={resource.title}>Download</a>
+                    <a className="cc-club-download" href={resource.fileUrl} download={resource.title}>Download</a>
                   </article>
                 ))}
               </div>
             )}
           </section>
         ) : (
-          <section className="cc-club-library" aria-labelledby="courage-club-play-heading">
+          <section id="play" className="cc-club-library" aria-labelledby="courage-club-play-heading">
             <h2 id="courage-club-play-heading">Play</h2>
-            <div className="cc-club-grid">
+            <div className="cc-club-filters">
+              <Link to={B4_GUIDE_PATH}>Games</Link>
+              <Link to={FOCUS_FLAME_LAB_PATH}>Adventures</Link>
+            </div>
+            <div className={`cc-club-grid${density === 'compact' ? ' cc-club-grid--compact' : ''}`}>
               <article className="cc-club-card">
                 <img src="/images/characters/B4_Robot_Hero.webp" alt="" />
                 <h3>B-4 Guide</h3>
                 <p>Existing guided focus experience. Access follows the current B-4 Guide requirements.</p>
-                <Link className="cc-brand-btn cc-club-btn" to={B4_GUIDE_PATH}>Open B-4 Guide</Link>
+                <Link className="cc-club-download" to={B4_GUIDE_PATH}>Open B-4 Guide</Link>
               </article>
               <article className="cc-club-card">
                 <img src="/images/caidenscourage/Game-Hub/courage-in-the-dark.webp" alt="" />
                 <h3>Focus Flame Adventures</h3>
                 <p>Existing adventure experience. Pilot access requirements are unchanged.</p>
-                <Link className="cc-brand-btn cc-club-btn" to={FOCUS_FLAME_LAB_PATH}>Open Focus Flame Adventures</Link>
+                <Link className="cc-club-download" to={FOCUS_FLAME_LAB_PATH}>Open Focus Flame Adventures</Link>
               </article>
               <article className="cc-club-card">
                 <img src="/images/caidenscourage/Game assets/storygame_thumbnail.webp" alt="" />
                 <h3>Games</h3>
                 <p>Existing games remain at their current destinations.</p>
-                <Link className="cc-brand-btn cc-club-btn" to={GAMES_PATH}>Open games</Link>
+                <Link className="cc-club-download" to={GAMES_PATH}>Open games</Link>
               </article>
             </div>
           </section>
         )}
 
-        <section id="faq" className="cc-club-faq" aria-labelledby="courage-club-faq-heading">
-          <h2 id="courage-club-faq-heading">Frequently asked questions</h2>
-          <p>Parents, teachers, and students can download resources instantly. No login required.</p>
-          <div className="cc-academy-groups">
-            {FAQ.map(([question, answer]) => (
-              <details key={question} className="cc-academy-detail">
-                <summary>{question}</summary>
-                <p>{answer}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <section className="cc-club-notify" aria-labelledby="courage-club-notify-heading">
-          <h2 id="courage-club-notify-heading">Get notified when new free resources are added</h2>
-          <p>Adult family members, educators, and organization contacts can join for free tools and updates.</p>
-          <form name="resource_notify" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" action="/braveminds/notify-success" onSubmit={handleResourceNotifySubmit}>
-            <input type="hidden" name="form-name" value="resource_notify" />
-            <p className="hidden"><label>Don&apos;t fill this out: <input name="bot-field" /></label></p>
-            <label htmlFor="club-notify-email">Adult email address</label>
-            <input id="club-notify-email" type="email" name="email" required autoComplete="email" placeholder="Enter your email" />
-            <label className="cc-club-consent">
-              <input type="checkbox" checked={adultConfirmed} onChange={(event) => setAdultConfirmed(event.target.checked)} />
-              I am an adult family member, educator, or organization contact.
-            </label>
-            <button type="submit" className="cc-brand-btn cc-club-btn" disabled={notifySubmitting || !adultConfirmed}>
-              {notifySuccess ? 'Subscribed!' : notifySubmitting ? 'Sending…' : 'Subscribe'}
-            </button>
-          </form>
-          {notifyShowNotice ? (
-            <GlobalNotification
-              show={notifyShowNotice}
-              title={notifySuccess ? "You're in!" : "Hmm — that didn't send."}
-              message={notifySuccess ? "Thanks — we'll email you shortly. Keep an eye on your inbox (and spam folder)." : notifyError || 'Please try again in a moment.'}
-              tone={notifySuccess ? 'success' : 'error'}
-              durationMs={4000}
-              autoClose
-              onClose={() => { setNotifyShowNotice(false); setNotifySuccess(false); }}
+        <section id="faq" className="cc-club-editorial" aria-labelledby="courage-club-faq-heading">
+          <div className="cc-club-editorial__media">
+            <img
+              src={COURAGE_CLUB_FAQ_IMAGE.src}
+              srcSet={COURAGE_CLUB_FAQ_IMAGE.srcSet}
+              sizes="(min-width: 768px) 48vw, 100vw"
+              alt={COURAGE_CLUB_FAQ_IMAGE.alt}
+              width={COURAGE_CLUB_FAQ_IMAGE.width}
+              height={COURAGE_CLUB_FAQ_IMAGE.height}
+              loading="lazy"
+              decoding="async"
             />
-          ) : null}
+          </div>
+          <div className="cc-club-editorial__copy">
+            <h2 id="courage-club-faq-heading">Frequently asked questions</h2>
+            <p>Parents, teachers, and students can download resources instantly. No login required.</p>
+            <div className="cc-academy-groups">
+              {FAQ.map(([question, answer]) => (
+                <details key={question} className="cc-academy-detail">
+                  <summary>{question}</summary>
+                  <p>{answer}</p>
+                </details>
+              ))}
+            </div>
+
+            <div className="cc-club-notify" aria-labelledby="courage-club-notify-heading">
+              <h2 id="courage-club-notify-heading">Get notified when new free resources are added</h2>
+              <p>Adult family members, educators, and organization contacts can join for free tools and updates.</p>
+              <form name="resource_notify" method="POST" data-netlify="true" data-netlify-honeypot="bot-field" action="/braveminds/notify-success" onSubmit={handleResourceNotifySubmit}>
+                <input type="hidden" name="form-name" value="resource_notify" />
+                <p className="hidden"><label>Don&apos;t fill this out: <input name="bot-field" /></label></p>
+                <label htmlFor="club-notify-email">Adult email address</label>
+                <input id="club-notify-email" type="email" name="email" required autoComplete="email" placeholder="Enter your email" />
+                <label className="cc-club-consent">
+                  <input type="checkbox" checked={adultConfirmed} onChange={(event) => setAdultConfirmed(event.target.checked)} />
+                  I am an adult family member, educator, or organization contact.
+                </label>
+                <button type="submit" className="cc-brand-btn cc-club-btn" disabled={notifySubmitting || !adultConfirmed}>
+                  {notifySuccess ? 'Subscribed!' : notifySubmitting ? 'Sending…' : 'Subscribe'}
+                </button>
+              </form>
+              {notifyShowNotice ? (
+                <GlobalNotification
+                  show={notifyShowNotice}
+                  title={notifySuccess ? "You're in!" : "Hmm — that didn't send."}
+                  message={notifySuccess ? "Thanks — we'll email you shortly. Keep an eye on your inbox (and spam folder)." : notifyError || 'Please try again in a moment.'}
+                  tone={notifySuccess ? 'success' : 'error'}
+                  durationMs={4000}
+                  autoClose
+                  onClose={() => { setNotifyShowNotice(false); setNotifySuccess(false); }}
+                />
+              ) : null}
+            </div>
+          </div>
         </section>
       </main>
       <CourageFooter navy />

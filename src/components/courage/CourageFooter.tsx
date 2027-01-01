@@ -1,14 +1,15 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import CourageFooterLogo from '../marketing/CourageFooterLogo';
+import { COURAGE_WORDMARK_WHITE_SRC } from '../../design-system/brand/brandLogos';
 import {
   BMC_COLORING_PATH,
   BMC_RESET_TOOLS_PATH,
   BRAVE_MIND_CLUB_PATH,
+  COURAGE_CLUB_GALLERY_PATH,
   COURAGE_CLUB_PATH,
   FOCUS_FLAME_LAB_PATH,
   PARENTS_PATH,
-  STORY_BOOKS_PATH,
+  STORE_PATH,
   STORY_CHARACTERS_PATH,
   STORY_PATH,
   TEACHERS_PATH,
@@ -35,7 +36,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     title: 'Story',
     links: [
       { label: 'Caiden Vale', href: STORY_PATH },
-      { label: 'Books', href: STORY_BOOKS_PATH },
+      { label: 'Books', href: STORE_PATH },
       { label: 'Characters', href: STORY_CHARACTERS_PATH },
     ],
   },
@@ -43,6 +44,9 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     title: 'Kids',
     links: [
       { label: ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? 'Courage Club' : 'Brave Mind Club', href: ENABLE_PUBLIC_ARCHITECTURE_PREVIEW ? COURAGE_CLUB_PATH : BRAVE_MIND_CLUB_PATH },
+      ...(ENABLE_PUBLIC_ARCHITECTURE_PREVIEW
+        ? [{ label: 'The Courage Gallery', href: COURAGE_CLUB_GALLERY_PATH }]
+        : []),
       {
         label: 'Focus Flame Adventures',
         href: FOCUS_FLAME_LAB_PATH,
@@ -90,13 +94,17 @@ export default function CourageFooter({ navy = false }: { navy?: boolean }) {
     <footer className={`cc-brand-footer${navy ? ' cc-brand-footer--navy' : ''}`}>
       <div className="cc-brand-footer__nav">
         <div className="cc-brand-footer__inner">
-          <div className="mb-6 text-left">
+          <div className="cc-brand-footer__brand">
             <Link
               to="/"
               className="courageFooterLogoLink inline-flex rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-golden-500/60"
               aria-label="Caiden's Courage home"
             >
-              <CourageFooterLogo />
+              <img
+                className="cc-brand-footer__wordmark"
+                src={COURAGE_WORDMARK_WHITE_SRC}
+                alt=""
+              />
             </Link>
           </div>
 

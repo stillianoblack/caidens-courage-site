@@ -37,7 +37,11 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(home).toContain('to="/mission"');
     expect(home).toContain('The Courage Collection');
     expect(home).toContain('wearyourcourage_sweaterupdate.webp');
-    expect(home).toContain('caiden_hertiage_livingroom.webp');
+    expect(home).toContain('inside-ffa-caiden-miranda.webp');
+    expect(home).not.toContain('caiden_hertiage_livingroom.webp');
+    expect(read('src/components/courage/PortalHero.tsx')).toContain('caiden_hertiage_livingroom.webp');
+    expect(read('src/config/storeCampaigns.ts')).toContain('caiden_hertiage_livingroom');
+    expect(read('src/config/storeCatalog.ts')).toContain('caiden_hertiage_livingroom.webp');
     expect(home).toContain('Inspired by a real kid learning to find his focus.');
     expect(home).toContain('caiden_clippers.webp');
     expect(home).not.toContain('heroimage_new_brand_caiden_1.webp');
@@ -47,7 +51,7 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(home).not.toContain('beyond_the_pages_.webp');
     expect(home).toContain('Shop All');
     expect(home).toContain('See All Characters');
-    expect(home).toContain('STORY_BOOKS_PATH');
+    expect(home).toContain('STORE_PATH');
     expect(home).toContain('STORY_CHARACTERS_PATH');
     expect(home).toContain('CourageCharacterGrid');
     expect(home).toContain('CourageCampaignCaption');

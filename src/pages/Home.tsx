@@ -4,12 +4,13 @@ import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
 import CourageCollectionGrid from '../components/courage/CourageCollectionGrid';
 import CourageCharacterGrid from '../components/courage/CourageCharacterGrid';
+import CourageHomeGallery from '../components/courage/CourageHomeGallery';
 import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
 import CourageCampaignImage, { CourageMobileImage } from '../components/courage/CourageCampaignImage';
 import useHashScroll from '../hooks/useHashScroll';
 import {
   SCHOOLS_PATH,
-  STORY_BOOKS_PATH,
+  STORE_PATH,
   STORY_CHARACTERS_PATH,
   STORY_PATH,
 } from '../config/courageRoutes';
@@ -33,11 +34,11 @@ const ORIGIN_SRCSET = [
   `${ORIGIN_SRC} 2800w`,
 ].join(', ');
 
-const MINDS_SRC = '/images/caidenscourage/Heros/caiden_hertiage_livingroom.webp?v=20261230';
+const MINDS_SRC = '/images/caidenscourage/Heros/inside-ffa-caiden-miranda.webp?v=20261231';
 const MINDS_SRCSET = [
-  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_960.webp?v=20261230 960w',
-  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1440.webp?v=20261230 1440w',
-  '/images/caidenscourage/Heros/caiden_hertiage_livingroom_1920.webp?v=20261230 1920w',
+  '/images/caidenscourage/Heros/inside-ffa-caiden-miranda_960.webp?v=20261231 960w',
+  '/images/caidenscourage/Heros/inside-ffa-caiden-miranda_1440.webp?v=20261231 1440w',
+  '/images/caidenscourage/Heros/inside-ffa-caiden-miranda_1920.webp?v=20261231 1920w',
   `${MINDS_SRC} 2800w`,
 ].join(', ');
 
@@ -71,6 +72,7 @@ const getMobileHeroTreatment = (search: string) => {
 const Home: React.FC = () => {
   useHashScroll();
   const { search } = useLocation();
+  const storeHref = search ? `${STORE_PATH}${search}` : STORE_PATH;
 
   useEffect(() => {
     document.title = "Caiden's Courage";
@@ -103,7 +105,7 @@ const Home: React.FC = () => {
           support="For extraordinary minds and fearless hearts."
           actions={
             <>
-              <Link to={STORY_BOOKS_PATH} className="cc-brand-btn cc-brand-btn--solid">
+              <Link to={storeHref} className="cc-brand-btn cc-brand-btn--solid">
                 Shop Now
               </Link>
               <Link to={STORY_PATH} className="cc-brand-link">
@@ -121,7 +123,7 @@ const Home: React.FC = () => {
           </h2>
           <CourageCollectionGrid />
           <div className="cc-brand-shop-all">
-            <Link to={STORY_BOOKS_PATH} className="cc-brand-btn cc-brand-btn--outline">
+            <Link to={storeHref} className="cc-brand-btn cc-brand-btn--outline">
               Shop All
             </Link>
           </div>
@@ -157,7 +159,7 @@ const Home: React.FC = () => {
           src={MINDS_SRC}
           srcSet={MINDS_SRCSET}
           sizes="100vw"
-          alt="Illustrated Caiden reading in a leather armchair in a heritage library"
+          alt="Illustrated Caiden and Miranda walking together through a sunlit academy hallway"
           width={2800}
           height={1600}
           loading="lazy"
@@ -253,6 +255,8 @@ const Home: React.FC = () => {
           </div>
         </div>
       </section>
+
+      <CourageHomeGallery />
 
       <section className="cc-brand-club" aria-labelledby="courage-club-heading">
         <div className="cc-brand-club__inner">
