@@ -1,8 +1,9 @@
 import React, { useEffect } from 'react';
-import { Link, Navigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import CourageHeader from '../components/courage/CourageHeader';
 import CourageFooter from '../components/courage/CourageFooter';
 import EditorialSectionNav from '../components/courage/EditorialSectionNav';
+import PublicDocumentRedirect from '../components/courage/PublicDocumentRedirect';
 import PublicPageSeo from '../components/courage/PublicPageSeo';
 import SchoolPilotRequestForm from '../components/courage/SchoolPilotRequestForm';
 import {
@@ -285,13 +286,13 @@ export default function AcademyDiscoveryPage() {
   }, [audience, location.hash]);
 
   if (!audience) {
-    return <Navigate to={ACADEMY_PATH} replace />;
+    return <PublicDocumentRedirect to={ACADEMY_PATH} />;
   }
 
   if (audience === 'overview' && location.hash) {
     const destination = ACADEMY_HASH_DESTINATIONS[location.hash.replace('#', '')];
     if (destination && destination !== ACADEMY_PATH) {
-      return <Navigate to={destination} replace />;
+      return <PublicDocumentRedirect to={destination} />;
     }
   }
 

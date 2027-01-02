@@ -1,6 +1,7 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { ENABLE_PUBLIC_ARCHITECTURE_PREVIEW } from '../../config/publicArchitecturePreview';
+import PublicDocumentRedirect from './PublicDocumentRedirect';
 
 type PreviewArchitectureRedirectProps = {
   to: string;
@@ -22,10 +23,10 @@ export default function PreviewArchitectureRedirect({
   const incomingHash = location.hash.replace('#', '');
   const mapped = incomingHash ? hashMap?.[incomingHash] ?? incomingHash : '';
   if (mapped.startsWith('/')) {
-    return <Navigate to={`${mapped}${preserveSearch ? location.search : ''}`} replace />;
+    return <PublicDocumentRedirect to={`${mapped}${preserveSearch ? location.search : ''}`} />;
   }
   const [path, existingHash] = to.split('#');
   const hash = mapped || existingHash || '';
   const destination = `${path}${preserveSearch ? location.search : ''}${hash ? `#${hash}` : ''}`;
-  return <Navigate to={destination} replace />;
+  return <PublicDocumentRedirect to={destination} />;
 }

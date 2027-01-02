@@ -36,4 +36,11 @@ describe('public boot path isolation', () => {
     expect(app).toContain('<Route path="/product" element={<PublicHardRedirect to={STORY_BOOKS_PATH} />} />');
     expect(app).not.toContain('<Route path="/resources" element={<Navigate to={BRAVE_MIND_CLUB_PATH} replace />} />');
   });
+
+  test('reloads public preview aliases instead of client-side redirects', () => {
+    expect(read('src/components/courage/PreviewArchitectureRedirect.tsx')).toContain('PublicDocumentRedirect');
+    expect(read('src/components/courage/PreviewArchitectureRedirect.tsx')).not.toContain('<Navigate');
+    expect(read('src/pages/AcademyDiscoveryPage.tsx')).toContain('PublicDocumentRedirect');
+    expect(read('src/components/schools/LegacySchoolRouteRedirect.tsx')).toContain('PublicDocumentRedirect');
+  });
 });
