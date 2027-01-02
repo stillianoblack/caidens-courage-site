@@ -1,6 +1,6 @@
 import { BOOKSTORE_KEYS } from './bookstoreCatalog';
 import { PARENTS_PATH, STORE_CAIDEN_VALE_PATH } from './courageRoutes';
-import { RETAIL_THUMBNAILS } from './retailThumbnails';
+import { RETAIL_THUMBNAIL_MEDIA, RETAIL_THUMBNAILS } from './retailThumbnails';
 
 export type StoreCategoryId = 'publishing' | 'academy' | 'apparel' | 'collectibles';
 
@@ -12,6 +12,10 @@ export type StoreCatalogItem = {
   title: string;
   href: string;
   imageSrc: string;
+  imageSrcSet?: string;
+  imageSizes?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   imageAlt: string;
   hoverSrc?: string;
 };
@@ -34,6 +38,10 @@ export const STORE_CATALOG_ITEMS: StoreCatalogItem[] = [
     title: 'Hardcover',
     href: `${STORE_CAIDEN_VALE_PATH}?edition=${BOOKSTORE_KEYS.hardcover}`,
     imageSrc: RETAIL_THUMBNAILS.hardcover,
+    imageSrcSet: RETAIL_THUMBNAIL_MEDIA.hardcover.srcSet,
+    imageSizes: RETAIL_THUMBNAIL_MEDIA.hardcover.sizes,
+    imageWidth: RETAIL_THUMBNAIL_MEDIA.hardcover.width,
+    imageHeight: RETAIL_THUMBNAIL_MEDIA.hardcover.height,
     imageAlt: 'Hardcover Caiden Vale and the Focus Flame resting on a leather chair',
     hoverSrc: '/images/Caiden-vale-book/BookPreview_CaidenVale/1_bookslide_video_1.webp',
   },
@@ -45,6 +53,10 @@ export const STORE_CATALOG_ITEMS: StoreCatalogItem[] = [
     title: 'Hardcover Bundle',
     href: `${STORE_CAIDEN_VALE_PATH}?edition=${BOOKSTORE_KEYS.adventureBundle}`,
     imageSrc: RETAIL_THUMBNAILS.hardcoverBundle,
+    imageSrcSet: RETAIL_THUMBNAIL_MEDIA.hardcoverBundle.srcSet,
+    imageSizes: RETAIL_THUMBNAIL_MEDIA.hardcoverBundle.sizes,
+    imageWidth: RETAIL_THUMBNAIL_MEDIA.hardcoverBundle.width,
+    imageHeight: RETAIL_THUMBNAIL_MEDIA.hardcoverBundle.height,
     imageAlt: 'Hardcover Courage bundle with the graphic novel, workbook, and character pieces',
     hoverSrc: '/images/Caiden-vale-book/BookPreview_CaidenVale/hardbackbundle.webp',
   },
@@ -56,6 +68,10 @@ export const STORE_CATALOG_ITEMS: StoreCatalogItem[] = [
     title: 'Paperback',
     href: `${STORE_CAIDEN_VALE_PATH}?edition=${BOOKSTORE_KEYS.paperback}`,
     imageSrc: RETAIL_THUMBNAILS.paperback,
+    imageSrcSet: RETAIL_THUMBNAIL_MEDIA.paperback.srcSet,
+    imageSizes: RETAIL_THUMBNAIL_MEDIA.paperback.sizes,
+    imageWidth: RETAIL_THUMBNAIL_MEDIA.paperback.width,
+    imageHeight: RETAIL_THUMBNAIL_MEDIA.paperback.height,
     imageAlt: 'Opened paperback graphic novel on a leather ottoman',
     hoverSrc: '/images/Caiden-vale-book/BookPreview_CaidenVale/2_bookslide_opened_2.webp',
   },
@@ -67,6 +83,10 @@ export const STORE_CATALOG_ITEMS: StoreCatalogItem[] = [
     title: 'Paperback Bundle',
     href: `${STORE_CAIDEN_VALE_PATH}?edition=${BOOKSTORE_KEYS.paperbackBundle}`,
     imageSrc: RETAIL_THUMBNAILS.paperbackBundle,
+    imageSrcSet: RETAIL_THUMBNAIL_MEDIA.paperbackBundle.srcSet,
+    imageSizes: RETAIL_THUMBNAIL_MEDIA.paperbackBundle.sizes,
+    imageWidth: RETAIL_THUMBNAIL_MEDIA.paperbackBundle.width,
+    imageHeight: RETAIL_THUMBNAIL_MEDIA.paperbackBundle.height,
     imageAlt: 'Courage Companion Activity Workbook included with the paperback bundle',
     hoverSrc: '/images/Caiden-vale-book/BookPreview_CaidenVale/5_workbook_opened.webp',
   },
@@ -77,6 +97,10 @@ export const STORE_CATALOG_ITEMS: StoreCatalogItem[] = [
     title: 'Focus Flame Academy',
     href: PARENTS_PATH,
     imageSrc: RETAIL_THUMBNAILS.academy,
+    imageSrcSet: RETAIL_THUMBNAIL_MEDIA.academy.srcSet,
+    imageSizes: RETAIL_THUMBNAIL_MEDIA.academy.sizes,
+    imageWidth: RETAIL_THUMBNAIL_MEDIA.academy.width,
+    imageHeight: RETAIL_THUMBNAIL_MEDIA.academy.height,
     imageAlt: 'Focus Flame Academy open on a laptop in a quiet study',
     hoverSrc: '/images/Caiden-vale-book/BookPreview_CaidenVale/focus_flame_academy.webp',
   },

@@ -2,7 +2,7 @@ const {
   createStripeBookstoreClient,
   jsonResponse,
   reconcileCourageFundPayment,
-  courageFundPaymentsReady,
+  courageFundSettlementReady,
 } = require('./_lib/courageFund');
 
 exports.handler = async function courageFundVerify(event) {
@@ -21,7 +21,7 @@ exports.handler = async function courageFundVerify(event) {
   }
 
   const stripeSecret = process.env.STRIPE_SECRET_KEY;
-  if (!courageFundPaymentsReady()) {
+  if (!courageFundSettlementReady()) {
     return jsonResponse(409, {
       error: 'checkout_disabled',
       message: 'Payment has not been verified.',

@@ -1,126 +1,86 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { getWaitlistUrl, openExternalUrl } from '../config/externalLinks';
-import Button from '../components/ui/Button';
-import Header from '../components/Header';
-import Footer from '../components/Footer';
-import SecondaryPageHeader from '../components/SecondaryPageHeader';
+import CourageHeader from '../components/courage/CourageHeader';
+import CourageFooter from '../components/courage/CourageFooter';
+import PublicPageSeo from '../components/courage/PublicPageSeo';
+import { HERITAGE_SOCIAL_DESCRIPTION } from '../lib/courageSocialMeta';
+import { STORY_PATH, STORE_PATH } from '../config/courageRoutes';
+import '../styles/academy-2027.css';
+import '../styles/academy-discovery.css';
 
-const About: React.FC = () => {
-  const [isPreorderOpen, setIsPreorderOpen] = useState(false);
-  const [isComingSoonModalOpen, setIsComingSoonModalOpen] = useState(false);
-
-  useEffect(() => {
-    document.title = "About | Caiden's Courage";
-  }, []);
-
-  const handleWaitlistClick = () => {
-    const waitlistUrl = getWaitlistUrl();
-    if (waitlistUrl) return openExternalUrl(waitlistUrl);
-    setIsPreorderOpen(true);
-  };
-
-  const handleComingSoonClick = useCallback(() => {
-    setIsComingSoonModalOpen(true);
-  }, []);
-
-  return (
-    <div className="min-h-screen bg-cream font-body">
-      <Header onComingSoonClick={handleComingSoonClick} />
-
-      <SecondaryPageHeader
-        breadcrumb="About Caiden's Courage"
-        title="About"
-        subtitle="The story behind Caiden's Courage."
-        showWatermark={true}
-        watermarkOpacity={0.04}
-      />
-
-      <main className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12 sm:py-16 lg:py-20">
-        <section className="text-center">
-          <p className="text-lg sm:text-xl text-navy-600 leading-relaxed">
-            This page will be expanded soon. For more information about our mission, please visit the{' '}
-            <Link to="/mission" className="text-golden-500 hover:text-golden-600 font-semibold underline">
-              Mission page
-            </Link>
-            .
-          </p>
-        </section>
-      </main>
-
-      <Footer />
-
-      {isComingSoonModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) {
-              setIsComingSoonModalOpen(false);
-            }
-          }}
-        >
-          <div className="relative w-full max-w-md animate-slide-up bg-white rounded-2xl shadow-2xl p-8 sm:p-10">
-            <button
-              className="absolute -top-3 -right-3 h-10 w-10 rounded-full bg-white text-navy-500 font-bold shadow-lg flex items-center justify-center hover:bg-gray-100 hover:shadow-xl hover:scale-105 transition-all duration-300 z-10"
-              onClick={() => setIsComingSoonModalOpen(false)}
-              aria-label="Close modal"
-            >
-              ✕
-            </button>
-
-            <div className="text-center">
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-navy-500 mb-4">We're building this next.</h2>
-              <p className="text-navy-600 text-base sm:text-lg leading-relaxed mb-8">
-                We're designing Caiden & B-4 plushies and limited-edition shirts.
-                <br />
-                Join the Courage Community to get early access when they launch.
-              </p>
-
-              <div className="flex flex-col gap-4">
-                <Button
-                  variant="primary"
-                  size="lg"
-                  onClick={() => {
-                    handleWaitlistClick();
-                    setIsComingSoonModalOpen(false);
-                  }}
-                  className="w-full"
-                >
-                  Join the Courage Community
-                </Button>
-                <button
-                  onClick={() => setIsComingSoonModalOpen(false)}
-                  className="text-navy-400 text-sm font-medium hover:text-navy-600 transition-colors"
-                >
-                  Close
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {isPreorderOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4">
-          <div className="relative w-full max-w-2xl animate-slide-up">
-            <button
-              className="absolute -top-3 -right-3 h-10 w-10 rounded-full bg-white text-navy-500 font-bold shadow-lg flex items-center justify-center hover:bg-gray-100 hover:shadow-xl hover:scale-105 transition-all duration-300 z-10"
-              onClick={() => setIsPreorderOpen(false)}
-              aria-label="Close modal"
-            >
-              ✕
-            </button>
-            <iframe
-              src="https://beacons.ai/stillianoblack"
-              title="Join the Courage Community"
-              className="w-full h-[70vh] rounded-2xl bg-white shadow-2xl"
-              loading="lazy"
-            />
-          </div>
-        </div>
-      )}
-    </div>
-  );
+const CREATOR_IMAGE = {
+  src: '/images/Profile%20Picture/meetthecreator_tarus.jpg',
+  alt: "Meet the Creator - Tarus D. Stills",
+  width: 976,
+  height: 1026,
 };
 
-export default About;
+export default function About() {
+  return (
+    <div className="cc-brand-2027 cc-academy cc-academy-discovery min-h-screen">
+      <PublicPageSeo
+        title="About | Caiden's Courage"
+        description={HERITAGE_SOCIAL_DESCRIPTION}
+        path="/about"
+      />
+      <CourageHeader />
+      <main>
+        <section className="cc-academy-split" aria-labelledby="about-heading">
+          <div className="cc-academy-split__copy">
+            <p className="cc-brand-kicker cc-brand-kicker--ink">About Caiden&apos;s Courage</p>
+            <h1 id="about-heading">The story behind Caiden&apos;s Courage.</h1>
+            <p>
+              Inspired by my nephew&apos;s journey learning to overcome reading and focus challenges, Caiden&apos;s Courage
+              was created to help kids build confidence, understand their feelings, and discover the power already inside
+              them.
+            </p>
+            <p>
+              “I wanted my nephew to see that the very things that made him different could also become his greatest
+              strengths. Caiden&apos;s Courage grew from that belief.”
+            </p>
+            <p>
+              <strong>Tarus D. Stills</strong>
+              <br />
+              Creator of Caiden&apos;s Courage
+            </p>
+            <p>
+              Tarus D. Stills is an illustrator, filmmaker, writer, and creative entrepreneur whose work is rooted in
+              creativity, imagination, and the power of neurodivergent thinking. With a background in visual design and
+              years of experience spanning illustration, storytelling, and digital media, he creates worlds that invite
+              children to see themselves with confidence and possibility.
+            </p>
+            <p>
+              Inspired by his own creative journey and a deep belief in art as a tool for focus, expression, and emotional
+              growth, Tarus created <em>Caiden&apos;s Courage</em> to celebrate kids who think differently and imagine
+              boldly. His work blends expressive illustration with heartfelt storytelling, encouraging young readers to
+              recognize their minds as strengths rather than limitations.
+            </p>
+            <p>
+              Beyond the page, Tarus is a passionate advocate for creative education and representation. Through his
+              stories, he hopes to remind every child that what makes them different may also be what makes them
+              extraordinary.
+            </p>
+            <div className="cc-academy-resource-links">
+              <Link to={STORY_PATH} className="cc-brand-btn cc-academy-btn">
+                Explore the Story
+              </Link>
+              <Link to={STORE_PATH} className="cc-brand-btn cc-academy-btn">
+                Visit the Store
+              </Link>
+            </div>
+          </div>
+          <div className="cc-academy-split__media">
+            <img
+              src={CREATOR_IMAGE.src}
+              alt={CREATOR_IMAGE.alt}
+              width={CREATOR_IMAGE.width}
+              height={CREATOR_IMAGE.height}
+              decoding="async"
+            />
+          </div>
+        </section>
+      </main>
+      <CourageFooter navy />
+    </div>
+  );
+}

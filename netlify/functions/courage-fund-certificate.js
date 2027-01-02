@@ -4,7 +4,7 @@ const {
   issueSupporterCertificate,
   jsonResponse,
   reconcileCourageFundPayment,
-  courageFundPaymentsReady,
+  courageFundSettlementReady,
 } = require('./_lib/courageFund');
 const { createCourageFundStore } = require('./courage-fund-stripe-webhook');
 
@@ -22,7 +22,7 @@ exports.handler = async function courageFundCertificate(event) {
   if (!/^cs_test_[A-Za-z0-9_]+$/.test(sessionId)) {
     return jsonResponse(400, { error: 'invalid_session', message: 'Certificate access has not been verified.' });
   }
-  if (!courageFundPaymentsReady()) {
+  if (!courageFundSettlementReady()) {
     return jsonResponse(409, { error: 'checkout_disabled', message: 'Certificate access has not been verified.' });
   }
 

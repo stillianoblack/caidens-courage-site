@@ -61,10 +61,13 @@ export default function CourageGalleryArtwork({
           <img
             className="cc-gallery-card__image cc-gallery-card__image--hover"
             src={processImage.src}
+            srcSet={processImage.srcSet}
+            sizes={processImage.sizes}
             alt=""
             aria-hidden="true"
             width={processImage.width}
             height={processImage.height}
+            loading="lazy"
             decoding="async"
           />
         ) : null}

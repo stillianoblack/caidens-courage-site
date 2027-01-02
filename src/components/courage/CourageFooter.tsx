@@ -11,7 +11,7 @@ import {
   PARENTS_PATH,
   STORE_PATH,
   SUPPORT_PATH,
-  STORY_CHARACTERS_PATH,
+  STORY_CHARACTERS_INTRO_PATH,
   STORY_PATH,
   TEACHERS_PATH,
   CAMPS_PATH,
@@ -38,7 +38,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     links: [
       { label: 'Caiden Vale', href: STORY_PATH },
       { label: 'Books', href: STORE_PATH },
-      { label: 'Characters', href: STORY_CHARACTERS_PATH },
+      { label: 'Characters', href: STORY_CHARACTERS_INTRO_PATH },
     ],
   },
   {

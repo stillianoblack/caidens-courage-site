@@ -29,6 +29,9 @@ async function createCheckoutSession({ secretKey, plan, successUrl, cancelUrl, s
 }
 
 exports.handler = async function courageFundCheckout(event) {
+  if (event.httpMethod === 'GET') {
+    return jsonResponse(200, { checkoutEnabled: courageFundPaymentsReady() });
+  }
   if (event.httpMethod !== 'POST') return jsonResponse(405, { error: 'method_not_allowed' });
 
   let requestBody = {};

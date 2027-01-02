@@ -219,19 +219,19 @@ describe('courage editorial store', () => {
     expect(within(complimentary).getAllByText('Complimentary')).toHaveLength(4);
     expect(within(complimentary).getByAltText('Complimentary coloring pages')).toHaveAttribute(
       'src',
-      '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary.webp',
+      '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary_800.webp',
     );
     expect(within(complimentary).getByAltText('Complimentary SEL worksheets')).toHaveAttribute(
       'src',
-      '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary.webp',
+      '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary_800.webp',
     );
     expect(within(complimentary).getByAltText('Complimentary digital wallpapers')).toHaveAttribute(
       'src',
-      '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary.webp',
+      '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary_800.webp',
     );
     expect(within(complimentary).getByAltText('Complimentary B-4 Focus Tools')).toHaveAttribute(
       'src',
-      '/images/caidenscourage/store%20thumbnails/b_4_complimentary.webp',
+      '/images/caidenscourage/store%20thumbnails/b_4_complimentary_800.webp',
     );
     expect(document.getElementById('essentials')).toBe(publishing);
     expect(document.getElementById('complimentary')).toBe(complimentary);
@@ -270,20 +270,20 @@ describe('courage editorial store', () => {
       const cards = within(complimentary).getAllByRole('link').filter((card) => card.querySelector('h3'));
       const expected = [
         [
-          '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary.webp',
-          '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary_hover.webp',
+          '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary_800.webp',
+          '/images/caidenscourage/store%20thumbnails/coloringpage_complimentary_hover_800.webp',
         ],
         [
-          '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary.webp',
-          '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary_hover.webp',
+          '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary_800.webp',
+          '/images/caidenscourage/store%20thumbnails/selworksheet_complimentary_hover_800.webp',
         ],
         [
-          '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary.webp',
-          '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary_hover.webp',
+          '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary_800.webp',
+          '/images/caidenscourage/store%20thumbnails/wallpaper_complimentary_hover_800.webp',
         ],
         [
-          '/images/caidenscourage/store%20thumbnails/b_4_complimentary.webp',
-          '/images/caidenscourage/store%20thumbnails/b_4_complimentary_hover.webp',
+          '/images/caidenscourage/store%20thumbnails/b_4_complimentary_800.webp',
+          '/images/caidenscourage/store%20thumbnails/b_4_complimentary_hover_800.webp',
         ],
       ];
       cards.forEach((card, index) => {

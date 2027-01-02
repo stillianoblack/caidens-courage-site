@@ -57,13 +57,14 @@ describe('courage gallery', () => {
     expect(listDisplayableCourageGalleryArtwork('classroom-creations')).toHaveLength(0);
     expect(getDisplayableCourageGalleryArtwork('classroom-miranda-coloring-1')).toBeUndefined();
     expect(getDisplayableCourageGalleryArtwork('season-courage-coloring-1')?.defaultImage.src).toContain(
-      'caiden_seasoncourage_coloring_1.webp',
+      'caiden_seasoncourage_coloring_1_800.webp',
     );
+    expect(getDisplayableCourageGalleryArtwork('season-courage-coloring-1')?.defaultImage.srcSet).toContain('480w');
     expect(getDisplayableCourageGalleryArtwork('season-courage-coloring-1')?.processImage?.src).toContain(
-      'caiden_seasoncourage_coloring_1_hover.webp',
+      'caiden_seasoncourage_coloring_1_hover_800.webp',
     );
     expect(getDisplayableCourageGalleryArtwork('season-courage-coloring-2')?.processImage?.src).toContain(
-      'caiden_seasoncourage_coloring_2_hover.webp',
+      'caiden_seasoncourage_coloring_2_hover_800.webp',
     );
     expect(getDisplayableCourageGalleryArtwork('private-student-record')).toBeUndefined();
     expect(

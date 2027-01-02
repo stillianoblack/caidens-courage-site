@@ -1,4 +1,4 @@
-import { ENABLE_PUBLIC_ARCHITECTURE_PREVIEW } from './publicArchitecturePreview';
+import { ENABLE_DEVELOPMENT_PREVIEWS } from './developmentPreview';
 import { COURAGE_CLUB_GALLERY_PATH } from './courageRoutes';
 
 export type CourageGalleryPublicationStatus =
@@ -53,6 +53,32 @@ const GALLERY_IMAGE_SIZE = { width: 2400, height: 3000 };
 
 function galleryAsset(filename: string): string {
   return `/images/courage-gallery/${filename}?v=${GALLERY_ASSET_VERSION}`;
+}
+
+const GALLERY_DISPLAY_WIDTHS = [480, 800, 1200] as const;
+const GALLERY_CARD_SIZES = '(max-width: 767px) 88vw, 320px';
+
+function galleryDisplayAsset(filename: string): string {
+  const stem = filename.replace(/\.webp$/i, '');
+  return galleryAsset(`${stem}_800.webp`);
+}
+
+function gallerySrcSet(filename: string): string {
+  const stem = filename.replace(/\.webp$/i, '');
+  return [
+    ...GALLERY_DISPLAY_WIDTHS.map((width) => `${galleryAsset(`${stem}_${width}.webp`)} ${width}w`),
+    `${galleryAsset(filename)} 2400w`,
+  ].join(', ');
+}
+
+function galleryImage(filename: string, alt: string): CourageGalleryImage {
+  return {
+    src: galleryDisplayAsset(filename),
+    srcSet: gallerySrcSet(filename),
+    sizes: GALLERY_CARD_SIZES,
+    alt,
+    ...GALLERY_IMAGE_SIZE,
+  };
 }
 
 const CLASSROOM_WIDTHS = [480, 960, 1600] as const;
@@ -114,16 +140,14 @@ export const COURAGE_GALLERY_ARTWORK: CourageGalleryArtwork[] = [
     id: 'season-courage-coloring-1',
     title: 'Season of Courage coloring 01',
     collection: 'season-of-courage',
-    defaultImage: {
-      src: galleryAsset('caiden_seasoncourage_coloring_1.webp'),
-      alt: 'Completed Season of Courage coloring page with B-4, a Christmas tree, and Caiden',
-      ...GALLERY_IMAGE_SIZE,
-    },
-    processImage: {
-      src: galleryAsset('caiden_seasoncourage_coloring_1_hover.webp'),
-      alt: 'A child coloring a Season of Courage page at a classroom desk',
-      ...GALLERY_IMAGE_SIZE,
-    },
+    defaultImage: galleryImage(
+      'caiden_seasoncourage_coloring_1.webp',
+      'Completed Season of Courage coloring page with B-4, a Christmas tree, and Caiden',
+    ),
+    processImage: galleryImage(
+      'caiden_seasoncourage_coloring_1_hover.webp',
+      'A child coloring a Season of Courage page at a classroom desk',
+    ),
     displayOrder: 1,
     publicationStatus: 'approved',
     published: true,
@@ -133,16 +157,14 @@ export const COURAGE_GALLERY_ARTWORK: CourageGalleryArtwork[] = [
     id: 'season-courage-coloring-2',
     title: 'Season of Courage coloring 02',
     collection: 'season-of-courage',
-    defaultImage: {
-      src: galleryAsset('caiden_seasoncourage_coloring_2.webp'),
-      alt: 'Completed Season of Courage coloring page with B-4, a Christmas tree, and Caiden holding an ornament',
-      ...GALLERY_IMAGE_SIZE,
-    },
-    processImage: {
-      src: galleryAsset('caiden_seasoncourage_coloring_2_hover.webp'),
-      alt: 'A child coloring a Season of Courage page at a classroom desk',
-      ...GALLERY_IMAGE_SIZE,
-    },
+    defaultImage: galleryImage(
+      'caiden_seasoncourage_coloring_2.webp',
+      'Completed Season of Courage coloring page with B-4, a Christmas tree, and Caiden holding an ornament',
+    ),
+    processImage: galleryImage(
+      'caiden_seasoncourage_coloring_2_hover.webp',
+      'A child coloring a Season of Courage page at a classroom desk',
+    ),
     displayOrder: 2,
     publicationStatus: 'approved',
     published: true,
@@ -161,7 +183,7 @@ export const COURAGE_GALLERY_ARTWORK: CourageGalleryArtwork[] = [
 export function isCourageGalleryArtworkDisplayable(artwork: CourageGalleryArtwork): boolean {
   if (artwork.collection === 'classroom-creations') return classroomGalleryPublicationOpen();
   if (artwork.publicationStatus === 'approved' && artwork.published) return true;
-  return artwork.publicationStatus === 'development-placeholder' && ENABLE_PUBLIC_ARCHITECTURE_PREVIEW;
+  return artwork.publicationStatus === 'development-placeholder' && ENABLE_DEVELOPMENT_PREVIEWS;
 }
 
 export function listDisplayableCourageGalleryArtwork(

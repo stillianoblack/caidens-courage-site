@@ -1,5 +1,9 @@
-import { ENABLE_DEVELOPMENT_PREVIEWS } from './developmentPreview';
+/**
+ * Approved Heritage public architecture.
+ * Production, staging, preview, and test builds all render these routes.
+ * Experimental developer previews remain separately gated.
+ */
+export const ENABLE_HERITAGE_PUBLIC_ARCHITECTURE = true;
 
-/** Consolidated Academy and Courage Club routes stay on preview builds until creative approval. */
-export const ENABLE_PUBLIC_ARCHITECTURE_PREVIEW =
-  ENABLE_DEVELOPMENT_PREVIEWS || process.env.NODE_ENV === 'test';
+/** Compatibility alias for the approved Heritage public architecture. */
+export const ENABLE_PUBLIC_ARCHITECTURE_PREVIEW = ENABLE_HERITAGE_PUBLIC_ARCHITECTURE;

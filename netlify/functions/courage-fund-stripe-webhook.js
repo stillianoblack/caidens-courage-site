@@ -4,7 +4,6 @@ const {
   getServiceClient,
   jsonResponse,
   processCourageFundWebhookEvent,
-  courageFundCheckoutEnabled,
   stripeKeyMode,
 } = require('./_lib/courageFund');
 const { resendConfigured, sendResendEmail } = require('./_lib/emailProvider');
@@ -248,9 +247,6 @@ exports.handler = async function courageFundStripeWebhook(event) {
     return jsonResponse(400, { error: 'invalid_signature' });
   }
 
-  if (!courageFundCheckoutEnabled()) {
-    return jsonResponse(200, { outcome: 'checkout_disabled', granted: false });
-  }
   if (stripeKeyMode(process.env.STRIPE_SECRET_KEY) !== 'test') {
     return jsonResponse(200, { outcome: 'live_billing_disabled', granted: false });
   }

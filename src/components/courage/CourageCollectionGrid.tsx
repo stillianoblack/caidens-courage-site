@@ -5,7 +5,7 @@ import { SCHOOLS_PATH, STORE_CAIDEN_VALE_PATH } from '../../config/courageRoutes
 import { useBookstoreProducts } from '../../hooks/useBookstoreProducts';
 import { resolveBookstoreOffer } from '../../lib/bookstoreOffers';
 import { productLinks } from '../../config/externalLinks';
-import { RETAIL_THUMBNAILS } from '../../config/retailThumbnails';
+import { RETAIL_THUMBNAIL_MEDIA } from '../../config/retailThumbnails';
 
 const COLLECTION_KEYS = [
   BOOKSTORE_KEYS.hardcover,
@@ -18,28 +18,37 @@ const CINEMATIC = '/images/Caiden-vale-book/BookPreview_CaidenVale';
 
 const COLLECTION_IMAGES: Record<
   string,
-  { src: string; alt: string; hoverSrc?: string; framed?: boolean }
+  {
+    src: string;
+    srcSet: string;
+    sizes: string;
+    width: number;
+    height: number;
+    alt: string;
+    hoverSrc?: string;
+    framed?: boolean;
+  }
 > = {
   [BOOKSTORE_KEYS.hardcover]: {
-    src: RETAIL_THUMBNAILS.hardcover,
+    ...RETAIL_THUMBNAIL_MEDIA.hardcover,
     alt: 'Hardcover Caiden Vale and the Focus Flame resting on a leather chair',
     hoverSrc: `${CINEMATIC}/1_bookslide_video_1.webp`,
     framed: true,
   },
   [BOOKSTORE_KEYS.adventureBundle]: {
-    src: RETAIL_THUMBNAILS.hardcoverBundle,
+    ...RETAIL_THUMBNAIL_MEDIA.hardcoverBundle,
     alt: 'Hardcover Courage bundle with the graphic novel, workbook, and character pieces',
     hoverSrc: `${CINEMATIC}/hardbackbundle.webp`,
     framed: true,
   },
   [BOOKSTORE_KEYS.paperback]: {
-    src: RETAIL_THUMBNAILS.paperback,
+    ...RETAIL_THUMBNAIL_MEDIA.paperback,
     alt: 'Opened paperback graphic novel on a leather ottoman',
     hoverSrc: `${CINEMATIC}/2_bookslide_opened_2.webp`,
     framed: true,
   },
   [BOOKSTORE_KEYS.paperbackBundle]: {
-    src: RETAIL_THUMBNAILS.paperbackBundle,
+    ...RETAIL_THUMBNAIL_MEDIA.paperbackBundle,
     alt: 'Courage Companion Activity Workbook included with the paperback bundle',
     hoverSrc: `${CINEMATIC}/5_workbook_opened.webp`,
     framed: true,
@@ -77,12 +86,20 @@ function useHoverCapable() {
 
 function ProductMedia({
   src,
+  srcSet,
+  sizes,
+  width,
+  height,
   alt,
   hoverSrc,
   framed,
   hoverCapable,
 }: {
   src: string;
+  srcSet?: string;
+  sizes?: string;
+  width?: number;
+  height?: number;
   alt: string;
   hoverSrc?: string;
   framed?: boolean;
@@ -100,7 +117,17 @@ function ProductMedia({
       onMouseEnter={prepareHover}
       onFocus={prepareHover}
     >
-      <img className="cc-brand-product__image" src={src} alt={alt} loading="lazy" decoding="async" />
+      <img
+        className="cc-brand-product__image"
+        src={src}
+        srcSet={srcSet}
+        sizes={sizes}
+        width={width}
+        height={height}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+      />
       {hoverCapable && hoverReady && hoverSrc ? (
         <img
           className={`cc-brand-product__image cc-brand-product__image--hover${framed ? ' cc-brand-product__image--framed' : ''}`}
@@ -144,6 +171,10 @@ export default function CourageCollectionGrid() {
             {image ? (
               <ProductMedia
                 src={image.src}
+                srcSet={image.srcSet}
+                sizes={image.sizes}
+                width={image.width}
+                height={image.height}
                 alt={image.alt}
                 hoverSrc={image.hoverSrc}
                 framed={image.framed}
@@ -161,7 +192,11 @@ export default function CourageCollectionGrid() {
 
       <Link to={SCHOOLS_PATH} className="cc-brand-product">
         <ProductMedia
-          src={RETAIL_THUMBNAILS.academy}
+          src={RETAIL_THUMBNAIL_MEDIA.academy.src}
+          srcSet={RETAIL_THUMBNAIL_MEDIA.academy.srcSet}
+          sizes={RETAIL_THUMBNAIL_MEDIA.academy.sizes}
+          width={RETAIL_THUMBNAIL_MEDIA.academy.width}
+          height={RETAIL_THUMBNAIL_MEDIA.academy.height}
           alt="Focus Flame Academy open on a laptop in a quiet study"
           hoverSrc={`${CINEMATIC}/focus_flame_academy.webp`}
           framed

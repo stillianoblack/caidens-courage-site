@@ -71,8 +71,13 @@ function useHoverCapable() {
 function StoreCard({
   href,
   src,
+  srcSet,
+  sizes,
+  width,
+  height,
   alt,
   hoverSrc,
+  hoverSrcSet,
   hoverCapable,
   imageClassName,
   hoverImageClassName,
@@ -81,8 +86,13 @@ function StoreCard({
 }: {
   href: string;
   src: string;
+  srcSet?: string;
+  sizes?: string;
+  width?: number;
+  height?: number;
   alt: string;
   hoverSrc?: string;
+  hoverSrcSet?: string;
   hoverCapable: boolean;
   imageClassName?: string;
   hoverImageClassName?: string;
@@ -97,13 +107,28 @@ function StoreCard({
   return (
     <Link to={href} className="cc-brand-product" onMouseEnter={prepareHover} onFocus={prepareHover}>
       <div className="cc-brand-product__media">
-        <img className={`cc-brand-product__image${imageClassName ? ` ${imageClassName}` : ''}`} src={src} alt={alt} loading="lazy" decoding="async" />
+        <img
+          className={`cc-brand-product__image${imageClassName ? ` ${imageClassName}` : ''}`}
+          src={src}
+          srcSet={srcSet}
+          sizes={sizes}
+          width={width}
+          height={height}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+        />
         {hoverCapable && hoverReady && hoverSrc ? (
           <img
             className={`cc-brand-product__image cc-brand-product__image--hover${framedHover ? ' cc-brand-product__image--framed' : ''}${hoverImageClassName ? ` ${hoverImageClassName}` : ''}`}
             src={hoverSrc}
+            srcSet={hoverSrcSet}
+            sizes={sizes}
+            width={width}
+            height={height}
             alt=""
             aria-hidden="true"
+            loading="lazy"
             decoding="async"
           />
         ) : null}
@@ -187,6 +212,10 @@ export default function StorePage() {
                       key={item.id}
                       href={item.href}
                       src={item.imageSrc}
+                      srcSet={item.imageSrcSet}
+                      sizes={item.imageSizes}
+                      width={item.imageWidth}
+                      height={item.imageHeight}
                       alt={item.imageAlt}
                       hoverSrc={item.hoverSrc}
                       hoverCapable={hoverCapable}
@@ -215,8 +244,13 @@ export default function StorePage() {
                     key={item.id}
                     href={item.href}
                     src={item.imageSrc}
+                    srcSet={item.imageSrcSet}
+                    sizes={item.imageSizes}
+                    width={item.imageWidth}
+                    height={item.imageHeight}
                     alt={item.imageAlt}
                     hoverSrc={item.hoverSrc}
+                    hoverSrcSet={item.hoverSrcSet}
                     hoverCapable={hoverCapable}
                     framedHover={false}
                     imageClassName="cc-brand-product__image--complimentary"

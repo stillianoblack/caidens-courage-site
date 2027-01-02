@@ -13,7 +13,7 @@ import {
   listPublishedCourageGalleryCollections,
 } from '../config/courageGallery';
 import { COURAGE_CLUB_GALLERY_PATH } from '../config/courageRoutes';
-import { ENABLE_PUBLIC_ARCHITECTURE_PREVIEW } from '../config/publicArchitecturePreview';
+import { ENABLE_DEVELOPMENT_PREVIEWS } from '../config/developmentPreview';
 import '../styles/academy-2027.css';
 import '../styles/courage-club.css';
 import '../styles/editorial-nav.css';
@@ -75,7 +75,7 @@ export default function CourageGalleryPage() {
           <p className="cc-brand-kicker cc-brand-kicker--ink">The Courage Gallery</p>
           <h1 id="courage-gallery-page-heading">A world of imagination.</h1>
           <p>Every extraordinary mind sees the world differently. Discover the creativity of young artists bringing Courage to life.</p>
-          {ENABLE_PUBLIC_ARCHITECTURE_PREVIEW && showingPlaceholders ? (
+          {ENABLE_DEVELOPMENT_PREVIEWS && showingPlaceholders ? (
             <p className="cc-gallery-dev-note">
               Development placeholders. Approved Season of Courage artwork and process photography will replace these frames.
             </p>

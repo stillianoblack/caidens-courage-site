@@ -106,17 +106,23 @@ describe('courage fund pages', () => {
     mockBookstoreProducts.products = {};
     mockBookstoreProducts.error = null;
     mockBookstoreProducts.loading = false;
-    global.fetch = jest.fn();
+    global.fetch = jest.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('courage-fund-checkout') && (!init?.method || init.method === 'GET')) {
+        return { ok: true, json: async () => ({ checkoutEnabled: true }) };
+      }
+      return { ok: false, json: async () => ({}) };
+    }) as unknown as typeof fetch;
   });
 
-  test('renders the editorial support page with the default $100 contribution', () => {
+  test('renders the editorial support page with the default $100 contribution', async () => {
     renderPage(<SupportPage />, '/support');
     expect(screen.getByRole('heading', { level: 1, name: 'Believe in extraordinary minds.' })).toBeInTheDocument();
     expect(screen.getAllByText('The Courage Fund').length).toBeGreaterThan(0);
     expect(screen.getByText(/Help us bring more stories/)).toBeInTheDocument();
     expect(screen.getByText('Every extraordinary mind deserves to be understood.')).toBeInTheDocument();
     expect(screen.getByText(/Inspired by my nephew/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '$100' })).toHaveAttribute('aria-pressed', 'true');
+    expect(await screen.findByRole('button', { name: '$100' })).toHaveAttribute('aria-pressed', 'true');
     expect(screen.getByRole('button', { name: '$250' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '$500' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '$1,000' })).toBeInTheDocument();
@@ -124,7 +130,7 @@ describe('courage fund pages', () => {
     expect(screen.getByText('Your exclusive digital gift')).toBeInTheDocument();
     expect(screen.getByText('Receive a personalized Certificate of Appreciation.')).toBeInTheDocument();
     expect(screen.getByText('Courage Supporter — Certificate of Appreciation')).toBeInTheDocument();
-    expect(screen.getByLabelText('Certificate recipient name')).toBeInTheDocument();
+    expect(await screen.findByLabelText('Certificate recipient name')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Become a Courage Supporter' })).toBeDisabled();
     expect(screen.getByText('Your Certificate of Appreciation is delivered digitally. No physical certificate is shipped.')).toBeInTheDocument();
     expect(screen.getByText('Voluntary, one-time contributions support The Focus Engine, LLC, a for-profit business. Contributions are not tax-deductible charitable gifts and do not provide equity, ownership or financial returns.')).toBeInTheDocument();
@@ -133,9 +139,9 @@ describe('courage fund pages', () => {
     expect(screen.queryByRole('button', { name: 'Support the Mission' })).not.toBeInTheDocument();
   });
 
-  test('updates the standalone CTA for presets, custom amounts, and amounts below $100', () => {
+  test('updates the standalone CTA for presets, custom amounts, and amounts below $100', async () => {
     renderPage(<SupportPage />, '/support');
-    fireEvent.change(screen.getByLabelText('Certificate recipient name'), { target: { value: 'Jordan Hale' } });
+    fireEvent.change(await screen.findByLabelText('Certificate recipient name'), { target: { value: 'Jordan Hale' } });
     fireEvent.click(screen.getByRole('button', { name: '$250' }));
     expect(screen.getByRole('button', { name: 'Become a Courage Supporter' })).toBeEnabled();
     fireEvent.change(screen.getByLabelText('Enter your own amount'), { target: { value: '25' } });
@@ -181,10 +187,10 @@ describe('courage fund pages', () => {
     expect(screen.getByRole('link', { name: 'Return home' })).toHaveAttribute('href', '/');
   });
 
-  test('defaults the product contribution to none and recalculates the live subtotal', () => {
+  test('defaults the product contribution to none and recalculates the live subtotal', async () => {
     liveCatalog();
     renderPage(<StoreProductPage />, '/store/caiden-vale?edition=hardcover');
-    const contribution = screen.getByRole('region', { name: 'Help us inspire more extraordinary minds.' });
+    const contribution = await screen.findByRole('region', { name: 'Help us inspire more extraordinary minds.' });
     expect(within(contribution).getByRole('button', { name: 'None' })).toHaveAttribute('aria-pressed', 'true');
     expect(within(contribution).queryByText('Courage Supporter — Certificate of Appreciation')).not.toBeInTheDocument();
     fireEvent.click(within(contribution).getByRole('button', { name: '$25' }));
@@ -199,7 +205,7 @@ describe('courage fund pages', () => {
     expect(screen.getAllByRole('button', { name: 'Order Now' })).toHaveLength(1);
   });
 
-  test('keeps combined checkout closed in preview and preserves the payment-link purchase path', () => {
+  test('keeps combined checkout closed in preview and preserves the payment-link purchase path', async () => {
     mockCheckoutAllowed.mockReturnValue(true);
     liveCatalog();
     const open = jest.spyOn(window, 'open').mockImplementation(() => null);
@@ -207,7 +213,7 @@ describe('courage fund pages', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Order Now' }));
     expect(open).toHaveBeenCalled();
     open.mockClear();
-    fireEvent.click(screen.getByRole('button', { name: '$50' }));
+    fireEvent.click(await screen.findByRole('button', { name: '$50' }));
     expect(screen.getByRole('button', { name: 'Order Now' })).toBeDisabled();
     expect(screen.getByText('Combined contribution checkout stays closed in this environment.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Order Now' }));
@@ -216,30 +222,42 @@ describe('courage fund pages', () => {
   });
 
   test('shows the order invitation only after a verified purchase without a contribution', async () => {
-    (global.fetch as jest.Mock).mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        paid: true,
-        purpose: 'courage_fund_combined',
-        productTitle: 'Hardcover Edition',
-        productAmountCents: 4999,
-        contributionCents: 2500,
-      }),
+    (global.fetch as jest.Mock).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('courage-fund-checkout') && (!init?.method || init.method === 'GET')) {
+        return { ok: true, json: async () => ({ checkoutEnabled: true }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          paid: true,
+          purpose: 'courage_fund_combined',
+          productTitle: 'Hardcover Edition',
+          productAmountCents: 4999,
+          contributionCents: 2500,
+        }),
+      };
     });
     const contributed = renderPage(<StoreOrderConfirmationPage />, '/store/order-confirmation?session_id=cs_test_combined');
     expect(await screen.findByRole('heading', { name: 'Thank you for your order.' })).toBeInTheDocument();
     expect(screen.queryByText('Support our next chapter.')).not.toBeInTheDocument();
     contributed.unmount();
 
-    (global.fetch as jest.Mock).mockResolvedValue({
-      ok: true,
-      json: async () => ({
-        paid: true,
-        purpose: 'courage_fund_combined',
-        productTitle: 'Hardcover Edition',
-        productAmountCents: 4999,
-        contributionCents: 0,
-      }),
+    (global.fetch as jest.Mock).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input);
+      if (url.includes('courage-fund-checkout') && (!init?.method || init.method === 'GET')) {
+        return { ok: true, json: async () => ({ checkoutEnabled: true }) };
+      }
+      return {
+        ok: true,
+        json: async () => ({
+          paid: true,
+          purpose: 'courage_fund_combined',
+          productTitle: 'Hardcover Edition',
+          productAmountCents: 4999,
+          contributionCents: 0,
+        }),
+      };
     });
     renderPage(<StoreOrderConfirmationPage />, '/store/order-confirmation?session_id=cs_test_plain');
     await waitFor(() => {
@@ -251,6 +269,18 @@ describe('courage fund pages', () => {
   test('adds The Courage Fund to the Company footer column', () => {
     renderPage(<CourageFooter navy />);
     expect(screen.getByRole('link', { name: 'The Courage Fund' })).toHaveAttribute('href', '/support');
+    expect(screen.getByRole('link', { name: 'Characters' })).toHaveAttribute('href', '/story/cast');
     expect(screen.getByRole('heading', { name: 'Company' })).toBeInTheDocument();
+  });
+
+  test('hides supporter purchase controls when new checkout is closed', async () => {
+    (global.fetch as jest.Mock).mockResolvedValue({
+      ok: true,
+      json: async () => ({ checkoutEnabled: false }),
+    });
+    renderPage(<SupportPage />, '/support');
+    expect(await screen.findByText('Courage Fund contributions are not open right now.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Become a Courage Supporter' })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Certificate recipient name')).not.toBeInTheDocument();
   });
 });

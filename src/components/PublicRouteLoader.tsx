@@ -28,7 +28,7 @@ export default function PublicRouteLoader() {
         alt="Caiden's Courage"
         decoding="async"
       />
-      <p className="cc-publicLoaderTagline">Courage looks like doing things your own way.</p>
+      <p className="cc-publicLoaderTagline">Courage Begins Within.</p>
       {slow ? (
         <p className="cc-publicLoaderSlow">
           This is taking longer than usual.{' '}

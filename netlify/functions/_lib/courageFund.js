@@ -49,6 +49,11 @@ function courageFundPaymentsReady(env = process.env) {
   return courageFundCheckoutEnabled(env) && stripeKeyMode(env.STRIPE_SECRET_KEY) === 'test';
 }
 
+/** Settlement, certificates, and refunds stay available after new checkout is closed. */
+function courageFundSettlementReady(env = process.env) {
+  return stripeKeyMode(env.STRIPE_SECRET_KEY) === 'test';
+}
+
 function parseAmountCents(value) {
   const amount = Number(value);
   if (!Number.isInteger(amount)) return { ok: false, reason: 'invalid_amount' };
@@ -719,6 +724,7 @@ module.exports = {
   stripeKeyMode,
   courageFundCheckoutEnabled,
   courageFundPaymentsReady,
+  courageFundSettlementReady,
   parseAmountCents,
   resolveProduct,
   buildCheckoutParams,

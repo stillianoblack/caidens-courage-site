@@ -26,7 +26,11 @@ describe('public boot path isolation', () => {
 
   test('keeps Academy loader copy off the public navigation fallback', () => {
     expect(read('src/components/NavigationLoader.tsx')).not.toContain('Loading Focus Flame Academy...');
-    expect(read('src/components/PublicRouteLoader.tsx')).toContain('Courage looks like doing things your own way.');
+    expect(read('src/components/PublicRouteLoader.tsx')).toContain('Courage Begins Within.');
+    expect(read('src/config/publicArchitecturePreview.ts')).toContain('export const ENABLE_HERITAGE_PUBLIC_ARCHITECTURE = true');
+    expect(read('src/config/publicArchitecturePreview.ts')).not.toContain('ENABLE_DEVELOPMENT_PREVIEWS');
+    expect(read('src/App.tsx')).toContain('<Route path={ACADEMY_PATH} element={<AcademyDiscoveryPage />} />');
+    expect(read('src/components/courage/CourageFooter.tsx')).toContain('STORY_CHARACTERS_INTRO_PATH');
     expect(read('src/routes/lazyPages.tsx')).toContain("export { default as HomePage } from '../pages/Home';");
   });
 

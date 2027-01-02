@@ -15,6 +15,7 @@ import {
 import { SUPPORT_PATH } from '../config/courageRoutes';
 import { formatCourageFundAmount, parseCourageFundAmount } from '../lib/courageFundAmounts';
 import { startStandaloneContributionCheckout } from '../lib/courageFundCheckout';
+import { useCourageFundCheckoutOpen } from '../hooks/useCourageFundCheckoutOpen';
 import '../styles/academy-2027.css';
 import '../styles/academy-discovery.css';
 import '../styles/courage-fund.css';
@@ -28,6 +29,7 @@ export default function SupportPage() {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [recipientName, setRecipientName] = useState('');
+  const checkoutOpen = useCourageFundCheckoutOpen();
 
   const customParsed = useMemo(() => parseCourageFundAmount(customValue), [customValue]);
   const amountCents = customMode ? (customParsed.ok ? customParsed.cents : null) : selectedCents;
@@ -78,6 +80,7 @@ export default function SupportPage() {
               </p>
             </details>
 
+            {checkoutOpen ? (
             <div id="contribute" className="cc-courage-fund-selector" aria-labelledby="courage-fund-heading">
               <div className="cc-courage-fund-gift">
                 <p className="cc-courage-fund-gift__kicker">Your exclusive digital gift</p>
@@ -141,6 +144,9 @@ export default function SupportPage() {
               ) : null}
               {message ? <p className="cc-courage-fund-status">{message}</p> : null}
             </div>
+            ) : (
+              <p className="cc-courage-fund-status">Courage Fund contributions are not open right now.</p>
+            )}
           </div>
           <div className="cc-academy-split__media cc-courage-fund-split__media">
             <img

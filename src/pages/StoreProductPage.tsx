@@ -23,6 +23,7 @@ import {
 } from '../config/storeCatalog';
 import { PDP_ACADEMY_IMAGE } from '../config/storeCampaigns';
 import { useBookstoreCheckout } from '../hooks/useBookstoreCheckout';
+import { useCourageFundCheckoutOpen } from '../hooks/useCourageFundCheckoutOpen';
 import { resolveCheckoutEnvironment } from '../lib/checkoutEnvironment';
 import { startCombinedContributionCheckout } from '../lib/courageFundCheckout';
 import { parseCourageFundAmount } from '../lib/courageFundAmounts';
@@ -88,6 +89,10 @@ function useHoverCapable() {
 function RelatedCard({
   href,
   src,
+  srcSet,
+  sizes,
+  width,
+  height,
   alt,
   hoverSrc,
   hoverCapable,
@@ -95,6 +100,10 @@ function RelatedCard({
 }: {
   href: string;
   src: string;
+  srcSet?: string;
+  sizes?: string;
+  width?: number;
+  height?: number;
   alt: string;
   hoverSrc?: string;
   hoverCapable: boolean;
@@ -108,7 +117,17 @@ function RelatedCard({
   return (
     <Link to={href} className="cc-brand-product" onMouseEnter={prepareHover} onFocus={prepareHover}>
       <div className="cc-brand-product__media">
-        <img className="cc-brand-product__image" src={src} alt={alt} loading="lazy" decoding="async" />
+        <img
+          className="cc-brand-product__image"
+          src={src}
+          srcSet={srcSet}
+          sizes={sizes}
+          width={width}
+          height={height}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+        />
         {hoverCapable && hoverReady && hoverSrc ? (
           <img
             className="cc-brand-product__image cc-brand-product__image--hover cc-brand-product__image--framed"
@@ -155,6 +174,7 @@ export default function StoreProductPage() {
   const previewHost = isCourageStorePreviewHost();
   const hoverCapable = useHoverCapable();
   const testCheckoutOpen = resolveCheckoutEnvironment().allowVerifiedTestCheckout;
+  const fundCheckoutOpen = useCourageFundCheckoutOpen();
 
   useEffect(() => {
     if (requestedEditionKey(requested)) {
@@ -223,9 +243,11 @@ export default function StoreProductPage() {
 
   const soldOut = selected?.availability === 'sold_out' || selected?.availability === 'unavailable';
   const customContribution = parseCourageFundAmount(contributionCustomValue);
-  const selectedContributionCents = contributionCustomMode
-    ? (customContribution.ok ? customContribution.cents : 0)
-    : contributionCents;
+  const selectedContributionCents = !fundCheckoutOpen
+    ? 0
+    : contributionCustomMode
+      ? (customContribution.ok ? customContribution.cents : 0)
+      : contributionCents;
   const contributionReady = !contributionCustomMode || customContribution.ok;
   const combinedCheckout = selectedContributionCents > 0;
   const purchaseDisabled = loading
@@ -345,32 +367,34 @@ export default function StoreProductPage() {
               {bundle ? <p className="cc-store-note">{BUNDLE_CLAIM_WINDOW_NOTE}</p> : null}
               {bundle ? <p className="cc-store-note">{BUNDLE_ACTIVATION_DISCLOSURE}</p> : null}
 
-              <OptionalContribution
-                productTitle={selected?.title || 'Caiden Vale and the Focus Flame'}
-                productPriceCents={selected?.priceCents ?? null}
-                productPriceLabel={selected?.priceLabel ?? null}
-                contributionCents={selectedContributionCents}
-                customValue={contributionCustomValue}
-                customMode={contributionCustomMode}
-                onSelect={(cents) => {
-                  setContributionCustomMode(false);
-                  setContributionCustomValue('');
-                  setContributionCents(cents);
-                  setContributionMessage(null);
-                }}
-                onCustomMode={() => {
-                  setContributionCustomMode(true);
-                  setContributionCents(0);
-                  setContributionMessage(null);
-                }}
-                onCustomValue={(value) => {
-                  setContributionCustomMode(true);
-                  setContributionCustomValue(value);
-                  setContributionMessage(null);
-                }}
-                recipientName={recipientName}
-                onRecipientName={setRecipientName}
-              />
+              {fundCheckoutOpen ? (
+                <OptionalContribution
+                  productTitle={selected?.title || 'Caiden Vale and the Focus Flame'}
+                  productPriceCents={selected?.priceCents ?? null}
+                  productPriceLabel={selected?.priceLabel ?? null}
+                  contributionCents={selectedContributionCents}
+                  customValue={contributionCustomValue}
+                  customMode={contributionCustomMode}
+                  onSelect={(cents) => {
+                    setContributionCustomMode(false);
+                    setContributionCustomValue('');
+                    setContributionCents(cents);
+                    setContributionMessage(null);
+                  }}
+                  onCustomMode={() => {
+                    setContributionCustomMode(true);
+                    setContributionCents(0);
+                    setContributionMessage(null);
+                  }}
+                  onCustomValue={(value) => {
+                    setContributionCustomMode(true);
+                    setContributionCustomValue(value);
+                    setContributionMessage(null);
+                  }}
+                  recipientName={recipientName}
+                  onRecipientName={setRecipientName}
+                />
+              ) : null}
 
               <button
                 type="button"
@@ -494,6 +518,10 @@ export default function StoreProductPage() {
                   key={item.id}
                   href={item.kind === 'edition' ? `${item.href}#purchase` : item.href}
                   src={item.imageSrc}
+                  srcSet={item.imageSrcSet}
+                  sizes={item.imageSizes}
+                  width={item.imageWidth}
+                  height={item.imageHeight}
                   alt={item.imageAlt}
                   hoverSrc={item.hoverSrc}
                   hoverCapable={hoverCapable}

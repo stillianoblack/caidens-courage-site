@@ -4,6 +4,7 @@ const {
   contributionFromSession,
   courageFundCheckoutEnabled,
   courageFundPaymentsReady,
+  courageFundSettlementReady,
   createMemoryCourageFundStore,
   issueSupporterCertificate,
   parseAmountCents,
@@ -397,6 +398,34 @@ describe('courage fund fail-closed activation', () => {
       COURAGE_FUND_CHECKOUT_ENABLED: 'true',
       STRIPE_SECRET_KEY: 'sk_test_123',
     })).toBe(true);
+    expect(courageFundSettlementReady({ STRIPE_SECRET_KEY: 'sk_test_123' })).toBe(true);
+    expect(courageFundSettlementReady({ STRIPE_SECRET_KEY: 'sk_live_123' })).toBe(false);
+    expect(courageFundPaymentsReady({ STRIPE_SECRET_KEY: 'sk_test_123' })).toBe(false);
+  });
+
+  test('keeps signed webhook reconciliation available after new checkout is closed', async () => {
+    const previousSecret = process.env.COURAGE_FUND_STRIPE_WEBHOOK_SECRET;
+    const previousFlag = process.env.COURAGE_FUND_CHECKOUT_ENABLED;
+    const previousKey = process.env.STRIPE_SECRET_KEY;
+    process.env.COURAGE_FUND_STRIPE_WEBHOOK_SECRET = 'whsec_test_courage_fund';
+    process.env.COURAGE_FUND_CHECKOUT_ENABLED = 'false';
+    process.env.STRIPE_SECRET_KEY = 'sk_test_123';
+    const rawBody = JSON.stringify({ id: 'evt_closed_checkout', type: 'customer.created', data: { object: {} } });
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = crypto.createHmac('sha256', 'whsec_test_courage_fund').update(`${timestamp}.${rawBody}`).digest('hex');
+    const closed = await courageFundWebhook({
+      httpMethod: 'POST',
+      headers: { 'stripe-signature': `t=${timestamp},v1=${signature}` },
+      body: rawBody,
+    });
+    expect(closed.statusCode).toBe(200);
+    expect(JSON.parse(closed.body).outcome).toBe('ignored');
+    if (previousSecret === undefined) delete process.env.COURAGE_FUND_STRIPE_WEBHOOK_SECRET;
+    else process.env.COURAGE_FUND_STRIPE_WEBHOOK_SECRET = previousSecret;
+    if (previousFlag === undefined) delete process.env.COURAGE_FUND_CHECKOUT_ENABLED;
+    else process.env.COURAGE_FUND_CHECKOUT_ENABLED = previousFlag;
+    if (previousKey === undefined) delete process.env.STRIPE_SECRET_KEY;
+    else process.env.STRIPE_SECRET_KEY = previousKey;
   });
 
   test('rejects invalid webhook signatures and unauthorized events', async () => {
