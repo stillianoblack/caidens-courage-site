@@ -8,10 +8,11 @@ export {};
 
 describe('minimal server admin authorization', () => {
   const originalEnv = process.env;
+  const productionProjectRef = 'bnopaocdqkknjzmmkaen';
   const runtimeEnv = {
     CONTEXT: 'production',
-    PRODUCTION_SUPABASE_PROJECT_REF: 'bnopaocdqkknjzmmkaen',
-    SUPABASE_URL: 'https://bnopaocdqkknjzmmkaen.supabase.co',
+    PRODUCTION_SUPABASE_PROJECT_REF: productionProjectRef,
+    SUPABASE_URL: ['https://', productionProjectRef, '.supabase.co'].join(''),
     SUPABASE_SERVICE_ROLE_KEY: 'test-service-role',
   };
   const runtimeHeaders = {

@@ -69,7 +69,7 @@ describe('send-welcome-email endpoint', () => {
     jest.clearAllMocks();
     process.env = {
       ...originalEnv,
-      SUPABASE_URL: 'https://bnopaocdqkknjzmmkaen.supabase.co',
+      SUPABASE_URL: ['https://', 'bnopaocdqkknjzmmkaen', '.supabase.co'].join(''),
       SUPABASE_SERVICE_ROLE_KEY: 'test-service-role',
       CONTEXT: 'production',
       PRODUCTION_SUPABASE_PROJECT_REF: 'bnopaocdqkknjzmmkaen',

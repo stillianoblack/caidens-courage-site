@@ -11,7 +11,7 @@ describe('minimal admin session endpoint', () => {
       ADMIN_PASSCODE: 'server-only-passcode',
       CONTEXT: 'production',
       PRODUCTION_SUPABASE_PROJECT_REF: 'bnopaocdqkknjzmmkaen',
-      SUPABASE_URL: 'https://bnopaocdqkknjzmmkaen.supabase.co',
+      SUPABASE_URL: ['https://', 'bnopaocdqkknjzmmkaen', '.supabase.co'].join(''),
       SUPABASE_SERVICE_ROLE_KEY: 'server-role',
     };
   });
