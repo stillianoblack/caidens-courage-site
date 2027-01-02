@@ -29,9 +29,11 @@
     "web-vitals": "^2.1.4"
   },
   "scripts": {
+    "prestart": "node scripts/syncClassroomGalleryAssets.js",
     "start": "DISABLE_ESLINT_PLUGIN=true react-scripts start",
-    "prebuild": "node scripts/validateSupabaseBuildContext.js",
+    "prebuild": "node scripts/validateSupabaseBuildContext.js && node scripts/syncClassroomGalleryAssets.js",
     "build": "node scripts/writeNetlifyRuntimeContext.js && GENERATE_SOURCEMAP=false REACT_APP_NETLIFY_CONTEXT=$CONTEXT REACT_APP_BUILD_TIME=$(node -p \"new Date().toISOString()\") react-scripts build",
+    "postbuild": "node scripts/syncClassroomGalleryAssets.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src --ext .ts,.tsx,.js,.jsx",
     "test": "react-scripts test",

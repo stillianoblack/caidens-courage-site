@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { browserRuntimeHeaders } from '../../../lib/supabaseRuntimeContext';
 import EmailMediaLibrary, { EmailImageBlock, EmailMediaAsset } from '../EmailMediaLibrary';
 import NewsletterEditor, { NewsletterContentBlock, NewsletterDraft } from '../NewsletterEditor';
@@ -435,8 +435,11 @@ export default function AdminCustomerEngagementTab() {
     }
   }
 
+  const refreshRef = useRef(refresh);
+  refreshRef.current = refresh;
+
   useEffect(() => {
-    void refresh();
+    void refreshRef.current();
   }, []);
 
   async function handleCreate(event: React.FormEvent) {

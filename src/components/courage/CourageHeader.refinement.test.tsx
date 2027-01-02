@@ -15,7 +15,7 @@ describe('shared Courage navigation refinement', () => {
     expect(screen.getByRole('link', { name: 'Store' })).toHaveAttribute('href', '/store');
     expect(screen.getByRole('link', { name: 'Academy' })).toHaveAttribute('href', '/academy');
     expect(screen.getByRole('link', { name: 'Story' })).toHaveAttribute('href', '/story');
-    expect(screen.getByRole('link', { name: 'Account' })).toHaveAttribute('href', '/portal');
+    expect(screen.getByRole('link', { name: 'Membership' })).toHaveAttribute('href', '/portal');
     expect(screen.getByRole('link', { name: "Caiden's Courage home" })).toHaveAttribute('href', '/');
     expect(screen.getByAltText("Caiden's Courage")).toHaveAttribute(
       'src',

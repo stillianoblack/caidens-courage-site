@@ -117,7 +117,7 @@ export default function CourageHeader() {
 
         <div className="cc-brand-header__end">
           <NavLink to={PORTAL_PATH} className="cc-brand-header__account">
-            Account
+            Membership
           </NavLink>
         </div>
       </div>
@@ -140,7 +140,7 @@ export default function CourageHeader() {
               </NavLink>
             ))}
             <NavLink to={PORTAL_PATH} onClick={closeMenu}>
-              Account
+              Membership
             </NavLink>
           </div>
         </nav>

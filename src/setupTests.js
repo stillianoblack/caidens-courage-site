@@ -1,31 +1,32 @@
-const { webcrypto } = require('crypto');
-if (!globalThis.crypto || typeof globalThis.crypto.getRandomValues !== 'function') {
-  globalThis.crypto = webcrypto;
-}
-
-// jest-dom adds custom jest matchers for asserting on DOM nodes.
-// allows you to do things like:
-// expect(element).toHaveTextContent(/react/i)
-// learn more: https://github.com/testing-library/jest-dom
 import '@testing-library/jest-dom';
+
+const { webcrypto } = require('crypto');
+if (!global.crypto || typeof global.crypto.getRandomValues !== 'function') {
+  global.crypto = webcrypto;
+}
 
 Object.defineProperty(window, 'scrollTo', {
   value: jest.fn(),
   writable: true,
 });
 
+// CRA resets Jest mock implementations before each test. Keep matchMedia as a
+// plain function so homepage media queries still receive a MediaQueryList.
 Object.defineProperty(window, 'matchMedia', {
   writable: true,
-  value: jest.fn().mockImplementation((query) => ({
+  configurable: true,
+  value: (query) => ({
     matches: false,
     media: query,
     onchange: null,
-    addListener: jest.fn(),
-    removeListener: jest.fn(),
-    addEventListener: jest.fn(),
-    removeEventListener: jest.fn(),
-    dispatchEvent: jest.fn(),
-  })),
+    addListener() {},
+    removeListener() {},
+    addEventListener() {},
+    removeEventListener() {},
+    dispatchEvent() {
+      return false;
+    },
+  }),
 });
 
 class MockIntersectionObserver {

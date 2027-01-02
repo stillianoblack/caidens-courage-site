@@ -92,14 +92,15 @@ describe('rememberedProgramAccess', () => {
 
   test('remembered program access expires after ttl', () => {
     const now = Date.now();
-    jest.spyOn(Date, 'now').mockReturnValue(now);
+    jest.useFakeTimers();
+    jest.setSystemTime(now);
     writeRememberedProgramAccess('FAMILY-CODE', mockProgram());
     const record = readRememberedProgramAccessRecord();
     expect(record?.access_code).toBe('FAMILY-CODE');
 
-    jest.spyOn(Date, 'now').mockReturnValue(now + REMEMBERED_PROGRAM_ACCESS_TTL_MS + 1);
+    jest.setSystemTime(now + REMEMBERED_PROGRAM_ACCESS_TTL_MS + 1);
     expect(readRememberedProgramAccessRecord()).toBeNull();
-    jest.restoreAllMocks();
+    jest.useRealTimers();
   });
 
   test('resolveRememberedProgramContext prefers dedicated program access record', () => {

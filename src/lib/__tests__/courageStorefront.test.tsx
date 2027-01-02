@@ -182,6 +182,7 @@ describe('courage editorial store', () => {
     const storeNav = screen.getByRole('navigation', { name: 'Store sections' });
     expect(within(storeNav).getByRole('link', { name: 'Essentials' })).toHaveAttribute('href', '#essentials');
     expect(within(storeNav).getByRole('link', { name: 'Complimentary' })).toHaveAttribute('href', '#complimentary');
+    expect(within(storeNav).getByRole('link', { name: 'Support' })).toHaveAttribute('href', '/support');
     expect(within(storeNav).queryByRole('link', { name: 'Store' })).not.toBeInTheDocument();
 
     const banner = screen.getByRole('region', { name: 'The Courage Shop.' });
@@ -243,7 +244,7 @@ describe('courage editorial store', () => {
     expect(within(purpose).getByText('The Purpose Behind Courage')).toBeInTheDocument();
     expect(within(purpose).getByText(/the very things that made him different/)).toBeInTheDocument();
     expect(within(purpose).getByText('Tarus D. Stills')).toBeInTheDocument();
-    expect(purpose.querySelector('a, button')).toBeNull();
+    expect(within(purpose).getByRole('link', { name: 'Support the Courage Mission' })).toHaveAttribute('href', '/support');
     const membership = screen.getByRole('region', { name: 'Focus Flame Academy.' });
     expect(within(membership).getByText('A world of stories, games and guided adventures for extraordinary minds.')).toBeInTheDocument();
     expect(within(membership).getByRole('link', { name: 'Explore Membership' })).toHaveAttribute('href', '/parents');

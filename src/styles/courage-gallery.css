@@ -93,6 +93,43 @@
   color: var(--cc-heritage-navy);
 }
 
+.cc-gallery-card__caption {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+  margin-top: 0.55rem;
+  text-align: left;
+}
+
+.cc-gallery-card__caption .cc-gallery-card__title {
+  margin-top: 0;
+  font-size: 0.98rem;
+}
+
+.cc-gallery-card__collection {
+  font-family: var(--cc-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: rgba(12, 29, 50, 0.72);
+}
+
+.cc-gallery-card--scale .cc-gallery-card__media {
+  background: transparent;
+}
+
+.cc-gallery-card--scale .cc-gallery-card__image {
+  background: transparent;
+  transition: transform 280ms ease;
+}
+
+.cc-gallery-card--scale:hover .cc-gallery-card__image,
+.cc-gallery-card--scale:focus-visible .cc-gallery-card__image {
+  transform: scale(1.035);
+}
+
 .cc-gallery-intro {
   padding: 2.2rem var(--cc-gutter, 16px) 1.4rem;
 }
@@ -152,8 +189,14 @@
   gap: 1.6rem 0.85rem;
 }
 
-.cc-gallery-grid--compact {
+.cc-gallery-grid--compact,
+.cc-gallery-grid--classroom {
   grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.cc-gallery-grid--classroom {
+  width: 100%;
+  gap: 1.35rem 0.85rem;
 }
 
 .cc-gallery-empty {
@@ -209,11 +252,16 @@
   .cc-gallery-grid--compact {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
+
+  .cc-gallery-grid--classroom {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 640px) and (max-width: 767px) {
   .cc-gallery-grid,
-  .cc-gallery-grid--compact {
+  .cc-gallery-grid--compact,
+  .cc-gallery-grid--classroom {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -233,14 +281,21 @@
   }
 
   .cc-gallery-grid,
-  .cc-gallery-grid--compact {
+  .cc-gallery-grid--compact,
+  .cc-gallery-grid--classroom {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 1.1rem 0.7rem;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cc-gallery-card__image--hover {
+  .cc-gallery-card__image--hover,
+  .cc-gallery-card--scale .cc-gallery-card__image {
     transition: none;
+  }
+
+  .cc-gallery-card--scale:hover .cc-gallery-card__image,
+  .cc-gallery-card--scale:focus-visible .cc-gallery-card__image {
+    transform: none;
   }
 }

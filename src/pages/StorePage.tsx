@@ -6,7 +6,7 @@ import CourageCampaignCaption from '../components/courage/CourageCampaignCaption
 import CourageCampaignImage from '../components/courage/CourageCampaignImage';
 import EditorialSectionNav from '../components/courage/EditorialSectionNav';
 import StoreSeo from '../components/store/StoreSeo';
-import { STORE_PATH } from '../config/courageRoutes';
+import { STORE_PATH, SUPPORT_PATH } from '../config/courageRoutes';
 import {
   STORE_ACADEMY_IMAGE,
   STORE_APPAREL_IMAGE,
@@ -27,6 +27,7 @@ import { isCourageStorePreviewHost } from '../lib/courageStoreAccess';
 import '../styles/store-landing.css';
 import '../styles/resource-detail.css';
 import '../styles/editorial-nav.css';
+import '../styles/courage-fund.css';
 
 /**
  * Storefront collection headings. Only collections with catalog items render.
@@ -41,6 +42,7 @@ const COLLECTION_HEADINGS: Partial<Record<string, string>> = {
 const STORE_NAV = [
   { id: 'essentials', label: 'Essentials', href: '#essentials' },
   { id: 'complimentary', label: 'Complimentary', href: '#complimentary' },
+  { id: 'support', label: 'Support', to: SUPPORT_PATH },
 ] as const;
 
 function availabilityLabel(availability: string) {
@@ -277,6 +279,11 @@ export default function StorePage() {
                 <span>Creator of Caiden's Courage</span>
               </footer>
             </blockquote>
+            <div className="cc-store-purpose__cta">
+              <Link to={SUPPORT_PATH} className="cc-courage-fund-btn">
+                Support the Courage Mission
+              </Link>
+            </div>
           </section>
         ) : null}
 

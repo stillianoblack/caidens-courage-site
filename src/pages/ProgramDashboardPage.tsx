@@ -8,6 +8,7 @@ import PortalRouteLoader from '../components/portal/PortalRouteLoader';
 import FacilitatorPortalBootScreen from '../components/portal/FacilitatorPortalBootScreen';
 import PortalAccessRequired from '../components/portal/PortalAccessRequired';
 import { GoalsOnboardingDrawer } from '../components/portal-design-system';
+import '../styles/sharedCssOrder';
 import '../components/portal-design-system/portal-design-system.css';
 import '../components/portal/portal-header.css';
 import '../components/pilot-dashboard/pilot-dashboard.css';

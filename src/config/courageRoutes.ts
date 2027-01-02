@@ -11,6 +11,9 @@ export const STORY_BOOKS_PATH = '/story/books';
 /** Courage editorial storefront. Caiden Vale keeps /story/books. */
 export const STORE_PATH = '/store';
 export const STORE_CAIDEN_VALE_PATH = '/store/caiden-vale';
+export const STORE_ORDER_CONFIRMATION_PATH = '/store/order-confirmation';
+export const SUPPORT_PATH = '/support';
+export const SUPPORT_THANK_YOU_PATH = '/support/thank-you';
 export const STORY_BOOKS_DOWNLOAD_PATH = '/story/books/download';
 export const STORY_BOOKS_LIBRARY_PATH = '/story/books/library';
 export const STORY_BOOKS_CLAIM_PATH = '/story/books/claim';

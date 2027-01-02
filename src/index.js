@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import './index.css';
 import './styles/brand-2027.css';
+import './styles/sharedCssOrder';
 import { APP_VERSION, logAppVersion } from './lib/appVersion';
 import { installInternalLinkReloadFallback } from './lib/internalLinkReloadFallback';
 import App from './App';

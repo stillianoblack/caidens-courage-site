@@ -10,6 +10,7 @@ import {
   FOCUS_FLAME_LAB_PATH,
   PARENTS_PATH,
   STORE_PATH,
+  SUPPORT_PATH,
   STORY_CHARACTERS_PATH,
   STORY_PATH,
   TEACHERS_PATH,
@@ -73,6 +74,7 @@ const FOOTER_COLUMNS: FooterColumn[] = [
     title: 'Company',
     links: [
       { label: 'About', href: '/about' },
+      { label: 'The Courage Fund', href: SUPPORT_PATH },
       { label: 'Contact', href: '/contact' },
       { label: 'Privacy Policy', href: '/privacy' },
       { label: 'Terms of Service', href: '/terms' },

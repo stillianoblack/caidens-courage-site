@@ -9,3 +9,10 @@
 # HTML and SPA routes: never cache so users always get latest deploy
 /*
   Cache-Control: public, max-age=0, must-revalidate
+
+# Heritage social image must stay publicly fetchable for link previews.
+/images/courage-heritage-social-2027-v2.jpg
+  Cache-Control: public, max-age=86400
+  Content-Type: image/jpeg
+  X-Robots-Tag: all
+  Access-Control-Allow-Origin: *

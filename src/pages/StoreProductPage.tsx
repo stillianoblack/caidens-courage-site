@@ -5,6 +5,7 @@ import CourageFooter from '../components/courage/CourageFooter';
 import CourageCampaignCaption from '../components/courage/CourageCampaignCaption';
 import CourageCampaignImage from '../components/courage/CourageCampaignImage';
 import StoreSeo from '../components/store/StoreSeo';
+import OptionalContribution from '../components/store/OptionalContribution';
 import {
   BOOKSTORE_KEYS,
   BUNDLE_ACTIVATION_DISCLOSURE,
@@ -22,9 +23,13 @@ import {
 } from '../config/storeCatalog';
 import { PDP_ACADEMY_IMAGE } from '../config/storeCampaigns';
 import { useBookstoreCheckout } from '../hooks/useBookstoreCheckout';
+import { resolveCheckoutEnvironment } from '../lib/checkoutEnvironment';
+import { startCombinedContributionCheckout } from '../lib/courageFundCheckout';
+import { parseCourageFundAmount } from '../lib/courageFundAmounts';
 import { isCourageStorePreviewHost } from '../lib/courageStoreAccess';
 import type { ResolvedBookstoreOffer } from '../lib/bookstoreOffers';
 import '../styles/store-2027.css';
+import '../styles/courage-fund.css';
 
 const INTRO =
   'A cinematic full-color fantasy adventure about courage, friendship, and discovering the hero within.';
@@ -140,9 +145,16 @@ export default function StoreProductPage() {
   const requested = params.get('edition');
   const [editionKey, setEditionKey] = useState(() => defaultEditionKey(byKey, requested));
   const [gallerySrc, setGallerySrc] = useState<string | null>(null);
+  const [contributionCents, setContributionCents] = useState(0);
+  const [contributionCustomMode, setContributionCustomMode] = useState(false);
+  const [contributionCustomValue, setContributionCustomValue] = useState('');
+  const [contributionPending, setContributionPending] = useState(false);
+  const [contributionMessage, setContributionMessage] = useState<string | null>(null);
+  const [recipientName, setRecipientName] = useState('');
   const userChoseEdition = useRef(false);
   const previewHost = isCourageStorePreviewHost();
   const hoverCapable = useHoverCapable();
+  const testCheckoutOpen = resolveCheckoutEnvironment().allowVerifiedTestCheckout;
 
   useEffect(() => {
     if (requestedEditionKey(requested)) {
@@ -210,6 +222,31 @@ export default function StoreProductPage() {
   };
 
   const soldOut = selected?.availability === 'sold_out' || selected?.availability === 'unavailable';
+  const customContribution = parseCourageFundAmount(contributionCustomValue);
+  const selectedContributionCents = contributionCustomMode
+    ? (customContribution.ok ? customContribution.cents : 0)
+    : contributionCents;
+  const contributionReady = !contributionCustomMode || customContribution.ok;
+  const combinedCheckout = selectedContributionCents > 0;
+  const purchaseDisabled = loading
+    || !selected
+    || soldOut
+    || contributionPending
+    || !contributionReady
+    || (combinedCheckout ? !testCheckoutOpen || selected.priceCents == null || recipientName.trim().length < 2 : !selected.canCheckout);
+
+  const beginCheckout = async () => {
+    if (!selected || purchaseDisabled) return;
+    setContributionMessage(null);
+    if (!combinedCheckout) {
+      startCheckout(selected);
+      return;
+    }
+    setContributionPending(true);
+    const result = await startCombinedContributionCheckout(selected.key, selectedContributionCents, recipientName.trim());
+    if (!result.ok) setContributionMessage(result.message);
+    setContributionPending(false);
+  };
 
   return (
     <div className="cc-brand-2027 cc-store min-h-screen">
@@ -308,20 +345,54 @@ export default function StoreProductPage() {
               {bundle ? <p className="cc-store-note">{BUNDLE_CLAIM_WINDOW_NOTE}</p> : null}
               {bundle ? <p className="cc-store-note">{BUNDLE_ACTIVATION_DISCLOSURE}</p> : null}
 
+              <OptionalContribution
+                productTitle={selected?.title || 'Caiden Vale and the Focus Flame'}
+                productPriceCents={selected?.priceCents ?? null}
+                productPriceLabel={selected?.priceLabel ?? null}
+                contributionCents={selectedContributionCents}
+                customValue={contributionCustomValue}
+                customMode={contributionCustomMode}
+                onSelect={(cents) => {
+                  setContributionCustomMode(false);
+                  setContributionCustomValue('');
+                  setContributionCents(cents);
+                  setContributionMessage(null);
+                }}
+                onCustomMode={() => {
+                  setContributionCustomMode(true);
+                  setContributionCents(0);
+                  setContributionMessage(null);
+                }}
+                onCustomValue={(value) => {
+                  setContributionCustomMode(true);
+                  setContributionCustomValue(value);
+                  setContributionMessage(null);
+                }}
+                recipientName={recipientName}
+                onRecipientName={setRecipientName}
+              />
+
               <button
                 type="button"
                 className="cc-store-cta"
-                disabled={!selected?.canCheckout || loading}
-                onClick={() => selected && startCheckout(selected)}
+                disabled={purchaseDisabled}
+                onClick={() => void beginCheckout()}
               >
-                {purchaseLabel(selected)}
+                {contributionPending ? 'Starting checkout…' : purchaseLabel(selected)}
               </button>
-              {previewHost && !liveCheckoutOpen && !error ? (
+              {previewHost && !liveCheckoutOpen && !error && !combinedCheckout ? (
                 <p className="cc-store-status">{PREVIEW_CHECKOUT_COPY}</p>
               ) : null}
-              {!previewHost && !loading && selected && !selected.canCheckout && !soldOut ? (
+              {previewHost && combinedCheckout && testCheckoutOpen ? (
+                <p className="cc-store-status">Contribution checkout stays in isolated test mode.</p>
+              ) : null}
+              {!previewHost && !loading && selected && !selected.canCheckout && !soldOut && !combinedCheckout ? (
                 <p className="cc-store-status">{PRODUCTION_CHECKOUT_CLOSED_COPY}</p>
               ) : null}
+              {combinedCheckout && !testCheckoutOpen ? (
+                <p className="cc-store-status">Combined contribution checkout stays closed in this environment.</p>
+              ) : null}
+              {contributionMessage ? <p className="cc-store-status">{contributionMessage}</p> : null}
 
               <div className="cc-store-accordion">
                 <details>

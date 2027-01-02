@@ -48,10 +48,14 @@ describe('courage gallery', () => {
   });
 
   test('shows only displayable collections and the supplied Season of Courage artwork', () => {
-    expect(listPublishedCourageGalleryCollections().map((collection) => collection.id)).toEqual(['season-of-courage']);
-    expect(listPublishedCourageGalleryCollections().some((collection) => collection.id === 'classroom-creations')).toBe(false);
+    expect(listPublishedCourageGalleryCollections().map((collection) => collection.id)).toEqual([
+      'season-of-courage',
+    ]);
     expect(listFeaturedCourageGalleryArtwork()).toHaveLength(2);
+    expect(listFeaturedCourageGalleryArtwork().every((artwork) => artwork.collection === 'season-of-courage')).toBe(true);
     expect(listDisplayableCourageGalleryArtwork('season-of-courage')).toHaveLength(2);
+    expect(listDisplayableCourageGalleryArtwork('classroom-creations')).toHaveLength(0);
+    expect(getDisplayableCourageGalleryArtwork('classroom-miranda-coloring-1')).toBeUndefined();
     expect(getDisplayableCourageGalleryArtwork('season-courage-coloring-1')?.defaultImage.src).toContain(
       'caiden_seasoncourage_coloring_1.webp',
     );
@@ -62,7 +66,16 @@ describe('courage gallery', () => {
       'caiden_seasoncourage_coloring_2_hover.webp',
     );
     expect(getDisplayableCourageGalleryArtwork('private-student-record')).toBeUndefined();
-    expect(COURAGE_GALLERY_ARTWORK.every((artwork) => artwork.publicationStatus === 'approved' && artwork.published)).toBe(true);
+    expect(
+      COURAGE_GALLERY_ARTWORK
+        .filter((artwork) => artwork.collection !== 'classroom-creations')
+        .every((artwork) => artwork.publicationStatus === 'approved' && artwork.published),
+    ).toBe(true);
+    expect(
+      COURAGE_GALLERY_ARTWORK
+        .filter((artwork) => artwork.collection === 'classroom-creations')
+        .every((artwork) => artwork.publicationStatus === 'pending' && artwork.published === false),
+    ).toBe(true);
   });
 
   test('places the homepage gallery between characters and the Courage Club invitation', () => {
@@ -87,6 +100,7 @@ describe('courage gallery', () => {
       '/courage-club/gallery/season-courage-coloring-2',
     );
     expect(screen.queryByText('Marina')).not.toBeInTheDocument();
+    expect(screen.queryByText('Miranda')).not.toBeInTheDocument();
     expect(screen.queryByText('Age 8')).not.toBeInTheDocument();
     expect(screen.queryByText(/Development placeholder/)).not.toBeInTheDocument();
   });
@@ -106,11 +120,23 @@ describe('courage gallery', () => {
       'href',
       '/courage-club/gallery?collection=season-of-courage',
     );
-    expect(within(collections).queryByRole('link', { name: 'Classroom Creations' })).not.toBeInTheDocument();
+    expect(within(collections).queryByRole('link', { name: 'Classroom Collection' })).not.toBeInTheDocument();
     expect(screen.queryByText(/Development placeholders/)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Season of Courage coloring 01' })).toBeInTheDocument();
+    expect(screen.queryByText('Classroom Collection')).not.toBeInTheDocument();
+    expect(screen.queryByText('Miranda')).not.toBeInTheDocument();
+    expect(screen.queryByText('Age 8')).not.toBeInTheDocument();
+  });
+
+  test('keeps Season of Courage density controls and leaves unpublished classroom artwork hidden', () => {
+    renderGallery('/courage-club/gallery?collection=season-of-courage');
     fireEvent.click(screen.getByRole('button', { name: '4' }));
     expect(document.querySelector('.cc-gallery-grid--compact')).toBeTruthy();
+
+    renderGallery('/courage-club/gallery?collection=classroom-creations');
+    expect(screen.queryByRole('link', { name: 'Miranda, Classroom Collection, artwork 3' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'B-4, Classroom Collection, artwork 10' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Season of Courage coloring 01' }).length).toBeGreaterThan(0);
   });
 
   test('opens a larger artwork view with an accessible process-photo control', () => {

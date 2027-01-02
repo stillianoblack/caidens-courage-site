@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import B4BaselineCheckFlow from '../components/b4/B4BaselineCheckFlow';
 import PilotDashboardSidebar from '../components/pilot-dashboard/PilotDashboardSidebar';
 import PilotDashboardTopBar from '../components/pilot-dashboard/PilotDashboardTopBar';
+import '../styles/sharedCssOrder';
 import '../components/pilot-dashboard/pilot-dashboard.css';
 import '../components/portal/portal-shell.css';
 import { readActivePilotProgram } from '../config/activePilotProgram';

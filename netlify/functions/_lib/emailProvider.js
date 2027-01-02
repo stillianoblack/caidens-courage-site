@@ -26,6 +26,9 @@ async function sendResendEmail(payload) {
         subject: payload.subject,
         html: payload.html,
         text: payload.text,
+        ...(Array.isArray(payload.attachments) && payload.attachments.length
+          ? { attachments: payload.attachments }
+          : {}),
       }),
     });
     const data = await response.json().catch(() => ({}));

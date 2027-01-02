@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import Footer from '../components/Footer';
 import Header from '../components/Header';
+import CourageFundInvite from '../components/store/CourageFundInvite';
 import { STORY_BOOKS_LIBRARY_PATH, STORY_BOOKS_PATH } from '../config/courageRoutes';
+import '../styles/courage-fund.css';
 import {
   cancelClearBookstoreRecoveryToken,
   captureBookstoreRecoveryToken,
@@ -91,6 +93,7 @@ const BookstoreDownloadPage: React.FC = () => {
             </a>
           ) : null}
           {access.message ? <p className="mt-4 text-sm leading-relaxed text-navy-600">{access.message}</p> : null}
+          {access.status !== 'loading' ? <CourageFundInvite /> : null}
           <p className="mt-5 text-sm text-navy-500">
             <Link to={STORY_BOOKS_LIBRARY_PATH} className="font-semibold text-navy-600 underline-offset-2 hover:underline">
               Open My Books

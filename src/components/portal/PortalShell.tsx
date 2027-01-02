@@ -1,6 +1,7 @@
 import React from 'react';
 import PortalLayout from './PortalLayout';
 import { isNonProductionPortalBuild } from '../../lib/supabaseRuntimeContext';
+import '../../styles/sharedCssOrder';
 import './portal-shell.css';
 import './portal-layout.css';
 

@@ -36,8 +36,12 @@ export default function CourageGalleryArtwork({
   return (
     <Link
       to={courageGalleryArtworkPath(artwork.id)}
-      className="cc-gallery-card"
-      aria-label={artwork.title}
+      className={`cc-gallery-card${processImage ? '' : ' cc-gallery-card--scale'}`}
+      aria-label={
+        artwork.caption
+          ? `${artwork.title}, ${artwork.caption}, artwork ${artwork.displayOrder}`
+          : artwork.title
+      }
       onMouseEnter={prepareHover}
       onFocus={prepareHover}
     >
@@ -45,6 +49,8 @@ export default function CourageGalleryArtwork({
         <img
           className="cc-gallery-card__image"
           src={artwork.defaultImage.src}
+          srcSet={artwork.defaultImage.srcSet}
+          sizes={artwork.defaultImage.sizes}
           alt={artwork.defaultImage.alt}
           width={artwork.defaultImage.width}
           height={artwork.defaultImage.height}
@@ -63,7 +69,16 @@ export default function CourageGalleryArtwork({
           />
         ) : null}
       </span>
-      {showTitle ? <span className="cc-gallery-card__title">{artwork.title}</span> : null}
+      {showTitle ? (
+        artwork.caption ? (
+          <span className="cc-gallery-card__caption">
+            <span className="cc-gallery-card__title">{artwork.title}</span>
+            <span className="cc-gallery-card__collection">{artwork.caption}</span>
+          </span>
+        ) : (
+          <span className="cc-gallery-card__title">{artwork.title}</span>
+        )
+      ) : null}
     </Link>
   );
 }

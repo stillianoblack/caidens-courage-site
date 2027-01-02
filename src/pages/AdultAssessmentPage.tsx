@@ -3,6 +3,7 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom';
 import AdultGrowthCheckFlow from '../components/adult-assessment/AdultGrowthCheckFlow';
 import PilotDashboardSidebar from '../components/pilot-dashboard/PilotDashboardSidebar';
 import PilotDashboardTopBar from '../components/pilot-dashboard/PilotDashboardTopBar';
+import '../styles/sharedCssOrder';
 import '../components/pilot-dashboard/pilot-dashboard.css';
 import '../components/portal/portal-shell.css';
 import { readActivePilotProgram } from '../config/activePilotProgram';

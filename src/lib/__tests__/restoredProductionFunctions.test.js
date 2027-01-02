@@ -30,7 +30,13 @@ describe('restored production functions', () => {
       'email-media-asset',
       'crm-lead-capture',
     ]));
-    expect(names).toHaveLength(70);
+    expect(names).toEqual(expect.arrayContaining([
+      'courage-fund-checkout',
+      'courage-fund-verify',
+      'courage-fund-certificate',
+      'courage-fund-stripe-webhook',
+    ]));
+    expect(names).toHaveLength(74);
   });
 
   test('engagement sends stay disabled and live reads require admin', async () => {

@@ -53,11 +53,16 @@ export default function CourageGalleryArtworkPage() {
         <article className="cc-gallery-entry">
           <img
             src={image.src}
+            srcSet={image.srcSet}
+            sizes={image.sizes || '(max-width: 900px) 92vw, 720px'}
             alt={image.alt}
             width={image.width}
             height={image.height}
+            loading="lazy"
+            decoding="async"
           />
           <h1>{artwork.title}</h1>
+          {artwork.caption ? <p>{artwork.caption}</p> : null}
           {artwork.attribution ? <p>{artwork.attribution}</p> : null}
           {artwork.processImage ? (
             <button

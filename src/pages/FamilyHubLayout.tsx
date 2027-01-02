@@ -5,6 +5,7 @@ import FamilyUpgradeRailCard from '../components/family-portal/FamilyUpgradeRail
 import FamilyDashboardTopBar from '../components/family-portal/FamilyDashboardTopBar';
 import FamilyMobileBottomNav from '../components/family-portal/FamilyMobileBottomNav';
 import { AppShell } from '../components/portal-design-system';
+import '../styles/sharedCssOrder';
 import '../components/portal-design-system/portal-design-system.css';
 import '../design-system/components/weekly-review-sheet.css';
 import '../components/portal/portal-header.css';

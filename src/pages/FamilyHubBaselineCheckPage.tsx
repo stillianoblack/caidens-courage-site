@@ -5,6 +5,7 @@ import FamilyDashboardSidebar from '../components/family-portal/FamilyDashboardS
 import FamilyDashboardTopBar from '../components/family-portal/FamilyDashboardTopBar';
 import PortalAccessRequired from '../components/portal/PortalAccessRequired';
 import PortalShell from '../components/portal/PortalShell';
+import '../styles/sharedCssOrder';
 import '../components/family-portal/family-dashboard.css';
 import '../components/portal/portal-shell.css';
 import { readActivePortalRole } from '../config/portalContext';

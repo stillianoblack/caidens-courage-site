@@ -3,6 +3,11 @@
   publish = "build"
   command = "yarn build"
   functions = "netlify/functions"
+  edge_functions = "netlify/edge-functions"
+
+[[edge_functions]]
+  function = "social-metadata"
+  path = "/*"
 
 [functions."admin-academy-report"]
   included_files = [
@@ -23,6 +28,16 @@
   included_files = [
     "public/images/Caiden-vale-book/BookPreview_CaidenVale/*",
     "netlify/functions/_lib/email-media-seed/*"
+  ]
+
+[functions."courage-fund-stripe-webhook"]
+  included_files = [
+    "netlify/functions/_lib/certificate-assets/*"
+  ]
+
+[functions."courage-fund-certificate"]
+  included_files = [
+    "netlify/functions/_lib/certificate-assets/*"
   ]
 
 # CRA already emits optimized hashed assets. Avoid Netlify post-processing so
@@ -150,5 +165,14 @@
   for = "/static/*"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Heritage social image stays publicly fetchable and cacheable for link previews.
+[[headers]]
+  for = "/images/courage-heritage-social-2027-v2.jpg"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+    Content-Type = "image/jpeg"
+    X-Robots-Tag = "all"
+    Access-Control-Allow-Origin = "*"
 
 # All redirects live in public/_redirects (success pages, Vale root, SPA fallback).

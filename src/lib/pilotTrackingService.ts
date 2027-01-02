@@ -29,7 +29,6 @@ import {
   type LocalParticipantRecord,
 } from './pilotTrackingLocalStorage';
 import {
-  logTrackingSave,
   logTrackingSaveError,
 } from './trackingSaveLog';
 
@@ -276,16 +275,6 @@ export function resolveStudentGroupNameForSave(groupName?: string): string | und
   return trimmed || undefined;
 }
 
-function buildStudentParticipantOrFilter(nickname?: string, firstName?: string): string | null {
-  const names = new Set<string>();
-  if (nickname?.trim()) names.add(nickname.trim());
-  if (firstName?.trim()) names.add(firstName.trim());
-  if (!names.size) return null;
-  return Array.from(names)
-    .flatMap((name) => [`nickname.eq.${name}`, `first_name.eq.${name}`])
-    .join(',');
-}
-
 export async function resolveExistingStudentParticipant(
   input: ExistingStudentParticipantResolutionInput,
 ): Promise<ExistingStudentParticipantResolution | null> {
@@ -457,17 +446,6 @@ function participantToLocalRow(
     created_at: now,
     updated_at: now,
   };
-}
-
-function applyStudentGroupFilter<T extends { eq: (col: string, val: string) => T; or: (filters: string) => T }>(
-  query: T,
-  groupName?: string,
-): T {
-  const trimmed = groupName?.trim();
-  if (trimmed) {
-    return query.eq('group_name', trimmed);
-  }
-  return query.or('group_name.is.null,group_name.eq.');
 }
 
 export async function findOrCreateParticipant(

@@ -19,7 +19,8 @@ describe('marketing and Enter the World reconciliation', () => {
     expect(header).toContain("label: 'Store'");
     expect(header).toContain("label: 'Academy'");
     expect(header).toContain("label: 'Story'");
-    expect(header).toContain('Account');
+    expect(header).toContain('Membership');
+    expect(header).not.toContain('Account');
     expect(nav).toContain("label: 'Characters'");
     expect(nav).toContain("label: 'The World'");
     expect(nav).not.toContain('Read the First Chapter');

@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+node_modules
 /.pnp
 .pnp.js
 
@@ -53,3 +54,10 @@ public/images/optimized/**
 # Nested/duplicate repos (do not track)
 /caidens-courage-site/
 /caidenscourage/
+
+# Local Supabase CLI state
+supabase/.temp/
+
+# Unapproved classroom artwork stays out of the public repository and build.
+assets/courage-gallery/
+public/images/courage-gallery/classroom-preview/

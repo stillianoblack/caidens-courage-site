@@ -1,0 +1,444 @@
+/* The Courage Fund editorial contribution experience. */
+
+.cc-courage-fund {
+  background: #fff;
+  color: var(--cc-heritage-navy, #0c1d32);
+}
+
+.cc-courage-fund-split.cc-academy-split {
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  min-height: calc(100vh - var(--cc-header-h, 3.75rem));
+  background: #fff;
+}
+
+.cc-courage-fund-split__copy {
+  justify-content: flex-start;
+  padding: clamp(1.6rem, 3.4vw, 2.8rem) clamp(1.4rem, 4vw, 3.6rem) 2rem;
+}
+
+.cc-courage-fund-split__copy h1 {
+  max-width: 12ch;
+}
+
+.cc-courage-fund-split__lead {
+  margin: 0.85rem 0 0;
+  max-width: 34rem;
+  color: var(--cc-heritage-navy, #0c1d32);
+  line-height: 1.55;
+}
+
+.cc-courage-fund-story {
+  width: 100%;
+  margin-top: 1.15rem;
+}
+
+.cc-courage-fund-story summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.85rem 0;
+  font-size: clamp(1.05rem, 1.6vw, 1.3rem);
+}
+
+.cc-courage-fund-story summary::after {
+  content: '+';
+  flex: 0 0 auto;
+  font-family: var(--cc-sans);
+  font-size: 1.05rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--cc-heritage-navy);
+}
+
+.cc-courage-fund-story[open] summary::after {
+  content: '–';
+}
+
+.cc-courage-fund-gift {
+  margin: 0 0 1rem;
+  padding: 0.85rem 0 0;
+}
+
+.cc-courage-fund-gift__kicker {
+  margin: 0 0 0.35rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cc-courage-fund-gift p {
+  margin: 0.2rem 0;
+  max-width: 34rem;
+  line-height: 1.5;
+}
+
+.cc-courage-fund-split .cc-courage-fund-selector {
+  width: 100%;
+  padding: 1.1rem 0 0;
+}
+
+.cc-courage-fund-split .cc-courage-fund-selector__amounts,
+.cc-courage-fund-split .cc-courage-fund-custom {
+  width: 100%;
+  max-width: none;
+}
+
+.cc-courage-fund-split .cc-courage-fund-selector__amounts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0 0 0.9rem;
+}
+
+.cc-courage-fund-split .cc-courage-fund-btn {
+  width: 100%;
+}
+
+.cc-courage-fund-split__media.cc-academy-split__media {
+  position: relative;
+  top: auto;
+  align-self: stretch;
+  min-height: 100%;
+  aspect-ratio: auto;
+  background: #fff;
+}
+
+.cc-courage-fund-split__media img {
+  border-radius: 0;
+}
+
+.cc-courage-fund-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+  min-height: min(78vh, 760px);
+  background: #fff;
+}
+
+.cc-courage-fund-hero__copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: clamp(2.6rem, 6vw, 5.4rem) clamp(1.4rem, 4vw, 4.2rem);
+}
+
+.cc-courage-fund-hero__copy h1,
+.cc-courage-fund-purpose h2,
+.cc-courage-fund-selector h2,
+.cc-courage-fund-confirm h1 {
+  margin: 0;
+  font-family: var(--cc-serif);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  color: var(--cc-heritage-navy, #0c1d32);
+}
+
+.cc-courage-fund-hero__copy h1 {
+  max-width: 12ch;
+  font-size: clamp(2.4rem, 5vw, 4.4rem);
+  line-height: 0.94;
+}
+
+.cc-courage-fund-hero__copy p,
+.cc-courage-fund-purpose p,
+.cc-courage-fund-selector__lead,
+.cc-courage-fund-confirm p {
+  max-width: 34rem;
+  color: var(--cc-heritage-navy, #0c1d32);
+  line-height: 1.65;
+}
+
+.cc-courage-fund-hero__media {
+  overflow: hidden;
+  background: #141414;
+}
+
+.cc-courage-fund-hero__media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 22%;
+  border-radius: 0;
+}
+
+.cc-courage-fund-purpose,
+.cc-courage-fund-selector,
+.cc-courage-fund-confirm {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(3.4rem, 7vw, 6rem) clamp(1.4rem, 4vw, 3.6rem);
+}
+
+.cc-courage-fund-purpose {
+  max-width: 46rem;
+}
+
+.cc-courage-fund-purpose h2,
+.cc-courage-fund-selector h2,
+.cc-courage-fund-confirm h1 {
+  margin: 0.4rem 0 1rem;
+  font-size: clamp(2rem, 3.6vw, 3.1rem);
+  line-height: 0.96;
+}
+
+.cc-courage-fund-confirm .cc-brand-link {
+  color: var(--cc-heritage-navy, #0c1d32);
+}
+
+.cc-courage-fund-selector__amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  max-width: 28rem;
+  margin: 1.6rem 0 1.2rem;
+}
+
+.cc-courage-fund-amount,
+.cc-courage-fund-product-amount {
+  min-height: 3rem;
+  border: 1px solid var(--cc-heritage-navy, #0c1d32);
+  background: #fff;
+  color: var(--cc-heritage-navy, #0c1d32);
+  font-family: var(--cc-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.cc-courage-fund-amount.is-selected,
+.cc-courage-fund-product-amount.is-selected {
+  background: var(--cc-heritage-navy, #0c1d32);
+  color: #fff;
+}
+
+.cc-courage-fund-custom {
+  display: grid;
+  gap: 0.45rem;
+  max-width: 28rem;
+  margin-bottom: 1.4rem;
+}
+
+.cc-courage-fund-custom label,
+.cc-courage-fund-disclosure,
+.cc-store-contribution__note {
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+  color: rgba(12, 29, 50, 0.78);
+}
+
+.cc-courage-fund-custom input,
+.cc-store-contribution__custom input {
+  min-height: 2.8rem;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--cc-heritage-navy, #0c1d32);
+  border-radius: 0;
+  background: #fff;
+  color: var(--cc-heritage-navy, #0c1d32);
+  font: inherit;
+}
+
+.cc-courage-fund-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  padding: 0.55rem 1.05rem;
+  border: 1px solid var(--cc-heritage-navy, #0c1d32);
+  border-radius: 0;
+  background: var(--cc-heritage-navy, #0c1d32);
+  color: #fff;
+  font-family: var(--cc-sans);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.cc-courage-fund-btn:hover {
+  background: #163152;
+}
+
+.cc-courage-fund-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.cc-courage-fund-disclosure {
+  margin: 0.85rem 0 0;
+}
+
+.cc-courage-fund-status {
+  margin: 0.8rem 0 0;
+  color: var(--cc-heritage-navy, #0c1d32);
+}
+
+.cc-store-contribution {
+  margin-top: 1.35rem;
+  padding-top: 1.15rem;
+  border-top: 1px solid rgba(12, 29, 50, 0.14);
+  text-align: left;
+}
+
+.cc-store-contribution h2 {
+  margin: 0 0 0.4rem;
+  font-family: var(--cc-serif);
+  font-size: 1.15rem;
+  font-weight: 500;
+  color: var(--cc-heritage-navy, #0c1d32);
+}
+
+.cc-store-contribution p {
+  margin: 0 0 0.8rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: rgba(12, 29, 50, 0.82);
+}
+
+.cc-store-contribution__amounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.cc-courage-fund-product-amount {
+  min-height: 2.3rem;
+  padding: 0 0.75rem;
+  font-size: 0.68rem;
+}
+
+.cc-store-contribution__custom {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.7rem;
+}
+
+.cc-store-contribution__summary {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.9rem;
+  font-size: 0.84rem;
+}
+
+.cc-store-contribution__summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.cc-store-order-invite,
+.cc-store-purpose__cta {
+  margin-top: 1.6rem;
+}
+
+.cc-store-purpose__cta {
+  display: flex;
+  justify-content: center;
+}
+
+.cc-confirm-page {
+  padding: 2.4rem 0 3.2rem;
+}
+
+.cc-confirm-layout {
+  display: grid;
+  gap: 2rem;
+}
+
+.cc-confirm-summary h1,
+.cc-confirm-certificate h2 {
+  margin: 0.35rem 0 0.8rem;
+  font-family: var(--cc-serif, "Cormorant Garamond", serif);
+  font-weight: 500;
+  color: var(--cc-heritage-navy, #0c1d32);
+}
+
+.cc-confirm-lines {
+  margin: 1.2rem 0;
+  display: grid;
+  gap: 0.65rem;
+}
+
+.cc-confirm-lines div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid rgba(12, 29, 50, 0.12);
+  padding-bottom: 0.45rem;
+}
+
+.cc-confirm-lines dt,
+.cc-confirm-lines dd {
+  margin: 0;
+}
+
+.cc-confirm-lines__total {
+  font-weight: 700;
+  border-bottom: 0;
+}
+
+.cc-confirm-certificate__preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 792 / 612;
+  border: 1px solid rgba(12, 29, 50, 0.16);
+  background: #fff;
+}
+
+.cc-confirm-certificate__name {
+  margin: 0.9rem 0 0.4rem;
+  font-family: var(--cc-serif, "Cormorant Garamond", serif);
+  font-size: 1.45rem;
+  color: var(--cc-heritage-navy, #0c1d32);
+}
+
+@media (min-width: 900px) {
+  .cc-confirm-layout {
+    grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+    align-items: start;
+    gap: 3rem;
+  }
+
+  .cc-confirm-layout--summary-only {
+    grid-template-columns: minmax(0, 36rem);
+  }
+}
+
+@media (max-width: 767px) {
+  .cc-courage-fund-hero {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .cc-courage-fund-hero__media {
+    order: -1;
+    aspect-ratio: 4 / 5;
+  }
+
+  .cc-courage-fund-hero__copy {
+    padding: 2rem var(--cc-gutter, 16px) 2.6rem;
+  }
+
+  .cc-courage-fund-split.cc-academy-split {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .cc-courage-fund-split__media.cc-academy-split__media {
+    order: -1;
+    min-height: 0;
+    aspect-ratio: 4 / 5;
+  }
+
+  .cc-courage-fund-split__copy {
+    padding: 1.6rem var(--cc-gutter, 16px) 2.4rem;
+  }
+
+  .cc-courage-fund-split .cc-courage-fund-selector__amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

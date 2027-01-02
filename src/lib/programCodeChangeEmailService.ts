@@ -15,55 +15,6 @@ export type ProgramCodeChangeEmailResult = {
   reason?: string;
 };
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-type ResolvedProgramCodeChangeEmailInput = {
-  programName: string;
-  programCode: string;
-  familyAccessCode: string;
-  facilitatorAccessCode: string;
-};
-
-function buildProgramCodeChangeBody(input: ResolvedProgramCodeChangeEmailInput): string {
-  return [
-    `Program codes have been updated for ${input.programName}.`,
-    '',
-    `Program name: ${input.programName}`,
-    `New Program Code: ${input.programCode}`,
-    `New Family Access Code: ${input.familyAccessCode}`,
-    `New Facilitator Code: ${input.facilitatorAccessCode}`,
-    '',
-    'Existing student progress, badges, rewards, assessments, family links, and family accounts were preserved.',
-    '',
-    'Use the new codes for future facilitator and family portal access.',
-    '',
-    "The Caiden's Courage Team",
-  ].join('\n');
-}
-
-function buildProgramCodeChangeHtml(input: ResolvedProgramCodeChangeEmailInput): string {
-  return `
-    <div style="font-family:Inter,Arial,sans-serif;line-height:1.6;color:#0f172a;">
-      <h1 style="font-size:24px;margin:0 0 16px;">Program codes updated</h1>
-      <p>Your program codes have been updated for <strong>${escapeHtml(input.programName)}</strong>.</p>
-      <ul>
-        <li><strong>Program name:</strong> ${escapeHtml(input.programName)}</li>
-        <li><strong>New Program Code:</strong> ${escapeHtml(input.programCode)}</li>
-        <li><strong>New Family Access Code:</strong> ${escapeHtml(input.familyAccessCode)}</li>
-        <li><strong>New Facilitator Code:</strong> ${escapeHtml(input.facilitatorAccessCode)}</li>
-      </ul>
-      <p>Existing student progress, badges, rewards, assessments, family links, and family accounts were preserved.</p>
-      <p>Use the new codes for future facilitator and family portal access.</p>
-    </div>
-  `;
-}
-
 export async function queueProgramCodeChangeEmail(
   input: ProgramCodeChangeEmailInput,
 ): Promise<ProgramCodeChangeEmailResult> {

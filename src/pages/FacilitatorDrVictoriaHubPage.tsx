@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import AdultLearningHub from '../components/adult-learning/AdultLearningHub';
 import PilotDashboardSidebar from '../components/pilot-dashboard/PilotDashboardSidebar';
 import PilotDashboardTopBar from '../components/pilot-dashboard/PilotDashboardTopBar';
+import '../styles/sharedCssOrder';
 import '../components/pilot-dashboard/pilot-dashboard.css';
 import '../components/portal/portal-shell.css';
 import { FACILITATOR_PORTAL_PATH, PORTAL_PATH } from '../config/courageRoutes';

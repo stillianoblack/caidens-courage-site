@@ -5,6 +5,7 @@ import FamilyUpgradeRailCard from '../components/family-portal/FamilyUpgradeRail
 import FamilyDashboardTopBar from '../components/family-portal/FamilyDashboardTopBar';
 import FamilyMobileBottomNav from '../components/family-portal/FamilyMobileBottomNav';
 import { AppShell } from '../components/portal-design-system';
+import '../styles/sharedCssOrder';
 import '../components/portal-design-system/portal-design-system.css';
 import '../design-system/components/weekly-review-sheet.css';
 import '../design-system/components/b4-insights-drawer.css';
@@ -17,7 +18,7 @@ import '../components/portal/portal-shell.css';
 import { readActivePilotProgram } from '../config/activePilotProgram';
 import { resolveTrackingProgramCode } from '../lib/activeProgramContext';
 import FamilyPortalDevDiagnosticBanner from '../components/family-portal/FamilyPortalDevDiagnosticBanner';
-import { FAMILY_PORTAL_PATH, PORTAL_PATH } from '../config/courageRoutes';
+import { PORTAL_PATH } from '../config/courageRoutes';
 import { replaceWithPortalRoute } from '../lib/portalHardNavigation';
 import { requestGalleryCountsRefresh } from '../lib/galleryNavCounts';
 import { readLegacyFamilyPortalSession } from '../config/familyPortalAccess';

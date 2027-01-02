@@ -9,6 +9,7 @@ import {
   unlockStoryChapter,
   type StoryProgress,
 } from '../components/story-mode/storyProgress';
+import '../styles/sharedCssOrder';
 import '../components/story-mode/story-mode.css';
 import {
   DRAGONS_NEST_CAMPAIGN,

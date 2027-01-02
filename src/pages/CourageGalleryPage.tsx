@@ -31,6 +31,10 @@ export default function CourageGalleryPage() {
     [collection],
   );
   const showingPlaceholders = artwork.some((item) => item.publicationStatus === 'development-placeholder');
+  const classroomLayout = artwork.some((item) => item.collection === 'classroom-creations');
+  const gridClass = classroomLayout
+    ? 'cc-gallery-grid cc-gallery-grid--classroom'
+    : `cc-gallery-grid${density === 'compact' ? ' cc-gallery-grid--compact' : ''}`;
 
   return (
     <div className="cc-brand-2027 cc-courage-club cc-courage-gallery min-h-screen">
@@ -45,7 +49,7 @@ export default function CourageGalleryPage() {
           items={[...COURAGE_CLUB_NAV]}
           ariaLabel="Courage Club collections"
           activeId="gallery"
-          trailing={(
+          trailing={classroomLayout ? undefined : (
             <div className="cc-editorial-nav__density" role="group" aria-label="Grid density">
               <button
                 type="button"
@@ -102,7 +106,7 @@ export default function CourageGalleryPage() {
 
         <section className="cc-gallery-library" aria-label="Gallery artwork">
           {artwork.length ? (
-            <div className={`cc-gallery-grid${density === 'compact' ? ' cc-gallery-grid--compact' : ''}`}>
+            <div className={gridClass}>
               {artwork.map((item) => (
                 <CourageGalleryArtwork key={item.id} artwork={item} showTitle />
               ))}

@@ -68,6 +68,9 @@ import {
   ProductPage,
   StorePage,
   StoreProductPage,
+  SupportPage,
+  SupportThankYouPage,
+  StoreOrderConfirmationPage,
   BookstoreDownloadPage,
   BookstoreBundleClaimPage,
   MyBooksPage,
@@ -103,6 +106,9 @@ import {
   STORY_BOOKS_INTRO_PATH,
   STORE_PATH,
   STORE_CAIDEN_VALE_PATH,
+  STORE_ORDER_CONFIRMATION_PATH,
+  SUPPORT_PATH,
+  SUPPORT_THANK_YOU_PATH,
   STORY_CAIDEN_VALE_PATH,
   STORY_CHARACTERS_INTRO_PATH,
   STORY_CHARACTERS_PATH,
@@ -295,6 +301,9 @@ const appRouteChildren = (
       <Route path={STORY_BOOKS_PATH} element={<ProductPage />} />
       <Route path={STORE_PATH} element={<CourageStoreGate><StorePage /></CourageStoreGate>} />
       <Route path={STORE_CAIDEN_VALE_PATH} element={<CourageStoreGate><StoreProductPage /></CourageStoreGate>} />
+      <Route path={STORE_ORDER_CONFIRMATION_PATH} element={<CourageStoreGate><StoreOrderConfirmationPage /></CourageStoreGate>} />
+      <Route path={SUPPORT_PATH} element={<SupportPage />} />
+      <Route path={SUPPORT_THANK_YOU_PATH} element={<SupportThankYouPage />} />
       <Route path={STORY_BOOKS_DOWNLOAD_PATH} element={<BookstoreDownloadPage />} />
       <Route path={STORY_BOOKS_LIBRARY_PATH} element={<MyBooksPage />} />
       <Route path={STORY_BOOKS_CLAIM_PATH} element={<BookstoreBundleClaimPage />} />

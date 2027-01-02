@@ -78,7 +78,7 @@ const Home: React.FC = () => {
   const [imaginationOpen, setImaginationOpen] = useState(false);
 
   useEffect(() => {
-    document.title = "Caiden's Courage";
+    document.title = "Caiden's Courage — Courage Begins Within";
   }, []);
 
   return (
